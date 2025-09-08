@@ -46,6 +46,7 @@ pip install -r requirements.txt
 1. **`src/tet_analyzer.py`** - 主要分析脚本（最完整）
 2. **`enhanced_analyzer.py`** - 增强版分析器（多时间框架）
 3. **`signal_analyzer.py`** - 历史信号回测分析
+4. **`tet_backtest.py`** - TET交易系统回测（新增）⭐
 
 #### 🔄 实时监控脚本  
 4. **`start_monitor.py`** - 实时信号监控启动器
@@ -105,7 +106,26 @@ python signal_analyzer.py
 # 注意：需要先运行实时监控生成 signal_history.json 文件
 ```
 
-#### 5. 测试和验证
+#### 5. TET交易系统回测（新功能）⭐
+```bash
+# 基础回测 - BTC 90天
+python tet_backtest.py --symbol BTC/USDT --days 90 --timeframe 1h
+
+# 详细回测配置
+python tet_backtest.py --symbol ETH/USDT --days 180 --timeframe 4h \
+    --capital 50000 --max-position 0.8 --stop-loss 0.08 --take-profit 0.20 \
+    --save-plots --verbose
+
+# 短期策略回测
+python tet_backtest.py --symbol SOL/USDT --days 30 --timeframe 15m \
+    --capital 10000 --max-position 0.6
+
+# 长期策略回测  
+python tet_backtest.py --symbol BTC/USDT --days 365 --timeframe 1d \
+    --capital 100000 --save-plots
+```
+
+#### 6. 测试和验证
 ```bash
 # 快速功能测试
 python quick_test.py
@@ -138,19 +158,28 @@ python test_framework.py
 - `--portfolio`: 投资组合模式
 - `--default-symbols`: 使用预设币种列表
 
+#### 回测专用参数
+- `--capital`: 初始资金（默认10000）
+- `--max-position`: 最大仓位比例（默认0.8）
+- `--stop-loss`: 止损比例（默认0.08）
+- `--take-profit`: 止盈比例（默认0.20）
+- `--save-plots`: 保存回测图表
+
 ### 📋 使用顺序建议
 
 #### 🔰 首次使用（推荐顺序）：
 1. **配置检查**: 确保 `src/config.py` 中API设置正确
 2. **快速测试**: `python quick_test.py` 验证环境
 3. **单币种分析**: `python src/tet_analyzer.py --symbol BTC/USDT --days 30 --visualize` 了解框架
-4. **启动监控**: `python start_monitor.py --symbols default --interval 60` 收集数据
-5. **历史分析**: `python signal_analyzer.py` 评估表现
+4. **回测验证**: `python tet_backtest.py --symbol BTC/USDT --days 90` 验证策略
+5. **启动监控**: `python start_monitor.py --symbols default --interval 60` 收集数据
+6. **历史分析**: `python signal_analyzer.py` 评估表现
 
 #### 📈 日常使用工作流：
 1. **晨间扫描**: `python enhanced_analyzer.py --symbols BTC/USDT,ETH/USDT --timeframes 4h,1d`
-2. **实时监控**: `python start_monitor.py` 后台运行
-3. **定期回顾**: `python signal_analyzer.py` 每周分析
+2. **策略回测**: `python tet_backtest.py --symbol ETH/USDT --days 30` 验证近期表现
+3. **实时监控**: `python start_monitor.py` 后台运行
+4. **定期回顾**: `python signal_analyzer.py` 每周分析
 
 #### 🎛️ 高级定制：
 1. 修改 `signal_config.py` 中的币种配置
@@ -213,7 +242,8 @@ TrendEmotionTiming/
 │
 ├── 📊 分析工具
 │   ├── enhanced_analyzer.py     # 多时间框架分析⭐
-│   └── signal_analyzer.py       # 历史回测分析
+│   ├── signal_analyzer.py       # 历史回测分析
+│   └── tet_backtest.py          # TET交易系统回测⭐
 │
 ├── 🧪 测试验证
 │   ├── test_framework.py        # 框架测试
