@@ -1,0 +1,461 @@
+// =====================================================
+// Trend-Emotion-Timing Framework Implementation
+// Based on Dr. Oliver Reiss's research paper
+// =====================================================
+
+// ==================== DATA STRUCTURES ====================
+STRUCTURE StockData:
+    symbol: STRING
+    dates: ARRAY[DATE]
+    open: ARRAY[FLOAT]
+    high: ARRAY[FLOAT]
+    low: ARRAY[FLOAT]
+    close: ARRAY[FLOAT]
+    volume: ARRAY[FLOAT]
+
+STRUCTURE MarketData:
+    stocks: ARRAY[StockData]
+    benchmark_index: StockData
+    risk_free_rate: ARRAY[FLOAT]
+
+// ==================== TREND INDICATORS ====================
+
+// Rate of Change Indicator
+FUNCTION calculate_roc(prices: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    roc_signals = ARRAY[FLOAT] of size LENGTH(prices)
+    
+    FOR i = period TO LENGTH(prices) - 1:
+        current_price = prices[i]
+        past_price = prices[i - period]
+        
+        IF current_price > past_price:
+            roc_signals[i] = 1.0
+        ELSE IF current_price < past_price:
+            roc_signals[i] = -1.0
+        ELSE:
+            roc_signals[i] = 0.0
+    
+    RETURN roc_signals
+
+// Simple Moving Average Indicator
+FUNCTION calculate_sma_signal(prices: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    sma_signals = ARRAY[FLOAT] of size LENGTH(prices)
+    sma_values = calculate_simple_moving_average(prices, period)
+    
+    FOR i = period TO LENGTH(prices) - 1:
+        IF prices[i] > sma_values[i]:
+            sma_signals[i] = 1.0
+        ELSE IF prices[i] < sma_values[i]:
+            sma_signals[i] = -1.0
+        ELSE:
+            sma_signals[i] = 0.0
+    
+    RETURN sma_signals
+
+// Crossover System
+FUNCTION calculate_crossover_signal(prices: ARRAY[FLOAT], short_period: INTEGER, long_period: INTEGER) -> ARRAY[FLOAT]:
+    crossover_signals = ARRAY[FLOAT] of size LENGTH(prices)
+    short_sma = calculate_simple_moving_average(prices, short_period)
+    long_sma = calculate_simple_moving_average(prices, long_period)
+    
+    FOR i = long_period TO LENGTH(prices) - 1:
+        IF short_sma[i] > long_sma[i]:
+            crossover_signals[i] = 1.0
+        ELSE IF short_sma[i] < long_sma[i]:
+            crossover_signals[i] = -1.0
+        ELSE:
+            crossover_signals[i] = 0.0
+    
+    RETURN crossover_signals
+
+// Linear Regression Slope
+FUNCTION calculate_linear_regression_signal(prices: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    lr_signals = ARRAY[FLOAT] of size LENGTH(prices)
+    
+    FOR i = period TO LENGTH(prices) - 1:
+        price_window = prices[i-period+1 : i+1]
+        x_values = ARRAY[1, 2, 3, ..., period]
+        
+        slope, intercept, r_squared = linear_regression(x_values, price_window)
+        slope_error = calculate_slope_standard_error(x_values, price_window, slope, intercept)
+        
+        IF ABS(slope) <= slope_error:
+            lr_signals[i] = 0.0
+        ELSE IF slope > 0:
+            lr_signals[i] = 1.0
+        ELSE:
+            lr_signals[i] = -1.0
+    
+    RETURN lr_signals
+
+// ==================== TREND SCORE CALCULATION ====================
+
+FUNCTION calculate_trend_score(stock_data: StockData) -> ARRAY[FLOAT]:
+    // Define all trend indicator parameters
+    roc_periods = [24, 32, 48, 64, 96, 128, 192, 256, 384, 512]
+    sma_periods = [24, 32, 48, 64, 96, 128, 192, 256, 384, 512]
+    crossover_pairs = [(20,50), (50,100), (100,200), (200,400), (20,200), 
+                       (50,200), (100,400), (20,100), (50,400), (20,400)]
+    lr_periods = [3, 4, 5, 6, 7, 8, 9, 12, 15, 18]  // in months
+    
+    all_signals = EMPTY_LIST
+    prices = stock_data.close
+    
+    // Calculate ROC signals
+    FOR EACH period IN roc_periods:
+        signals = calculate_roc(prices, period)
+        all_signals.APPEND(signals)
+    
+    // Calculate SMA signals
+    FOR EACH period IN sma_periods:
+        signals = calculate_sma_signal(prices, period)
+        all_signals.APPEND(signals)
+    
+    // Calculate Crossover signals
+    FOR EACH (short, long) IN crossover_pairs:
+        signals = calculate_crossover_signal(prices, short, long)
+        all_signals.APPEND(signals)
+    
+    // Calculate Linear Regression signals (convert months to days)
+    FOR EACH months IN lr_periods:
+        days = months * 21  // Approximate trading days per month
+        signals = calculate_linear_regression_signal(prices, days)
+        all_signals.APPEND(signals)
+    
+    // Calculate Trend Score as average of all 40 indicators
+    trend_score = ARRAY[FLOAT] of size LENGTH(prices)
+    FOR i = 0 TO LENGTH(prices) - 1:
+        total = 0.0
+        count = 0
+        
+        FOR EACH signal_array IN all_signals:
+            IF signal_array[i] IS NOT NULL:
+                total += signal_array[i]
+                count += 1
+        
+        IF count > 0:
+            trend_score[i] = total / count
+        ELSE:
+            trend_score[i] = 0.0
+    
+    RETURN trend_score
+
+// ==================== BENCHMARKING ====================
+
+FUNCTION calculate_ratio_chart(stock_prices: ARRAY[FLOAT], benchmark_prices: ARRAY[FLOAT]) -> ARRAY[FLOAT]:
+    ratio_chart = ARRAY[FLOAT] of size LENGTH(stock_prices)
+    
+    FOR i = 0 TO LENGTH(stock_prices) - 1:
+        IF benchmark_prices[i] != 0:
+            ratio_chart[i] = stock_prices[i] / benchmark_prices[i]
+        ELSE:
+            ratio_chart[i] = NULL
+    
+    RETURN ratio_chart
+
+FUNCTION calculate_joint_trend_score(stock_trend: ARRAY[FLOAT], ratio_trend: ARRAY[FLOAT]) -> ARRAY[FLOAT]:
+    joint_trend = ARRAY[FLOAT] of size LENGTH(stock_trend)
+    
+    FOR i = 0 TO LENGTH(stock_trend) - 1:
+        stock_val = stock_trend[i]
+        ratio_val = ratio_trend[i]
+        
+        // Determine common sign
+        IF stock_val > 0 AND ratio_val > 0:
+            sign_val = 1.0
+        ELSE IF stock_val < 0 AND ratio_val < 0:
+            sign_val = -1.0
+        ELSE:
+            sign_val = 0.0
+        
+        // Calculate joint trend score
+        IF sign_val != 0.0:
+            joint_trend[i] = sign_val * MIN(ABS(stock_val), ABS(ratio_val))
+        ELSE:
+            joint_trend[i] = 0.0
+    
+    RETURN joint_trend
+
+// ==================== EMOTION INDICATORS ====================
+
+// Rescaled RSI
+FUNCTION calculate_rescaled_rsi(prices: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    rsi = calculate_rsi(prices, period)
+    rescaled_rsi = ARRAY[FLOAT] of size LENGTH(rsi)
+    
+    FOR i = 0 TO LENGTH(rsi) - 1:
+        IF rsi[i] IS NOT NULL:
+            rescaled_rsi[i] = 2.0 * rsi[i] - 1.0  // Convert [0,1] to [-1,1]
+        ELSE:
+            rescaled_rsi[i] = NULL
+    
+    RETURN rescaled_rsi
+
+// Rescaled Candle Range
+FUNCTION calculate_rescaled_candle_range(high: ARRAY[FLOAT], low: ARRAY[FLOAT], close: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    candle_range = ARRAY[FLOAT] of size LENGTH(close)
+    
+    FOR i = period TO LENGTH(close) - 1:
+        window_high = MAX(high[i-period+1 : i+1])
+        window_low = MIN(low[i-period+1 : i+1])
+        current_close = close[i]
+        
+        IF window_high != window_low:
+            candle_range[i] = 2.0 * (current_close - window_low) / (window_high - window_low) - 1.0
+        ELSE:
+            candle_range[i] = 0.0
+    
+    RETURN candle_range
+
+// ==================== EMOTION INDEX CALCULATION ====================
+
+FUNCTION calculate_emotion_index(stock_data: StockData) -> ARRAY[FLOAT]:
+    rsi_periods = [5, 8, 11, 14, 17, 20]
+    candle_periods = [3, 6, 9, 12, 15, 18]
+    
+    all_oscillators = EMPTY_LIST
+    
+    // Calculate RSI oscillators
+    FOR EACH period IN rsi_periods:
+        oscillator = calculate_rescaled_rsi(stock_data.close, period)
+        all_oscillators.APPEND(oscillator)
+    
+    // Calculate Candle Range oscillators
+    FOR EACH period IN candle_periods:
+        oscillator = calculate_rescaled_candle_range(stock_data.high, stock_data.low, stock_data.close, period)
+        all_oscillators.APPEND(oscillator)
+    
+    // Calculate Emotion Index as average of all 12 oscillators
+    emotion_index = ARRAY[FLOAT] of size LENGTH(stock_data.close)
+    
+    FOR i = 0 TO LENGTH(stock_data.close) - 1:
+        total = 0.0
+        count = 0
+        
+        FOR EACH oscillator IN all_oscillators:
+            IF oscillator[i] IS NOT NULL:
+                total += oscillator[i]
+                count += 1
+        
+        IF count > 0:
+            emotion_index[i] = total / count
+        ELSE:
+            emotion_index[i] = 0.0
+    
+    RETURN emotion_index
+
+// ==================== ANCHORING MECHANISM ====================
+
+FUNCTION calculate_anchored_trend_score(trend_score: ARRAY[FLOAT], emotion_index: ARRAY[FLOAT]) -> ARRAY[FLOAT]:
+    anchored_trend = ARRAY[FLOAT] of size LENGTH(trend_score)
+    previous_emotion_sign = NULL
+    
+    FOR i = 0 TO LENGTH(trend_score) - 1:
+        current_emotion = emotion_index[i]
+        current_emotion_sign = SIGN(current_emotion)
+        
+        // Update anchored trend only when emotion index changes sign or at start
+        IF i == 0 OR previous_emotion_sign IS NULL OR current_emotion_sign != previous_emotion_sign:
+            anchored_trend[i] = trend_score[i]
+        ELSE:
+            anchored_trend[i] = anchored_trend[i-1]  // Keep previous anchored value
+        
+        previous_emotion_sign = current_emotion_sign
+    
+    RETURN anchored_trend
+
+// ==================== TIMING INDICATOR ====================
+
+FUNCTION calculate_timing_indicator(anchored_trend: ARRAY[FLOAT], emotion_index: ARRAY[FLOAT]) -> ARRAY[FLOAT]:
+    timing_indicator = ARRAY[FLOAT] of size LENGTH(anchored_trend)
+    
+    FOR i = 0 TO LENGTH(anchored_trend) - 1:
+        timing_indicator[i] = anchored_trend[i] - emotion_index[i]
+    
+    RETURN timing_indicator
+
+// ==================== STATISTICAL VALIDATION ====================
+
+FUNCTION validate_indicator_performance(indicator_values: ARRAY[FLOAT], future_returns: ARRAY[FLOAT], time_horizon: INTEGER):
+    // Group indicator values into bins
+    bins = create_bins(indicator_values, -1.0, 1.0, 0.1)
+    
+    FOR EACH bin IN bins:
+        bin_returns = EMPTY_LIST
+        win_count = 0
+        total_count = 0
+        
+        FOR i = 0 TO LENGTH(indicator_values) - time_horizon:
+            IF indicator_values[i] IN bin:
+                future_return = future_returns[i + time_horizon]
+                bin_returns.APPEND(future_return)
+                
+                IF future_return > 0:
+                    win_count += 1
+                total_count += 1
+        
+        IF total_count > 0:
+            win_probability = win_count / total_count
+            average_return = MEAN(bin_returns)
+            
+            PRINT("Bin: " + bin + ", Win Rate: " + win_probability + ", Avg Return: " + average_return)
+
+// ==================== PORTFOLIO OPTIMIZATION ====================
+
+FUNCTION estimate_stock_return(anchored_trend: FLOAT, volatility: FLOAT) -> FLOAT:
+    RETURN volatility * anchored_trend
+
+FUNCTION calculate_portfolio_risk(weights: ARRAY[FLOAT], covariance_matrix: MATRIX[FLOAT]) -> FLOAT:
+    portfolio_variance = 0.0
+    
+    FOR i = 0 TO LENGTH(weights) - 1:
+        FOR j = 0 TO LENGTH(weights) - 1:
+            portfolio_variance += weights[i] * weights[j] * covariance_matrix[i][j]
+    
+    RETURN SQRT(portfolio_variance)
+
+FUNCTION optimize_portfolio(expected_returns: ARRAY[FLOAT], covariance_matrix: MATRIX[FLOAT]) -> ARRAY[FLOAT]:
+    // This is a simplified representation of portfolio optimization
+    // In practice, you would use quadratic programming or other optimization algorithms
+    
+    n_stocks = LENGTH(expected_returns)
+    initial_weights = ARRAY[FLOAT] of size n_stocks filled with 1.0/n_stocks
+    
+    // Optimization constraints:
+    // 1. Sum of weights = 1.0
+    // 2. All weights >= 0 (no short selling)
+    // 3. Maximize Sharpe ratio: sum(w[i] * r[i]) / portfolio_risk(w)
+    
+    optimal_weights = simulated_annealing_optimization(
+        initial_weights,
+        objective_function = lambda w: sharpe_ratio(w, expected_returns, covariance_matrix),
+        constraints = [sum_equals_one, non_negative_weights]
+    )
+    
+    RETURN optimal_weights
+
+// ==================== VISUALIZATION ====================
+
+FUNCTION create_trend_emotion_chart(stocks: ARRAY[StockData], benchmark: StockData) -> CHART:
+    chart_data = EMPTY_LIST
+    
+    FOR EACH stock IN stocks:
+        // Calculate all indicators for current date
+        trend_score = calculate_trend_score(stock)
+        emotion_index = calculate_emotion_index(stock)
+        
+        // Calculate benchmarked trend score
+        ratio_chart = calculate_ratio_chart(stock.close, benchmark.close)
+        ratio_trend = calculate_trend_score_for_series(ratio_chart)
+        joint_trend = calculate_joint_trend_score(trend_score, ratio_trend)
+        
+        anchored_trend = calculate_anchored_trend_score(joint_trend, emotion_index)
+        timing_indicator = calculate_timing_indicator(anchored_trend, emotion_index)
+        
+        // Get most recent values
+        current_anchored_trend = anchored_trend[LENGTH(anchored_trend) - 1]
+        current_emotion = emotion_index[LENGTH(emotion_index) - 1]
+        current_trend = trend_score[LENGTH(trend_score) - 1]
+        current_timing = timing_indicator[LENGTH(timing_indicator) - 1]
+        
+        chart_point = {
+            symbol: stock.symbol,
+            x: current_anchored_trend,
+            y: current_emotion,
+            current_trend: current_trend,
+            timing_value: current_timing
+        }
+        
+        chart_data.APPEND(chart_point)
+    
+    RETURN create_scatter_plot(chart_data)
+
+// ==================== MAIN EXECUTION ====================
+
+FUNCTION main():
+    // Load data
+    market_data = load_market_data("SP500_stocks.csv", "2015-01-01", "2024-06-30")
+    benchmark = load_benchmark_data("SPY.csv", "2015-01-01", "2024-06-30")
+    
+    results = EMPTY_LIST
+    
+    FOR EACH stock IN market_data.stocks:
+        PRINT("Processing " + stock.symbol + "...")
+        
+        // Calculate indicators
+        trend_score = calculate_trend_score(stock)
+        emotion_index = calculate_emotion_index(stock)
+        
+        // Calculate benchmarked indicators
+        ratio_chart = calculate_ratio_chart(stock.close, benchmark.close)
+        ratio_trend_score = calculate_trend_score_for_series(ratio_chart)
+        joint_trend = calculate_joint_trend_score(trend_score, ratio_trend_score)
+        
+        // Calculate anchored and timing indicators
+        anchored_trend = calculate_anchored_trend_score(joint_trend, emotion_index)
+        timing_indicator = calculate_timing_indicator(anchored_trend, emotion_index)
+        
+        // Validate indicators
+        future_returns = calculate_future_returns(stock.close)
+        validate_indicator_performance(anchored_trend, future_returns, 21)  // 1-month horizon
+        
+        stock_result = {
+            symbol: stock.symbol,
+            trend_score: trend_score,
+            emotion_index: emotion_index,
+            anchored_trend: anchored_trend,
+            timing_indicator: timing_indicator
+        }
+        
+        results.APPEND(stock_result)
+    
+    // Create visualization
+    chart = create_trend_emotion_chart(market_data.stocks, benchmark)
+    display_chart(chart)
+    
+    // Portfolio optimization example
+    latest_anchored_trends = EMPTY_LIST
+    volatilities = EMPTY_LIST
+    symbols = EMPTY_LIST
+    
+    FOR EACH result IN results:
+        latest_trend = result.anchored_trend[LENGTH(result.anchored_trend) - 1]
+        IF latest_trend > 0:  // Only consider positive trend stocks
+            latest_anchored_trends.APPEND(latest_trend)
+            vol = calculate_historical_volatility(get_stock_by_symbol(result.symbol).close, 252)
+            volatilities.APPEND(vol)
+            symbols.APPEND(result.symbol)
+    
+    // Estimate returns and optimize portfolio
+    expected_returns = EMPTY_LIST
+    FOR i = 0 TO LENGTH(latest_anchored_trends) - 1:
+        expected_return = estimate_stock_return(latest_anchored_trends[i], volatilities[i])
+        expected_returns.APPEND(expected_return)
+    
+    covariance_matrix = calculate_covariance_matrix(symbols, 252)  // 1-year lookback
+    optimal_weights = optimize_portfolio(expected_returns, covariance_matrix)
+    
+    // Display results
+    PRINT("Optimal Portfolio Weights:")
+    FOR i = 0 TO LENGTH(symbols) - 1:
+        IF optimal_weights[i] > 0.001:  // Only show significant weights
+            PRINT(symbols[i] + ": " + ROUND(optimal_weights[i] * 100, 2) + "%")
+
+// Helper functions (simplified implementations)
+FUNCTION calculate_simple_moving_average(prices: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    // Implementation of SMA calculation
+
+FUNCTION calculate_rsi(prices: ARRAY[FLOAT], period: INTEGER) -> ARRAY[FLOAT]:
+    // Implementation of RSI calculation
+
+FUNCTION linear_regression(x: ARRAY[FLOAT], y: ARRAY[FLOAT]) -> (FLOAT, FLOAT, FLOAT):
+    // Implementation of linear regression returning slope, intercept, r-squared
+
+FUNCTION calculate_future_returns(prices: ARRAY[FLOAT]) -> ARRAY[FLOAT]:
+    // Calculate logarithmic returns for validation
+
+FUNCTION calculate_historical_volatility(prices: ARRAY[FLOAT], period: INTEGER) -> FLOAT:
+    // Calculate annualized volatility
+
+FUNCTION calculate_covariance_matrix(symbols: ARRAY[STRING], period: INTEGER) -> MATRIX[FLOAT]:
+    // Calculate covariance matrix for portfolio optimization

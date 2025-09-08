@@ -1,0 +1,41 @@
+"""
+Configuration for Real-Time Signal Monitor
+"""
+
+# 监控设置
+DEFAULT_SYMBOLS = [
+    'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT',
+    'DOGE/USDT', 'MATIC/USDT', 'SOL/USDT', 'DOT/USDT', 'AVAX/USDT',
+    'LINK/USDT', 'UNI/USDT', 'LTC/USDT', 'ALGO/USDT', 'VET/USDT'
+]
+
+# 热门DeFi币种
+DEFI_SYMBOLS = [
+    'UNI/USDT', 'AAVE/USDT', 'COMP/USDT', 'MKR/USDT', 'YFI/USDT',
+    'SUSHI/USDT', 'CRV/USDT', '1INCH/USDT', 'BAL/USDT', 'SNX/USDT'
+]
+
+# 热门Layer1币种
+LAYER1_SYMBOLS = [
+    'ETH/USDT', 'BNB/USDT', 'ADA/USDT', 'SOL/USDT', 'DOT/USDT',
+    'AVAX/USDT', 'NEAR/USDT', 'ATOM/USDT', 'FTM/USDT', 'LUNA/USDT'
+]
+
+# 监控参数
+TIMEFRAME = '15m'  # 15分钟K线
+LOOKBACK_DAYS = 30  # 30天历史数据
+SCAN_INTERVAL = 30  # 30秒扫描间隔
+
+# 信号阈值
+STRONG_BUY_THRESHOLD = 1.0
+STRONG_SELL_THRESHOLD = -1.0
+HIGH_CONFIDENCE_THRESHOLD = 75  # 高信心度阈值
+
+# 通知设置
+ENABLE_NOTIFICATIONS = True
+NOTIFICATION_TYPES = ['STRONG_BUY', 'STRONG_SELL']  # 只通知强信号
+
+# 数据存储
+SIGNAL_HISTORY_FILE = 'signal_history.json'
+LOG_FILE = 'tet_signals.log'
+MAX_HISTORY_RECORDS = 1000  # 每个币种最多保存1000条历史记录

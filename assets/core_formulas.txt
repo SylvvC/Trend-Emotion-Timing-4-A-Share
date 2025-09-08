@@ -1,0 +1,252 @@
+# Trend-Emotion-Timing Framework: Core Mathematical Formulas
+
+## 1. 基础收益率计算
+
+### 对数收益率
+```
+R_t = ln(P_t / P_{t-1})
+```
+其中：
+- R_t = t时刻的对数收益率
+- P_t = t时刻的价格
+- P_{t-1} = t-1时刻的价格
+
+## 2. 趋势指标计算
+
+### 2.1 Rate of Change (ROC)
+```
+ROC_signal(t, n) = {
+    +1.0, if P_t > P_{t-n}
+    -1.0, if P_t < P_{t-n}
+     0.0, if P_t = P_{t-n}
+}
+```
+
+### 2.2 Simple Moving Average (SMA) Signal
+```
+SMA(t, n) = (1/n) × Σ_{i=0}^{n-1} P_{t-i}
+
+SMA_signal(t, n) = {
+    +1.0, if P_t > SMA(t, n)
+    -1.0, if P_t < SMA(t, n)
+     0.0, if P_t = SMA(t, n)
+}
+```
+
+### 2.3 Crossover System
+```
+Crossover_signal(t, n_short, n_long) = {
+    +1.0, if SMA(t, n_short) > SMA(t, n_long)
+    -1.0, if SMA(t, n_short) < SMA(t, n_long)
+     0.0, if SMA(t, n_short) = SMA(t, n_long)
+}
+```
+
+### 2.4 Linear Regression Slope
+```
+Slope(t, n) = [n×Σ(x_i×y_i) - Σ(x_i)×Σ(y_i)] / [n×Σ(x_i²) - (Σ(x_i))²]
+
+LR_signal(t, n) = {
+    +1.0, if |Slope(t, n)| > SE_slope AND Slope(t, n) > 0
+    -1.0, if |Slope(t, n)| > SE_slope AND Slope(t, n) < 0
+     0.0, if |Slope(t, n)| ≤ SE_slope
+}
+```
+其中SE_slope为斜率的标准误差
+
+## 3. 趋势得分计算
+
+### Trend Score
+```
+TrendScore_t = (1/40) × Σ_{i=1}^{40} Indicator_i(t)
+```
+
+其中40个指标包括：
+- 10个ROC指标（时间框架：24,32,48,64,96,128,192,256,384,512天）
+- 10个SMA信号指标（相同时间框架）
+- 10个交叉系统指标
+- 10个线性回归指标（3-18个月）
+
+## 4. 基准比较
+
+### 比率图表
+```
+Ratio_t = P_{stock,t} / P_{benchmark,t}
+```
+
+### 联合趋势得分
+```
+Joint_TrendScore_t = sign(TS_stock,t, TS_ratio,t) × min(|TS_stock,t|, |TS_ratio,t|)
+
+其中：
+sign(a,b) = {
+    +1.0, if a > 0 AND b > 0
+    -1.0, if a < 0 AND b < 0
+     0.0, otherwise
+}
+```
+
+## 5. 情绪指标计算
+
+### 5.1 重新标定的RSI
+```
+RSI(t, n) = 100 × RS(t, n) / (1 + RS(t, n))
+
+其中：RS(t, n) = Average_Gain(n) / Average_Loss(n)
+
+Rescaled_RSI(t, n) = 2.0 × RSI(t, n) - 1.0
+```
+将RSI从[0,100]转换到[-1,1]区间
+
+### 5.2 重新标定的蜡烛范围
+```
+High_n(t) = max{H_{t-n+1}, H_{t-n+2}, ..., H_t}
+Low_n(t) = min{L_{t-n+1}, L_{t-n+2}, ..., L_t}
+
+Rescaled_CandleRange(t, n) = 2.0 × [(C_t - Low_n(t)) / (High_n(t) - Low_n(t))] - 1.0
+```
+
+### 情绪指数
+```
+EmotionIndex_t = (1/12) × Σ_{i=1}^{12} Oscillator_i(t)
+```
+
+其中12个震荡指标包括：
+- 6个重新标定的RSI（参数：5,8,11,14,17,20）
+- 6个重新标定的蜡烛范围（参数：3,6,9,12,15,18）
+
+## 6. 锚定机制
+
+### 锚定趋势得分
+```
+AnchoredTrendScore_t = {
+    TrendScore_t, if sign(EmotionIndex_t) ≠ sign(EmotionIndex_{t-1})
+    AnchoredTrendScore_{t-1}, otherwise
+}
+```
+
+初始条件：AnchoredTrendScore_0 = TrendScore_0
+
+## 7. 时机指标
+
+### 时机指标计算
+```
+TimingIndicator_t = AnchoredTrendScore_t - EmotionIndex_t
+```
+
+时机指标的解释：
+- TimingIndicator_t > +1.0：适合做多（上升趋势+超卖）
+- TimingIndicator_t < -1.0：适合做空（下降趋势+超买）
+
+## 8. 统计验证
+
+### 胜率计算
+```
+WinProbability(signal_level, time_horizon) = 
+    Count(R_{t+h} > 0 | Indicator_t = signal_level) / 
+    Count(Indicator_t = signal_level)
+```
+
+### 平均收益率
+```
+AvgReturn(signal_level, time_horizon) = 
+    E[R_{t+h} | Indicator_t = signal_level]
+```
+
+## 9. 投资组合优化
+
+### 9.1 收益率估计
+```
+ExpectedReturn_i = Volatility_i × AnchoredTrendScore_i
+```
+
+### 9.2 投资组合风险
+```
+PortfolioRisk = √(w^T × Σ × w)
+```
+其中：
+- w = 权重向量
+- Σ = 协方差矩阵
+
+### 9.3 目标函数（修正的夏普比率）
+```
+ObjectiveFunction = (Σ_{i=1}^n w_i × ExpectedReturn_i) / PortfolioRisk
+
+约束条件：
+Σ_{i=1}^n w_i = 1.0
+w_i ≥ 0 ∀i (无卖空约束)
+```
+
+## 10. 关键阈值参数
+
+### 趋势判断阈值
+- 上升趋势：AnchoredTrendScore > +0.5
+- 下降趋势：AnchoredTrendScore < -0.5
+- 无明确趋势：-0.5 ≤ AnchoredTrendScore ≤ +0.5
+
+### 情绪极端值
+- 超卖：EmotionIndex < -0.5
+- 超买：EmotionIndex > +0.5
+- 情绪中性：-0.5 ≤ EmotionIndex ≤ +0.5
+
+### 时机信号阈值
+- 强烈买入信号：TimingIndicator > +1.0
+- 强烈卖出信号：TimingIndicator < -1.0
+
+## 11. 数据处理公式
+
+### 移动平均计算
+```
+SMA(t, n) = (1/n) × Σ_{i=0}^{n-1} P_{t-i}
+```
+
+### 历史波动率计算
+```
+Volatility = √(252) × √[(1/n) × Σ_{i=1}^n (R_i - μ)²]
+```
+其中：
+- 252 = 年化因子（交易日数）
+- μ = 平均收益率
+- n = 计算窗口长度
+
+### 相关性计算
+```
+Correlation_{i,j} = Cov(R_i, R_j) / (σ_i × σ_j)
+```
+
+## 12. 实际应用公式
+
+### 买入信号条件
+```
+BuySignal = (AnchoredTrendScore > 0.5) AND (TimingIndicator > 1.0)
+```
+
+### 卖出信号条件
+```
+SellSignal = (AnchoredTrendScore < -0.5) AND (TimingIndicator < -1.0)
+```
+
+### 持仓权重分配
+```
+Weight_i = OptimalWeight_i × max(0, AnchoredTrendScore_i)
+```
+只对正趋势股票分配权重
+
+这些公式构成了Trend-Emotion-Timing框架的数学核心。需要注意以下几个关键实现细节：
+计算顺序的重要性：
+
+首先计算各种基础技术指标
+然后计算趋势得分和情绪指数
+应用锚定机制获得锚定趋势得分
+最后计算时机指标
+
+数值范围控制：
+
+所有单个指标信号限制在{-1.0, 0.0, +1.0}
+趋势得分和情绪指数都在[-1.0, +1.0]范围内
+时机指标范围为[-2.0, +2.0]
+
+统计显著性：
+论文中的统计验证基于S&P500成分股2015-2024年数据，样本量足够大，确保了结果的统计显著性。在实际应用时需要用相同的统计方法验证指标的有效性。
+参数敏感性：
+虽然论文使用了固定的时间框架参数，但在不同市场环境下可能需要调整。锚定机制的触发条件（情绪指数符号变化）是框架的核心创新，这个逻辑不应轻易修改。
