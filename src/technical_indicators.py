@@ -33,6 +33,11 @@ class TechnicalIndicators:
         # Numerical stability constants
         self.eps = 1e-10
         self.max_value = 1e6
+        
+        # Risk management indicator parameters
+        self.atr_period = 14  # Standard ATR period
+        self.sar_acceleration = 0.02  # SAR acceleration factor
+        self.sar_max_acceleration = 0.2  # SAR maximum acceleration
     
     def safe_divide(self, numerator: float, denominator: float, default: float = 0.0) -> float:
         """Safe division with overflow and zero-division protection"""
@@ -385,6 +390,160 @@ class TechnicalIndicators:
                 joint_trend[i] = 0.0
                 
         return joint_trend
+    
+    def calculate_atr(self, high: np.ndarray, low: np.ndarray, close: np.ndarray, period: int = None) -> np.ndarray:
+        """
+        Calculate Average True Range (ATR) for dynamic stop loss
+        
+        Args:
+            high: Array of high prices
+            low: Array of low prices
+            close: Array of close prices
+            period: ATR period (default: self.atr_period)
+            
+        Returns:
+            Array of ATR values
+        """
+        if period is None:
+            period = self.atr_period
+            
+        high = self.validate_prices(high)
+        low = self.validate_prices(low)
+        close = self.validate_prices(close)
+        
+        if len(high) != len(low) or len(high) != len(close):
+            raise ValueError("High, low, and close arrays must have the same length")
+            
+        # Calculate True Range
+        tr = np.zeros_like(high)
+        
+        for i in range(1, len(high)):
+            # TR = max(H-L, |H-Cp|, |L-Cp|) where Cp is previous close
+            range1 = high[i] - low[i]  # Current high - low
+            range2 = abs(high[i] - close[i-1])  # Current high - previous close
+            range3 = abs(low[i] - close[i-1])   # Current low - previous close
+            
+            tr[i] = max(range1, range2, range3)
+        
+        # Calculate ATR using Exponential Moving Average
+        atr = np.zeros_like(tr)
+        atr[period-1] = np.mean(tr[1:period])  # First ATR is simple average
+        
+        alpha = 2.0 / (period + 1)  # EMA smoothing factor
+        
+        for i in range(period, len(tr)):
+            atr[i] = alpha * tr[i] + (1 - alpha) * atr[i-1]
+            
+        return atr
+    
+    def calculate_parabolic_sar(self, high: np.ndarray, low: np.ndarray, close: np.ndarray,
+                               af_start: float = None, af_increment: float = None, 
+                               af_max: float = None) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Calculate Parabolic SAR for trailing stop
+        
+        Args:
+            high: Array of high prices
+            low: Array of low prices
+            close: Array of close prices
+            af_start: Starting acceleration factor (default: self.sar_acceleration)
+            af_increment: Acceleration factor increment (default: self.sar_acceleration)
+            af_max: Maximum acceleration factor (default: self.sar_max_acceleration)
+            
+        Returns:
+            Tuple of (SAR values, trend direction: 1=up, -1=down)
+        """
+        if af_start is None:
+            af_start = self.sar_acceleration
+        if af_increment is None:
+            af_increment = self.sar_acceleration
+        if af_max is None:
+            af_max = self.sar_max_acceleration
+            
+        high = self.validate_prices(high)
+        low = self.validate_prices(low)
+        close = self.validate_prices(close)
+        
+        n = len(high)
+        if n < 2:
+            return np.full(n, np.nan), np.full(n, np.nan)
+            
+        sar = np.zeros(n)
+        trend = np.zeros(n)  # 1 for uptrend, -1 for downtrend
+        
+        # Initialize
+        af = af_start
+        ep = 0.0  # Extreme Point
+        
+        # Determine initial trend
+        if close[1] > close[0]:
+            trend[0] = 1  # Uptrend
+            sar[0] = low[0]
+            ep = high[1]
+        else:
+            trend[0] = -1  # Downtrend
+            sar[0] = high[0]
+            ep = low[1]
+            
+        trend[1] = trend[0]
+        sar[1] = sar[0] + af * (ep - sar[0])
+        
+        for i in range(2, n):
+            # Calculate SAR
+            prev_sar = sar[i-1]
+            prev_trend = trend[i-1]
+            
+            # Calculate new SAR
+            new_sar = prev_sar + af * (ep - prev_sar)
+            
+            # Check for trend reversal
+            if prev_trend == 1:  # Was in uptrend
+                # Check if price breaks below SAR (reversal to downtrend)
+                if low[i] <= new_sar:
+                    trend[i] = -1  # Switch to downtrend
+                    sar[i] = ep    # SAR becomes the previous extreme point
+                    af = af_start  # Reset acceleration factor
+                    ep = low[i]    # New extreme point is current low
+                else:
+                    trend[i] = 1   # Continue uptrend
+                    
+                    # Adjust SAR to not exceed previous two lows
+                    if new_sar > low[i-1]:
+                        new_sar = low[i-1]
+                    if new_sar > low[i-2] if i >= 2 else float('inf'):
+                        new_sar = low[i-2] if i >= 2 else new_sar
+                        
+                    sar[i] = new_sar
+                    
+                    # Update extreme point and acceleration factor
+                    if high[i] > ep:
+                        ep = high[i]
+                        af = min(af + af_increment, af_max)
+                        
+            else:  # Was in downtrend
+                # Check if price breaks above SAR (reversal to uptrend)
+                if high[i] >= new_sar:
+                    trend[i] = 1   # Switch to uptrend
+                    sar[i] = ep    # SAR becomes the previous extreme point
+                    af = af_start  # Reset acceleration factor
+                    ep = high[i]   # New extreme point is current high
+                else:
+                    trend[i] = -1  # Continue downtrend
+                    
+                    # Adjust SAR to not exceed previous two highs
+                    if new_sar < high[i-1]:
+                        new_sar = high[i-1]
+                    if new_sar < high[i-2] if i >= 2 else float('-inf'):
+                        new_sar = high[i-2] if i >= 2 else new_sar
+                        
+                    sar[i] = new_sar
+                    
+                    # Update extreme point and acceleration factor
+                    if low[i] < ep:
+                        ep = low[i]
+                        af = min(af + af_increment, af_max)
+        
+        return sar, trend
 
 def test_technical_indicators():
     """Test function for technical indicators"""

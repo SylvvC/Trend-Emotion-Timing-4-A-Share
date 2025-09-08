@@ -47,15 +47,16 @@ pip install -r requirements.txt
 2. **`enhanced_analyzer.py`** - 增强版分析器（多时间框架）
 3. **`signal_analyzer.py`** - 历史信号回测分析
 4. **`tet_backtest.py`** - TET交易系统回测（新增）⭐
+5. **`tet_backtest_enhanced.py`** - 增强版动态风险管理回测（推荐）⭐
 
 #### 🔄 实时监控脚本  
-4. **`start_monitor.py`** - 实时信号监控启动器
-5. **`real_time_signals.py`** - 实时信号监控核心
+6. **`start_monitor.py`** - 实时信号监控启动器
+7. **`real_time_signals.py`** - 实时信号监控核心
 
 #### 🧪 测试和调试脚本
-6. **`test_framework.py`** - 框架测试
-7. **`quick_test.py`** - 快速测试
-8. **`test_numerical_stability.py`** - 数值稳定性测试
+8. **`test_framework.py`** - 框架测试
+9. **`quick_test.py`** - 快速测试
+10. **`test_numerical_stability.py`** - 数值稳定性测试
 
 ### 🚀 使用方法
 
@@ -88,8 +89,14 @@ python enhanced_analyzer.py --symbols BTC/USDT,ETH/USDT,SOL/USDT --timeframes 1h
 # 启动主流币种监控（推荐新手）
 python start_monitor.py --symbols default --timeframe 15m --days 30 --interval 30
 
-# DeFi币种监控
-python start_monitor.py --symbols defi --timeframe 1h --days 60 --interval 60
+# 启用钉钉告警监控 - STRONG_BUY/SELL信号预警
+python start_monitor.py --symbols default --timeframe 15m --days 30 --interval 30 \
+    --dingtalk-webhook "https://oapi.dingtalk.com/robot/send?access_token=YOUR_TOKEN" \
+    --dingtalk-secret "YOUR_SECRET"
+
+# DeFi币种监控 + 钉钉告警
+python start_monitor.py --symbols defi --timeframe 1h --days 60 --interval 60 \
+    --dingtalk-webhook "https://oapi.dingtalk.com/robot/send?access_token=YOUR_TOKEN"
 
 # Layer1公链监控
 python start_monitor.py --symbols layer1 --timeframe 4h --days 90 --interval 120
@@ -125,7 +132,26 @@ python tet_backtest.py --symbol BTC/USDT --days 365 --timeframe 1d \
     --capital 100000 --save-plots
 ```
 
-#### 6. 测试和验证
+#### 6. 增强版动态风险管理回测（推荐）⭐
+```bash
+# 基础增强版回测 - 使用2倍ATR止损 + SAR跟踪止盈
+python tet_backtest_enhanced.py --symbol BTC/USDT --days 90 --timeframe 1h
+
+# 自定义风险参数
+python tet_backtest_enhanced.py --symbol ETH/USDT --days 180 --timeframe 4h \
+    --capital 50000 --max-position 0.8 --atr-multiplier 2.5 --profit-threshold 0.15 \
+    --save-plots --verbose
+
+# 保守策略 - 1.5倍ATR止损，15%利润阈值
+python tet_backtest_enhanced.py --symbol BTC/USDT --days 120 --timeframe 1h \
+    --capital 100000 --atr-multiplier 1.5 --profit-threshold 0.15
+
+# 激进策略 - 2.5倍ATR止损，25%利润阈值
+python tet_backtest_enhanced.py --symbol SOL/USDT --days 60 --timeframe 30m \
+    --capital 20000 --atr-multiplier 2.5 --profit-threshold 0.25 --save-plots
+```
+
+#### 7. 测试和验证
 ```bash
 # 快速功能测试
 python quick_test.py
@@ -152,6 +178,8 @@ python test_framework.py
 - `--timeframe`: K线时间框架（5m, 15m, 30m, 1h, 4h）
 - `--interval`: 扫描间隔（秒）
 - `--symbols`: 币种组合（default, defi, layer1）
+- `--dingtalk-webhook`: 钉钉机器人Webhook URL
+- `--dingtalk-secret`: 钉钉机器人Secret密钥（可选，用于加签验证）
 
 #### 增强分析参数
 - `--timeframes`: 多时间框架，逗号分隔（1h,4h,1d）
@@ -165,19 +193,24 @@ python test_framework.py
 - `--take-profit`: 止盈比例（默认0.20）
 - `--save-plots`: 保存回测图表
 
+#### 增强版回测参数
+- `--atr-multiplier`: ATR止损倍数（默认2.0）
+- `--profit-threshold`: 利润阈值，超过此值全部获利了结（默认0.20）
+- 其他参数同基础回测
+
 ### 📋 使用顺序建议
 
 #### 🔰 首次使用（推荐顺序）：
 1. **配置检查**: 确保 `src/config.py` 中API设置正确
 2. **快速测试**: `python quick_test.py` 验证环境
 3. **单币种分析**: `python src/tet_analyzer.py --symbol BTC/USDT --days 30 --visualize` 了解框架
-4. **回测验证**: `python tet_backtest.py --symbol BTC/USDT --days 90` 验证策略
+4. **回测验证**: `python tet_backtest_enhanced.py --symbol BTC/USDT --days 90` 验证增强策略
 5. **启动监控**: `python start_monitor.py --symbols default --interval 60` 收集数据
 6. **历史分析**: `python signal_analyzer.py` 评估表现
 
 #### 📈 日常使用工作流：
 1. **晨间扫描**: `python enhanced_analyzer.py --symbols BTC/USDT,ETH/USDT --timeframes 4h,1d`
-2. **策略回测**: `python tet_backtest.py --symbol ETH/USDT --days 30` 验证近期表现
+2. **策略回测**: `python tet_backtest_enhanced.py --symbol ETH/USDT --days 30` 验证近期表现
 3. **实时监控**: `python start_monitor.py` 后台运行
 4. **定期回顾**: `python signal_analyzer.py` 每周分析
 
@@ -187,6 +220,12 @@ python test_framework.py
 3. 使用 `test_framework.py` 验证修改效果
 
 ### 💡 实用提示
+
+#### 钉钉告警配置：
+- 参考 `dingtalk_setup_guide.md` 详细配置指南
+- 仅对STRONG_BUY/STRONG_SELL信号发送告警
+- 支持加签验证，提高安全性
+- 内置60秒防刷屏机制
 
 #### 图表输出控制：
 - 添加 `--visualize` 显示交互式图表
@@ -243,7 +282,8 @@ TrendEmotionTiming/
 ├── 📊 分析工具
 │   ├── enhanced_analyzer.py     # 多时间框架分析⭐
 │   ├── signal_analyzer.py       # 历史回测分析
-│   └── tet_backtest.py          # TET交易系统回测⭐
+│   ├── tet_backtest.py          # TET交易系统回测⭐
+│   └── tet_backtest_enhanced.py # 增强版动态风险管理回测⭐
 │
 ├── 🧪 测试验证
 │   ├── test_framework.py        # 框架测试

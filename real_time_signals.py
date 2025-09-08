@@ -9,6 +9,12 @@ import sys
 import os
 import json
 import logging
+import time
+import hmac
+import hashlib
+import base64
+import urllib.parse
+import requests
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import pandas as pd
@@ -35,10 +41,67 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# ======================= 钉钉告警类 =======================
+class DingTalk:
+    def __init__(self, webhook: str, secret: str = None):
+        self.webhook = webhook
+        self.secret = secret
+        self._last_alert_ts = 0
+
+    def gen_dingtalk_signed_url(self, base_url, access_token, secret):
+        timestamp = str(round(time.time() * 1000))
+        secret_enc = secret.encode('utf-8')
+        string_to_sign = '{}\n{}'.format(timestamp, secret)
+        string_to_sign_enc = string_to_sign.encode('utf-8')
+        hmac_code = hmac.new(secret_enc, string_to_sign_enc, digestmod=hashlib.sha256).digest()
+        sign = urllib.parse.quote_plus(base64.b64encode(hmac_code))
+        signed_url = f"{base_url}?access_token={access_token}&timestamp={timestamp}&sign={sign}"
+        return signed_url
+
+    def send(self, title: str, text_lines: List[str], cooldown: int = 60):
+        if not self.webhook:
+            return
+        now = time.time()
+        if now - self._last_alert_ts < cooldown:
+            return
+        self._last_alert_ts = now
+        
+        content = "\n".join(text_lines)
+        payload = {
+            "msgtype": "markdown",
+            "markdown": {"title": title, "text": content}
+        }
+        
+        try:
+            if self.secret:
+                if "access_token=" in self.webhook:
+                    access_token = self.webhook.split("access_token=")[1].split("&")[0]
+                    base_url = self.webhook.split("?")[0]
+                    signed_url = self.gen_dingtalk_signed_url(base_url, access_token, self.secret)
+                    resp = requests.post(signed_url, json=payload, timeout=3)
+                else:
+                    logger.error("[DingTalk] Invalid webhook format for signing")
+                    return
+            else:
+                resp = requests.post(self.webhook, json=payload, timeout=3)
+            
+            if resp.status_code >= 300:
+                logger.error(f"[DingTalk] HTTP {resp.status_code}: {resp.text}")
+            else:
+                response_data = resp.json()
+                if response_data.get("errcode") != 0:
+                    logger.error(f"[DingTalk] API Error: {response_data}")
+                else:
+                    logger.info(f"[DingTalk] Alert sent: {title}")
+                    
+        except Exception as e:
+            logger.error(f"[DingTalk] error: {e}")
+
 class RealTimeSignalMonitor:
     """Real-time trading signals monitor"""
     
-    def __init__(self, symbols: List[str], timeframe: str = '15m', lookback_days: int = 30):
+    def __init__(self, symbols: List[str], timeframe: str = '15m', lookback_days: int = 30,
+                 dingtalk_webhook: str = None, dingtalk_secret: str = None):
         """
         Initialize the real-time monitor
         
@@ -46,6 +109,8 @@ class RealTimeSignalMonitor:
             symbols: List of symbols to monitor
             timeframe: Data timeframe for analysis
             lookback_days: Days of historical data for calculation
+            dingtalk_webhook: 钉钉机器人Webhook URL
+            dingtalk_secret: 钉钉机器人Secret密钥
         """
         self.symbols = symbols
         self.timeframe = timeframe
@@ -61,6 +126,15 @@ class RealTimeSignalMonitor:
         # Alert thresholds
         self.strong_buy_threshold = 1.0
         self.strong_sell_threshold = -1.0
+        
+        # Initialize DingTalk alerter
+        self.dingtalk = None
+        if dingtalk_webhook:
+            self.dingtalk = DingTalk(dingtalk_webhook, dingtalk_secret)
+            logger.info("DingTalk alerts enabled")
+        
+        # Scan interval (can be overridden)
+        self.scan_interval = 30
         
         logger.info(f"Initialized monitor for {len(symbols)} symbols with {timeframe} timeframe")
     
@@ -284,8 +358,49 @@ class RealTimeSignalMonitor:
                 if signal['urgency'] == 'HIGH':
                     self.send_notification(symbol, signal)
     
+    def send_dingtalk_alert(self, symbol: str, signal: Dict):
+        """发送钉钉告警 - 仅针对STRONG_BUY/STRONG_SELL信号"""
+        if not self.dingtalk:
+            return
+            
+        # 只对强信号发送告警
+        if signal['signal_type'] not in ['STRONG_BUY', 'STRONG_SELL']:
+            return
+        
+        # 构建告警内容
+        signal_emoji = "🚀" if signal['signal_type'] == 'STRONG_BUY' else "🔻"
+        signal_color = "绿色" if signal['signal_type'] == 'STRONG_BUY' else "红色"
+        
+        title = f"🎯 TET强信号预警 - {symbol}"
+        
+        text_lines = [
+            f"## {signal_emoji} **{signal['signal_type']}** 信号",
+            f"---",
+            f"**交易对:** {symbol}",
+            f"**当前价格:** ${signal['price']:.4f}",
+            f"**时机指标:** {signal['timing_value']:.3f}",
+            f"**信心度:** {signal['confidence']:.1f}%",
+            f"**时间:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            f"---",
+            f"**解释:** {signal['explanation']}",
+            f"",
+            f"> 📊 **TET框架提示:**",
+            f"> - 时机指标 > 1.5: 强买入信号 {signal_emoji if signal['signal_type'] == 'STRONG_BUY' else ''}",
+            f"> - 时机指标 < -1.5: 强卖出信号 {signal_emoji if signal['signal_type'] == 'STRONG_SELL' else ''}",
+            f"> - 建议结合实时行情和风险管理进行操作",
+            f"",
+            f"⚠️ **风险提示:** 本信号仅供参考，请谨慎决策！"
+        ]
+        
+        # 发送钉钉告警 (60秒冷却时间避免刷屏)
+        self.dingtalk.send(title, text_lines, cooldown=60)
+        
     def send_notification(self, symbol: str, signal: Dict):
-        """Send system notification for strong signals"""
+        """发送通知 - 集成钉钉告警和系统通知"""
+        # 发送钉钉告警
+        self.send_dingtalk_alert(symbol, signal)
+        
+        # 继续发送系统通知（如果可用）
         try:
             from plyer import notification
             
@@ -302,7 +417,7 @@ class RealTimeSignalMonitor:
             # plyer not available, skip notifications
             pass
         except Exception as e:
-            logger.debug(f"通知发送失败: {e}")
+            logger.debug(f"系统通知发送失败: {e}")
     
     async def monitor_symbols(self):
         """Monitor all symbols for signals"""
@@ -337,8 +452,8 @@ class RealTimeSignalMonitor:
                 self.print_summary(all_signals)
                 
                 # Wait before next scan
-                print(f"\n{Fore.CYAN}等待下次扫描... (30秒后刷新){Style.RESET_ALL}")
-                await asyncio.sleep(30)
+                print(f"\n{Fore.CYAN}等待下次扫描... ({self.scan_interval}秒后刷新){Style.RESET_ALL}")
+                await asyncio.sleep(self.scan_interval)
                 
             except KeyboardInterrupt:
                 print(f"\n{Fore.YELLOW}用户中断，正在退出...{Style.RESET_ALL}")
