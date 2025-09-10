@@ -23,7 +23,7 @@ def main():
                        help='K线时间框架')
     parser.add_argument('--days', type=int, default=30,
                        help='历史数据回看天数')
-    parser.add_argument('--interval', type=int, default=120,
+    parser.add_argument('--interval', type=int, default=60,
                        help='扫描间隔(秒)')
     parser.add_argument('--dingtalk-webhook', type=str, default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f',
                        help='钉钉机器人Webhook URL')

@@ -21,6 +21,19 @@ import pandas as pd
 import numpy as np
 import colorama
 from colorama import Fore, Back, Style
+import pytz
+
+# 设置Windows控制台编码为UTF-8
+if sys.platform.startswith('win'):
+    try:
+        # Python 3.7+
+        sys.stdout.reconfigure(encoding='utf-8', errors='ignore')
+        sys.stderr.reconfigure(encoding='utf-8', errors='ignore')
+    except AttributeError:
+        # 旧版本Python的处理方式
+        import codecs
+        sys.stdout = codecs.getwriter('utf-8')(sys.stdout.detach())
+        sys.stderr = codecs.getwriter('utf-8')(sys.stderr.detach())
 
 # Add src directory to path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
@@ -32,14 +45,19 @@ from anchoring_mechanism import AnchoringMechanism
 colorama.init()
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.INFO,  # 恢复INFO级别
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('tet_signals.log'),
+        logging.FileHandler('tet_signals.log', encoding='utf-8'),
         logging.StreamHandler(sys.stdout)
     ]
 )
 logger = logging.getLogger(__name__)
+
+# 减少ccxt和requests的日志输出
+logging.getLogger('ccxt').setLevel(logging.WARNING)
+logging.getLogger('urllib3').setLevel(logging.WARNING)
+logging.getLogger('requests').setLevel(logging.WARNING)
 
 # ======================= 钉钉告警类 =======================
 class DingTalk:
@@ -92,7 +110,9 @@ class DingTalk:
                 if response_data.get("errcode") != 0:
                     logger.error(f"[DingTalk] API Error: {response_data}")
                 else:
-                    logger.info(f"[DingTalk] Alert sent: {title}")
+                    # 移除emoji以避免编码问题
+                    safe_title = title.encode('ascii', errors='ignore').decode('ascii')
+                    logger.info(f"[DingTalk] Alert sent: {safe_title}")
                     
         except Exception as e:
             logger.error(f"[DingTalk] error: {e}")
@@ -107,42 +127,117 @@ class Telegram:
 
     def send(self, title: str, text_lines: List[str], cooldown: int = 60):
         if not self.bot_token or not self.chat_id:
+            logger.warning("[Telegram] Bot token or chat ID not configured")
             return
         
         now = time.time()
         if now - self._last_alert_ts < cooldown:
+            logger.info(f"[Telegram] Cooldown active, skipping message. Last sent: {now - self._last_alert_ts:.1f}s ago")
             return
         self._last_alert_ts = now
         
-        # 构建消息内容 - 使用Markdown格式
-        content = "\n".join(text_lines)
-        # 转换为Telegram支持的Markdown格式
-        content = content.replace("**", "*")  # Telegram使用单*表示粗体
-        content = content.replace("## ", "📊 *")  # 标题转换
-        content = content.replace("---", "━━━━━━━━━━")  # 分隔线
-        content = content.replace("> ", "")  # 移除引用符号
+        logger.info(f"[Telegram] Sending message to chat {self.chat_id}")
         
+        # 使用纯文本格式，避免解析错误
+        content = "\n".join(text_lines)
+        
+        # 彻底清理所有可能导致解析错误的字符
+        content = content.replace("**", "").replace("*", "")
+        content = content.replace("## ", "")
+        content = content.replace("---", "━━━━━━━━━━")
+        content = content.replace("`", "")  # 移除反引号
+        content = content.replace("_", " ") # 替换下划线
+        content = content.replace("[", "(").replace("]", ")")  # 替换方括号
+        
+        title_clean = title.replace("**", "").replace("*", "")
+        title_clean = title_clean.replace("`", "").replace("_", " ")
+        
+        # 构建最终消息
+        final_message = f"{title_clean}\n\n{content}"
+        
+        # 检查消息长度（Telegram限制4096字符）
+        if len(final_message) > 4096:
+            # 截断消息
+            final_message = final_message[:4090] + "..."
+            logger.warning(f"[Telegram] Message truncated due to length limit")
+        
+        # 调试：记录实际发送的消息内容
+        logger.debug(f"[Telegram] Message length: {len(final_message)}")
+        logger.debug(f"[Telegram] Message content: {repr(final_message[:200])}...")
+        
+        # 使用纯文本格式，确保没有parse_mode
         payload = {
             "chat_id": self.chat_id,
-            "text": f"*{title}*\n\n{content}",
-            "parse_mode": "Markdown",
+            "text": final_message,
             "disable_web_page_preview": True
+            # 注意：没有parse_mode参数，确保是纯文本
         }
         
         try:
-            resp = requests.post(self.api_url, json=payload, timeout=10)
+            # 添加重试机制和SSL配置
+            from requests.adapters import HTTPAdapter
+            from urllib3.util.retry import Retry
+            import urllib3
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+            
+            # 配置重试策略
+            retry_strategy = Retry(
+                total=3,
+                backoff_factor=1,
+                status_forcelist=[429, 500, 502, 503, 504],
+                allowed_methods=["POST"]
+            )
+            
+            session = requests.Session()
+            adapter = HTTPAdapter(max_retries=retry_strategy)
+            session.mount("https://", adapter)
+            
+            # 多种连接配置尝试
+            configs = [
+                {"verify": True, "timeout": 15},  # 正常SSL
+                {"verify": False, "timeout": 15}, # 禁用SSL验证
+                {"verify": True, "timeout": 30},  # 延长超时
+            ]
+            
+            resp = None
+            last_error = None
+            
+            for config in configs:
+                try:
+                    resp = session.post(self.api_url, json=payload, **config)
+                    break
+                except Exception as e:
+                    last_error = e
+                    continue
+            
+            if resp is None:
+                raise last_error or Exception("All connection attempts failed")
             
             if resp.status_code >= 300:
                 logger.error(f"[Telegram] HTTP {resp.status_code}: {resp.text}")
+                # 如果是400错误，记录payload以便调试
+                if resp.status_code == 400:
+                    logger.debug(f"[Telegram] Failed payload: {payload}")
             else:
                 response_data = resp.json()
                 if not response_data.get("ok"):
                     logger.error(f"[Telegram] API Error: {response_data}")
+                    # 记录失败的payload
+                    logger.debug(f"[Telegram] Failed payload: {payload}")
                 else:
-                    logger.info(f"[Telegram] Alert sent: {title}")
+                    # 移除emoji以避免编码问题
+                    safe_title = title.encode('ascii', errors='ignore').decode('ascii')
+                    logger.info(f"[Telegram] Alert sent: {safe_title}")
                     
         except Exception as e:
             logger.error(f"[Telegram] error: {e}")
+            # Fallback: 至少记录信号到日志
+            safe_title = title.encode('ascii', errors='ignore').decode('ascii')
+            logger.warning(f"[Telegram] Failed to send alert, logged locally: {safe_title}")
+            
+            # 如果是SSL错误，给出提示
+            if "SSL" in str(e) or "ssl" in str(e).lower():
+                logger.info("[Telegram] SSL错误可能需要代理或网络配置调整")
 
 class RealTimeSignalMonitor:
     """Real-time trading signals monitor"""
@@ -189,8 +284,8 @@ class RealTimeSignalMonitor:
             self.telegram = Telegram(telegram_bot_token, telegram_chat_id)
             logger.info("Telegram alerts enabled")
         
-        # Scan interval (can be overridden)
-        self.scan_interval = 30
+        # Scan interval (can be overridden) - 增加间隔减少API压力
+        self.scan_interval = 60
         
         logger.info(f"Initialized monitor for {len(symbols)} symbols with {timeframe} timeframe")
     
@@ -363,7 +458,13 @@ class RealTimeSignalMonitor:
         """Print formatted signal to console"""
         
         color = signal['color']
-        timestamp = signal['timestamp'].strftime('%H:%M:%S')
+        # 转换为东八区时间
+        utc_time = pd.to_datetime(signal['timestamp'])
+        beijing_tz = pytz.timezone('Asia/Shanghai')
+        if utc_time.tz is None:
+            utc_time = utc_time.tz_localize('UTC')
+        beijing_time = utc_time.tz_convert(beijing_tz)
+        timestamp = beijing_time.strftime('%H:%M:%S')
         
         # Status indicator
         status = "🆕 NEW" if is_new else "   "
@@ -427,25 +528,15 @@ class RealTimeSignalMonitor:
         signal_emoji = "🚀" if signal['signal_type'] == 'STRONG_BUY' else "🔻"
         signal_color = "绿色" if signal['signal_type'] == 'STRONG_BUY' else "红色"
         
-        title = f"🎯 TET信号预警  - {symbol}"
+        title = f"🔔 邪修MACD信号 - {symbol}"
         
         text_lines = [
-            f"## {signal_emoji} **{signal['signal_type']}** 信号",
-            f"---",
+            f"## {signal_emoji} **{signal['signal_type']}**",
             f"**交易对:** {symbol}",
-            f"**当前价格:** ${signal['price']:.4f}",
-            f"**时机指标:** {signal['timing_value']:.3f}",
-            f"**信心度:** {signal['confidence']:.1f}%",
-            f"**时间:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-            f"---",
-            f"**解释:** {signal['explanation']}",
-            f"",
-            f"> 📊 **TET框架提示:**",
-            f"> - 时机指标 > 1.5: 强买入信号 {signal_emoji if signal['signal_type'] == 'STRONG_BUY' else ''}",
-            f"> - 时机指标 < -1.5: 强卖出信号 {signal_emoji if signal['signal_type'] == 'STRONG_SELL' else ''}",
-            f"> - 建议结合实时行情和风险管理进行操作",
-            f"",
-            f"⚠️ **风险提示:** 本信号仅供参考，请谨慎决策！"
+            f"**价格:** ${signal['price']:.4f}",
+            f"**指标:** {signal['timing_value']:.3f}",
+            f"**置信度:** {signal['confidence']:.1f}%",
+            f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
         # 发送钉钉告警 (60秒冷却时间避免刷屏)
@@ -463,25 +554,15 @@ class RealTimeSignalMonitor:
         # 构建告警内容
         signal_emoji = "🚀" if signal['signal_type'] == 'STRONG_BUY' else "🔻"
         
-        title = f"🎯 TET交易信号预警 - {symbol}"
+        title = f"🔔 邪修MACD信号 - {symbol}"
         
         text_lines = [
-            f"## {signal_emoji} **{signal['signal_type']}** 信号",
-            f"---",
+            f"## {signal_emoji} **{signal['signal_type']}**",
             f"**交易对:** {symbol}",
-            f"**当前价格:** ${signal['price']:.4f}",
-            f"**时机指标:** {signal['timing_value']:.3f}",
-            f"**信心度:** {signal['confidence']:.1f}%",
-            f"**时间:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-            f"---",
-            f"**解释:** {signal['explanation']}",
-            f"",
-            f"> 📊 **TET框架提示:**",
-            f"> - 时机指标 > 1.5: 强买入信号 {signal_emoji if signal['signal_type'] == 'STRONG_BUY' else ''}",
-            f"> - 时机指标 < -1.5: 强卖出信号 {signal_emoji if signal['signal_type'] == 'STRONG_SELL' else ''}",
-            f"> - 建议结合实时行情和风险管理进行操作",
-            f"",
-            f"⚠️ **风险提示:** 本信号仅供参考，请谨慎决策！"
+            f"**价格:** ${signal['price']:.4f}",
+            f"**指标:** {signal['timing_value']:.3f}",
+            f"**置信度:** {signal['confidence']:.1f}%",
+            f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
         # 发送Telegram告警 (60秒冷却时间避免刷屏)
@@ -521,9 +602,22 @@ class RealTimeSignalMonitor:
             try:
                 print(f"\n{Fore.YELLOW}正在扫描 {len(self.symbols)} 个交易对...{Style.RESET_ALL}")
                 
-                # Get indicators for all symbols concurrently
-                tasks = [self.get_latest_indicators(symbol) for symbol in self.symbols]
-                indicators_results = await asyncio.gather(*tasks, return_exceptions=True)
+                # 分批处理币种，避免同时发送太多请求
+                batch_size = 15  # 每批最多5个币种
+                indicators_results = []
+                
+                for i in range(0, len(self.symbols), batch_size):
+                    batch_symbols = self.symbols[i:i + batch_size]
+                    print(f"  处理批次 {i//batch_size + 1}: {', '.join(batch_symbols)}")
+                    
+                    # 处理当前批次
+                    batch_tasks = [self.get_latest_indicators(symbol) for symbol in batch_symbols]
+                    batch_results = await asyncio.gather(*batch_tasks, return_exceptions=True)
+                    indicators_results.extend(batch_results)
+                    
+                    # 批次之间的延迟
+                    if i + batch_size < len(self.symbols):
+                        await asyncio.sleep(0.5)
                 
                 # Process results
                 all_signals = {}

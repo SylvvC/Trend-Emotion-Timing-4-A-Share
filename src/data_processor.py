@@ -163,8 +163,8 @@ class CryptoDataProcessor:
             all_data.append(batch_data)
             current_since = int(batch_data.index[-1].timestamp() * 1000) + 1
             
-            # Rate limiting
-            await asyncio.sleep(0.1)
+            # Rate limiting - 增加延迟减少API压力
+            await asyncio.sleep(0.5)
         
         if all_data:
             combined_df = pd.concat(all_data, axis=0).drop_duplicates()
@@ -220,7 +220,7 @@ class CryptoDataProcessor:
             
             # Delay between batches
             if i + batch_size < len(symbols):
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.5)
             
             logger.info(f"Processed batch {i//batch_size + 1}/{(len(symbols) + batch_size - 1)//batch_size}")
         
