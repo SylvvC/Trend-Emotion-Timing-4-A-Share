@@ -34,6 +34,17 @@ class CryptoDataProcessor:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.cleanup()
     
+    async def sync_time_with_binance(self):
+        """Synchronize local time with Binance server time"""
+        try:
+            server_time = await self.exchange.fetch_time()
+            local_time = self.exchange.milliseconds()
+            self.time_difference = server_time - local_time
+            logger.info(f"Time difference with Binance: {self.time_difference}ms")
+        except Exception as e:
+            logger.warning(f"Failed to sync time with Binance: {e}")
+            self.time_difference = 0
+
     async def initialize(self):
         """Initialize aiohttp session, exchange client and Redis connection"""
         # Create aiohttp session
@@ -64,15 +75,22 @@ class CryptoDataProcessor:
             'enableRateLimit': True,
             'options': {
                 'defaultType': 'future',
-                'adjustForTimeDifference': True
+                'adjustForTimeDifference': True,
+                'recvWindow': 10000,  # 增加接收窗口到10秒
+                'timeDifference': 0   # 初始时间差为0
             },
             'timeout': 30000,
         })
         
+        # 同步时间并更新配置
+        await self.sync_time_with_binance()
+        if hasattr(self, 'time_difference'):
+            self.exchange.options['timeDifference'] = self.time_difference
+        
         # Connect to Redis
         self.redis_client = await redis.from_url(signal_db)
         
-        logger.info("Data processor initialized successfully")
+        logger.info("Data processor initialized successfully with time sync")
     
     async def cleanup(self):
         """Clean up connections"""

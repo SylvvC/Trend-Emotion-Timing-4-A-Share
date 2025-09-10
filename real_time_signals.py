@@ -97,11 +97,59 @@ class DingTalk:
         except Exception as e:
             logger.error(f"[DingTalk] error: {e}")
 
+# ======================= Telegram告警类 =======================
+class Telegram:
+    def __init__(self, bot_token: str, chat_id: str):
+        self.bot_token = bot_token
+        self.chat_id = chat_id
+        self._last_alert_ts = 0
+        self.api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+
+    def send(self, title: str, text_lines: List[str], cooldown: int = 60):
+        if not self.bot_token or not self.chat_id:
+            return
+        
+        now = time.time()
+        if now - self._last_alert_ts < cooldown:
+            return
+        self._last_alert_ts = now
+        
+        # 构建消息内容 - 使用Markdown格式
+        content = "\n".join(text_lines)
+        # 转换为Telegram支持的Markdown格式
+        content = content.replace("**", "*")  # Telegram使用单*表示粗体
+        content = content.replace("## ", "📊 *")  # 标题转换
+        content = content.replace("---", "━━━━━━━━━━")  # 分隔线
+        content = content.replace("> ", "")  # 移除引用符号
+        
+        payload = {
+            "chat_id": self.chat_id,
+            "text": f"*{title}*\n\n{content}",
+            "parse_mode": "Markdown",
+            "disable_web_page_preview": True
+        }
+        
+        try:
+            resp = requests.post(self.api_url, json=payload, timeout=10)
+            
+            if resp.status_code >= 300:
+                logger.error(f"[Telegram] HTTP {resp.status_code}: {resp.text}")
+            else:
+                response_data = resp.json()
+                if not response_data.get("ok"):
+                    logger.error(f"[Telegram] API Error: {response_data}")
+                else:
+                    logger.info(f"[Telegram] Alert sent: {title}")
+                    
+        except Exception as e:
+            logger.error(f"[Telegram] error: {e}")
+
 class RealTimeSignalMonitor:
     """Real-time trading signals monitor"""
     
     def __init__(self, symbols: List[str], timeframe: str = '15m', lookback_days: int = 30,
-                 dingtalk_webhook: str = None, dingtalk_secret: str = None):
+                 dingtalk_webhook: str = None, dingtalk_secret: str = None,
+                 telegram_bot_token: str = None, telegram_chat_id: str = None):
         """
         Initialize the real-time monitor
         
@@ -111,6 +159,8 @@ class RealTimeSignalMonitor:
             lookback_days: Days of historical data for calculation
             dingtalk_webhook: 钉钉机器人Webhook URL
             dingtalk_secret: 钉钉机器人Secret密钥
+            telegram_bot_token: Telegram机器人Token
+            telegram_chat_id: Telegram聊天ID
         """
         self.symbols = symbols
         self.timeframe = timeframe
@@ -132,6 +182,12 @@ class RealTimeSignalMonitor:
         if dingtalk_webhook:
             self.dingtalk = DingTalk(dingtalk_webhook, dingtalk_secret)
             logger.info("DingTalk alerts enabled")
+        
+        # Initialize Telegram alerter
+        self.telegram = None
+        if telegram_bot_token and telegram_chat_id:
+            self.telegram = Telegram(telegram_bot_token, telegram_chat_id)
+            logger.info("Telegram alerts enabled")
         
         # Scan interval (can be overridden)
         self.scan_interval = 30
@@ -371,7 +427,7 @@ class RealTimeSignalMonitor:
         signal_emoji = "🚀" if signal['signal_type'] == 'STRONG_BUY' else "🔻"
         signal_color = "绿色" if signal['signal_type'] == 'STRONG_BUY' else "红色"
         
-        title = f"🎯 TET强信号预警 - {symbol}"
+        title = f"🎯 TET信号预警  - {symbol}"
         
         text_lines = [
             f"## {signal_emoji} **{signal['signal_type']}** 信号",
@@ -395,17 +451,56 @@ class RealTimeSignalMonitor:
         # 发送钉钉告警 (60秒冷却时间避免刷屏)
         self.dingtalk.send(title, text_lines, cooldown=60)
         
+    def send_telegram_alert(self, symbol: str, signal: Dict):
+        """发送Telegram告警 - 仅针对STRONG_BUY/STRONG_SELL信号"""
+        if not self.telegram:
+            return
+            
+        # 只对强信号发送告警
+        if signal['signal_type'] not in ['STRONG_BUY', 'STRONG_SELL']:
+            return
+        
+        # 构建告警内容
+        signal_emoji = "🚀" if signal['signal_type'] == 'STRONG_BUY' else "🔻"
+        
+        title = f"🎯 TET交易信号预警 - {symbol}"
+        
+        text_lines = [
+            f"## {signal_emoji} **{signal['signal_type']}** 信号",
+            f"---",
+            f"**交易对:** {symbol}",
+            f"**当前价格:** ${signal['price']:.4f}",
+            f"**时机指标:** {signal['timing_value']:.3f}",
+            f"**信心度:** {signal['confidence']:.1f}%",
+            f"**时间:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            f"---",
+            f"**解释:** {signal['explanation']}",
+            f"",
+            f"> 📊 **TET框架提示:**",
+            f"> - 时机指标 > 1.5: 强买入信号 {signal_emoji if signal['signal_type'] == 'STRONG_BUY' else ''}",
+            f"> - 时机指标 < -1.5: 强卖出信号 {signal_emoji if signal['signal_type'] == 'STRONG_SELL' else ''}",
+            f"> - 建议结合实时行情和风险管理进行操作",
+            f"",
+            f"⚠️ **风险提示:** 本信号仅供参考，请谨慎决策！"
+        ]
+        
+        # 发送Telegram告警 (60秒冷却时间避免刷屏)
+        self.telegram.send(title, text_lines, cooldown=60)
+        
     def send_notification(self, symbol: str, signal: Dict):
-        """发送通知 - 集成钉钉告警和系统通知"""
+        """发送通知 - 集成钉钉、Telegram告警和系统通知"""
         # 发送钉钉告警
         self.send_dingtalk_alert(symbol, signal)
+        
+        # 发送Telegram告警
+        self.send_telegram_alert(symbol, signal)
         
         # 继续发送系统通知（如果可用）
         try:
             from plyer import notification
             
             if signal['signal_type'] in ['STRONG_BUY', 'STRONG_SELL']:
-                title = f"TET信号: {symbol}"
+                title = f"交易信号: {symbol}"
                 message = f"{signal['signal_type']}\n价格: ${signal['price']:.2f}\n时机: {signal['timing_value']:.3f}"
                 
                 notification.notify(
