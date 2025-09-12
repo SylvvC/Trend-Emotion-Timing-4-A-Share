@@ -29,8 +29,10 @@ def main():
                        help='钉钉机器人Webhook URL')
     parser.add_argument('--dingtalk-secret', type=str, default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de',
                        help='钉钉机器人Secret密钥')
+    # default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M",
     parser.add_argument('--telegram-token', type=str, default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M",
                        help='Telegram机器人Token')
+    # default="-4820667365",
     parser.add_argument('--telegram-chat-id', type=str, default="-4820667365",
                        help='Telegram聊天ID:516247713')
     

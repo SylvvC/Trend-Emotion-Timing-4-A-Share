@@ -94,12 +94,37 @@ class CryptoDataProcessor:
     
     async def cleanup(self):
         """Clean up connections"""
+        cleanup_tasks = []
+        
         if self.exchange:
-            await self.exchange.close()
+            try:
+                cleanup_tasks.append(self.exchange.close())
+            except Exception as e:
+                logger.warning(f"Error closing exchange: {e}")
+        
         if self.session:
-            await self.session.close()
+            try:
+                cleanup_tasks.append(self.session.close())
+            except Exception as e:
+                logger.warning(f"Error closing session: {e}")
+        
         if self.redis_client:
-            await self.redis_client.close()
+            try:
+                cleanup_tasks.append(self.redis_client.close())
+            except Exception as e:
+                logger.warning(f"Error closing redis client: {e}")
+        
+        if cleanup_tasks:
+            try:
+                await asyncio.gather(*cleanup_tasks, return_exceptions=True)
+            except Exception as e:
+                logger.warning(f"Error during cleanup gather: {e}")
+        
+        # Set all to None to prevent double cleanup
+        self.exchange = None
+        self.session = None
+        self.redis_client = None
+        
         logger.info("Data processor connections closed")
     
     async def fetch_ohlcv_data(self, symbol: str, timeframe: str = '1d', 

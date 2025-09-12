@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 from typing import List, Tuple, Optional
 import logging
+import warnings
 
 logger = logging.getLogger(__name__)
 
@@ -346,7 +347,8 @@ class TechnicalIndicators:
             return np.full_like(close, np.nan)
         
         # Calculate mean, handling empty slices
-        with np.errstate(invalid='ignore'):
+        with np.errstate(invalid='ignore'), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
             emotion_index = np.nanmean(all_oscillators, axis=0)
         
         # If all values are NaN, the result might be NaN array

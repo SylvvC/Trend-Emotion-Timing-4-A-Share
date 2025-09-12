@@ -292,56 +292,66 @@ class RealTimeSignalMonitor:
     async def get_latest_indicators(self, symbol: str) -> Optional[Dict]:
         """Get latest indicators for a symbol"""
         
+        processor = None
         try:
-            async with CryptoDataProcessor() as processor:
-                # Fetch recent data
-                data = await processor.fetch_historical_data(
-                    symbol, self.lookback_days, self.timeframe
-                )
-                
-                if data.empty or len(data) < 50:
-                    logger.warning(f"Insufficient data for {symbol}")
-                    return None
-                
-                processed_data = processor.process_market_data(data)
-                
-                # Calculate indicators
-                prices = processed_data['close']
-                high = processed_data['high']
-                low = processed_data['low']
-                
-                trend_score = self.ti.calculate_trend_score(prices)
-                emotion_index = self.ti.calculate_emotion_index(high, low, prices)
-                anchored_trend = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
-                timing_indicator = self.am.calculate_timing_indicator(anchored_trend, emotion_index)
-                
-                # Get latest values (non-NaN)
-                latest_idx = len(prices) - 1
-                while latest_idx >= 0 and (
-                    np.isnan(timing_indicator[latest_idx]) or 
-                    np.isnan(anchored_trend[latest_idx]) or 
-                    np.isnan(emotion_index[latest_idx])
-                ):
-                    latest_idx -= 1
-                
-                if latest_idx < 0:
-                    logger.warning(f"No valid indicators for {symbol}")
-                    return None
-                
-                return {
-                    'symbol': symbol,
-                    'timestamp': data.index[latest_idx],
-                    'price': prices[latest_idx],
-                    'trend_score': trend_score[latest_idx],
-                    'emotion_index': emotion_index[latest_idx],
-                    'anchored_trend': anchored_trend[latest_idx],
-                    'timing_indicator': timing_indicator[latest_idx],
-                    'data_points': len(data)
-                }
-                
+            processor = CryptoDataProcessor()
+            await processor.initialize()
+            
+            # Fetch recent data
+            data = await processor.fetch_historical_data(
+                symbol, self.lookback_days, self.timeframe
+            )
+            
+            if data.empty or len(data) < 50:
+                logger.warning(f"Insufficient data for {symbol}")
+                return None
+            
+            processed_data = processor.process_market_data(data)
+            
+            # Calculate indicators
+            prices = processed_data['close']
+            high = processed_data['high']
+            low = processed_data['low']
+            
+            trend_score = self.ti.calculate_trend_score(prices)
+            emotion_index = self.ti.calculate_emotion_index(high, low, prices)
+            anchored_trend = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
+            timing_indicator = self.am.calculate_timing_indicator(anchored_trend, emotion_index)
+            
+            # Get latest values (non-NaN)
+            latest_idx = len(prices) - 1
+            while latest_idx >= 0 and (
+                np.isnan(timing_indicator[latest_idx]) or 
+                np.isnan(anchored_trend[latest_idx]) or 
+                np.isnan(emotion_index[latest_idx])
+            ):
+                latest_idx -= 1
+            
+            if latest_idx < 0:
+                logger.warning(f"No valid indicators for {symbol}")
+                return None
+            
+            return {
+                'symbol': symbol,
+                'timestamp': data.index[latest_idx],
+                'price': prices[latest_idx],
+                'trend_score': trend_score[latest_idx],
+                'emotion_index': emotion_index[latest_idx],
+                'anchored_trend': anchored_trend[latest_idx],
+                'timing_indicator': timing_indicator[latest_idx],
+                'data_points': len(data)
+            }
+            
         except Exception as e:
             logger.error(f"Error getting indicators for {symbol}: {e}")
             return None
+        finally:
+            # Ensure proper cleanup
+            if processor:
+                try:
+                    await processor.cleanup()
+                except Exception as cleanup_error:
+                    logger.warning(f"Error during cleanup for {symbol}: {cleanup_error}")
     
     def analyze_signal(self, indicators: Dict) -> Dict:
         """Analyze indicators and generate trading signal"""
@@ -603,7 +613,7 @@ class RealTimeSignalMonitor:
                 print(f"\n{Fore.YELLOW}正在扫描 {len(self.symbols)} 个交易对...{Style.RESET_ALL}")
                 
                 # 分批处理币种，避免同时发送太多请求
-                batch_size = 15  # 每批最多5个币种
+                batch_size = 15  # 减少批次大小以减少连接压力
                 indicators_results = []
                 
                 for i in range(0, len(self.symbols), batch_size):
@@ -615,9 +625,9 @@ class RealTimeSignalMonitor:
                     batch_results = await asyncio.gather(*batch_tasks, return_exceptions=True)
                     indicators_results.extend(batch_results)
                     
-                    # 批次之间的延迟
+                    # 批次之间的延迟增加
                     if i + batch_size < len(self.symbols):
-                        await asyncio.sleep(0.5)
+                        await asyncio.sleep(1.0)  # 增加延迟减少连接压力
                 
                 # Process results
                 all_signals = {}
@@ -651,6 +661,10 @@ class RealTimeSignalMonitor:
                 logger.error(f"监控循环错误: {e}")
                 print(f"{Fore.RED}发生错误: {e}，5秒后重试...{Style.RESET_ALL}")
                 await asyncio.sleep(5)
+        
+        # Final cleanup - close any remaining connections
+        print(f"{Fore.CYAN}正在清理资源...{Style.RESET_ALL}")
+        await asyncio.sleep(1.0)  # Give time for final cleanup
 
 async def main():
     """Main function"""

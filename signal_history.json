@@ -1,1546 +1,4633 @@
 {
-  "TRUMP/USDT": [
+  "TAO/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.638561",
-      "signal_type": "HOLD",
-      "timing_value": 0.6922308807610786,
-      "confidence": 34.611544038053935,
-      "price": 8.857
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.109100",
+      "timestamp": "2025-09-12T10:33:28.170618",
       "signal_type": "BUY",
-      "timing_value": 1.0243346161657942,
-      "confidence": 51.21673080828971,
-      "price": 8.838
+      "timing_value": 1.4712033955041195,
+      "confidence": 73.56016977520598,
+      "price": 356.26
     },
     {
-      "timestamp": "2025-09-10T22:00:42.466492",
-      "signal_type": "HOLD",
-      "timing_value": 0.8505298721422759,
-      "confidence": 42.5264936071138,
-      "price": 8.847
+      "timestamp": "2025-09-12T11:05:26.872411",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5612892089263184,
+      "confidence": 78.06446044631592,
+      "price": 355.71
     },
     {
-      "timestamp": "2025-09-10T22:08:20.703586",
-      "signal_type": "HOLD",
-      "timing_value": 0.6259406463488619,
-      "confidence": 31.297032317443097,
-      "price": 8.865
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.524710",
+      "timestamp": "2025-09-12T11:12:03.349823",
       "signal_type": "BUY",
-      "timing_value": 1.2173680702761671,
-      "confidence": 60.86840351380835,
-      "price": 8.827
+      "timing_value": 1.4742962496302958,
+      "confidence": 73.7148124815148,
+      "price": 355.92
     },
     {
-      "timestamp": "2025-09-10T22:23:53.222328",
-      "signal_type": "HOLD",
-      "timing_value": 0.8690044829296701,
-      "confidence": 43.45022414648351,
-      "price": 8.851
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.573812",
+      "timestamp": "2025-09-12T11:20:47.816305",
       "signal_type": "BUY",
-      "timing_value": 1.0596003417014825,
-      "confidence": 52.980017085074124,
-      "price": 8.839
+      "timing_value": 1.2148002960894857,
+      "confidence": 60.740014804474285,
+      "price": 356.52
+    },
+    {
+      "timestamp": "2025-09-12T11:38:35.715215",
+      "signal_type": "BUY",
+      "timing_value": 1.4892323243338124,
+      "confidence": 74.46161621669062,
+      "price": 355.72
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.757441",
+      "signal_type": "HOLD",
+      "timing_value": 0.6693500259666033,
+      "confidence": 33.46750129833016,
+      "price": 321.09
+    },
+    {
+      "timestamp": "2025-09-12T12:03:59.958328",
+      "signal_type": "BUY",
+      "timing_value": 1.434172903541044,
+      "confidence": 71.7086451770522,
+      "price": 354.85
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.631424",
+      "signal_type": "HOLD",
+      "timing_value": 0.5406021690452402,
+      "confidence": 27.03010845226201,
+      "price": 356.18
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.697353",
+      "signal_type": "HOLD",
+      "timing_value": 0.07051250086024302,
+      "confidence": 3.525625043012151,
+      "price": 357.77
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.754149",
+      "signal_type": "HOLD",
+      "timing_value": 0.2819433517754262,
+      "confidence": 14.09716758877131,
+      "price": 357.63
+    }
+  ],
+  "COMP/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.171620",
+      "signal_type": "BUY",
+      "timing_value": 1.3824598371071524,
+      "confidence": 69.12299185535761,
+      "price": 44.82
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.359854",
+      "signal_type": "BUY",
+      "timing_value": 1.1064381463763546,
+      "confidence": 55.32190731881773,
+      "price": 44.93
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.592961",
+      "signal_type": "BUY",
+      "timing_value": 1.3852162433752744,
+      "confidence": 69.26081216876372,
+      "price": 44.83
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.396730",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5111266412530697,
+      "confidence": 75.55633206265348,
+      "price": 44.76
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.064496",
+      "signal_type": "BUY",
+      "timing_value": 1.4713427519154576,
+      "confidence": 73.56713759577288,
+      "price": 44.69
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.294329",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5574659897771572,
+      "confidence": 77.87329948885787,
+      "price": 44.65
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.032834",
+      "signal_type": "BUY",
+      "timing_value": 1.3909294751803958,
+      "confidence": 69.54647375901979,
+      "price": 44.69
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.005328",
+      "signal_type": "BUY",
+      "timing_value": 1.1787832529737934,
+      "confidence": 58.93916264868967,
+      "price": 44.75
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.077223",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.515414164366188,
+      "confidence": 75.77070821830941,
+      "price": 44.65
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.432640",
+      "signal_type": "BUY",
+      "timing_value": 1.2325137484113096,
+      "confidence": 61.62568742056548,
+      "price": 44.72
+    },
+    {
+      "timestamp": "2025-09-12T12:51:13.953335",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5211381541754871,
+      "confidence": 76.05690770877436,
+      "price": 44.64
+    },
+    {
+      "timestamp": "2025-09-12T12:56:14.772537",
+      "signal_type": "BUY",
+      "timing_value": 1.4824219567273496,
+      "confidence": 74.12109783636748,
+      "price": 44.65
+    },
+    {
+      "timestamp": "2025-09-12T13:15:04.946502",
+      "signal_type": "BUY",
+      "timing_value": 1.2522327753979734,
+      "confidence": 62.61163876989867,
+      "price": 44.68
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.995876",
+      "signal_type": "HOLD",
+      "timing_value": 0.6050103167088995,
+      "confidence": 30.250515835444975,
+      "price": 44.77
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.653004",
+      "signal_type": "HOLD",
+      "timing_value": 0.3439707171126331,
+      "confidence": 17.198535855631654,
+      "price": 44.88
+    }
+  ],
+  "SAND/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.171620",
+      "signal_type": "BUY",
+      "timing_value": 1.375761562348416,
+      "confidence": 68.78807811742081,
+      "price": 0.30329
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.336017",
+      "signal_type": "BUY",
+      "timing_value": 1.0103612404147129,
+      "confidence": 50.51806202073564,
+      "price": 0.30414
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.589320",
+      "signal_type": "BUY",
+      "timing_value": 1.4020698883013818,
+      "confidence": 70.1034944150691,
+      "price": 0.30332
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.058850",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5295234969309912,
+      "confidence": 76.47617484654955,
+      "price": 0.30208
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.862121",
+      "signal_type": "BUY",
+      "timing_value": 1.4858560310297837,
+      "confidence": 74.29280155148919,
+      "price": 0.30202
+    },
+    {
+      "timestamp": "2025-09-12T11:44:29.872416",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5963139332870093,
+      "confidence": 79.81569666435047,
+      "price": 0.30143
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.042834",
+      "signal_type": "BUY",
+      "timing_value": 1.3815086055142989,
+      "confidence": 69.07543027571495,
+      "price": 0.30189
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.057398",
+      "signal_type": "HOLD",
+      "timing_value": 0.8681151748680221,
+      "confidence": 43.40575874340111,
+      "price": 0.30294
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.106440",
+      "signal_type": "BUY",
+      "timing_value": 1.4390212869192305,
+      "confidence": 71.95106434596153,
+      "price": 0.30172
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.456640",
+      "signal_type": "BUY",
+      "timing_value": 1.1130541182198337,
+      "confidence": 55.652705910991685,
+      "price": 0.30252
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.898705",
+      "signal_type": "HOLD",
+      "timing_value": 0.7500444347003339,
+      "confidence": 37.5022217350167,
+      "price": 0.30283
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.406622",
+      "signal_type": "BUY",
+      "timing_value": 1.030305840287231,
+      "confidence": 51.51529201436155,
+      "price": 0.30235
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.299053",
+      "signal_type": "HOLD",
+      "timing_value": 0.9661590927190316,
+      "confidence": 48.307954635951575,
+      "price": 0.30248
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.187702",
+      "signal_type": "BUY",
+      "timing_value": 1.0465868782990033,
+      "confidence": 52.329343914950165,
+      "price": 0.30234
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.005541",
+      "signal_type": "HOLD",
+      "timing_value": 0.9069918748218241,
+      "confidence": 45.349593741091205,
+      "price": 0.30259
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.977365",
+      "signal_type": "HOLD",
+      "timing_value": 0.648182437004757,
+      "confidence": 32.409121850237845,
+      "price": 0.3029
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.674512",
+      "signal_type": "HOLD",
+      "timing_value": 0.317435309848658,
+      "confidence": 15.8717654924329,
+      "price": 0.30419
+    }
+  ],
+  "XLM/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.172268",
+      "signal_type": "BUY",
+      "timing_value": 1.3188625249923949,
+      "confidence": 65.94312624961974,
+      "price": 0.39449
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.339018",
+      "signal_type": "HOLD",
+      "timing_value": 0.9987754596384609,
+      "confidence": 49.938772981923044,
+      "price": 0.39572
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.445012",
+      "signal_type": "BUY",
+      "timing_value": 1.1737088734011119,
+      "confidence": 58.68544367005559,
+      "price": 0.39511
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.066496",
+      "signal_type": "BUY",
+      "timing_value": 1.3803403018206275,
+      "confidence": 69.01701509103137,
+      "price": 0.39248
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.012830",
+      "signal_type": "BUY",
+      "timing_value": 1.0782949894475833,
+      "confidence": 53.914749472379164,
+      "price": 0.39273
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.602314",
+      "signal_type": "HOLD",
+      "timing_value": 0.6815120588763298,
+      "confidence": 34.07560294381649,
+      "price": 0.39381
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.377877",
+      "signal_type": "HOLD",
+      "timing_value": 0.346971132140906,
+      "confidence": 17.3485566070453,
+      "price": 0.3961
+    }
+  ],
+  "WIF/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.172794",
+      "signal_type": "BUY",
+      "timing_value": 1.3102190942005767,
+      "confidence": 65.51095471002884,
+      "price": 0.9136
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.351189",
+      "signal_type": "HOLD",
+      "timing_value": 0.898438645599236,
+      "confidence": 44.9219322799618,
+      "price": 0.9193
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.462023",
+      "signal_type": "BUY",
+      "timing_value": 1.0415093444359458,
+      "confidence": 52.07546722179729,
+      "price": 0.9173
+    },
+    {
+      "timestamp": "2025-09-12T11:01:12.846302",
+      "signal_type": "HOLD",
+      "timing_value": 0.9850040461000181,
+      "confidence": 49.250202305000904,
+      "price": 0.918
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.408053",
+      "signal_type": "BUY",
+      "timing_value": 1.0990442292743823,
+      "confidence": 54.95221146371912,
+      "price": 0.9165
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.225559",
+      "signal_type": "BUY",
+      "timing_value": 1.302509798028484,
+      "confidence": 65.1254899014242,
+      "price": 0.9147
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.077005",
+      "signal_type": "BUY",
+      "timing_value": 1.0771029724167969,
+      "confidence": 53.85514862083984,
+      "price": 0.917
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.752430",
+      "signal_type": "HOLD",
+      "timing_value": 0.8273947432746267,
+      "confidence": 41.36973716373134,
+      "price": 0.9189
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.164846",
+      "signal_type": "BUY",
+      "timing_value": 1.0822561477187604,
+      "confidence": 54.11280738593802,
+      "price": 0.9178
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.596313",
+      "signal_type": "HOLD",
+      "timing_value": 0.688376448617638,
+      "confidence": 34.4188224308819,
+      "price": 0.9216
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.673265",
+      "signal_type": "HOLD",
+      "timing_value": 0.45916528716074057,
+      "confidence": 22.958264358037027,
+      "price": 0.9258
+    },
+    {
+      "timestamp": "2025-09-12T12:44:54.860279",
+      "signal_type": "HOLD",
+      "timing_value": 0.8770532824927678,
+      "confidence": 43.85266412463839,
+      "price": 0.9219
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.080665",
+      "signal_type": "HOLD",
+      "timing_value": 0.5823536096189577,
+      "confidence": 29.117680480947882,
+      "price": 0.926
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.071006",
+      "signal_type": "HOLD",
+      "timing_value": 0.3474642292698449,
+      "confidence": 17.373211463492243,
+      "price": 0.9292
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.281877",
+      "signal_type": "HOLD",
+      "timing_value": 0.6886438000086346,
+      "confidence": 34.43219000043173,
+      "price": 0.9257
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.222624",
+      "signal_type": "HOLD",
+      "timing_value": 0.47649402139820973,
+      "confidence": 23.824701069910486,
+      "price": 0.9281
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.550049",
+      "signal_type": "HOLD",
+      "timing_value": 0.7697179823695723,
+      "confidence": 38.48589911847861,
+      "price": 0.9259
+    }
+  ],
+  "SEI/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.173324",
+      "signal_type": "BUY",
+      "timing_value": 1.273556734090053,
+      "confidence": 63.67783670450265,
+      "price": 0.3352
+    },
+    {
+      "timestamp": "2025-09-12T11:01:12.853809",
+      "signal_type": "HOLD",
+      "timing_value": 0.8784175146137038,
+      "confidence": 43.92087573068519,
+      "price": 0.3367
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.404735",
+      "signal_type": "BUY",
+      "timing_value": 1.1633825199053225,
+      "confidence": 58.16912599526612,
+      "price": 0.3354
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.392861",
+      "signal_type": "HOLD",
+      "timing_value": 0.9320568633864832,
+      "confidence": 46.60284316932416,
+      "price": 0.3364
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.227063",
+      "signal_type": "BUY",
+      "timing_value": 1.2229828828256069,
+      "confidence": 61.149144141280345,
+      "price": 0.3352
+    },
+    {
+      "timestamp": "2025-09-12T11:30:45.995354",
+      "signal_type": "BUY",
+      "timing_value": 1.4519141531782687,
+      "confidence": 72.59570765891343,
+      "price": 0.3343
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.059379",
+      "signal_type": "BUY",
+      "timing_value": 1.2308660712704584,
+      "confidence": 61.54330356352292,
+      "price": 0.3339
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.077398",
+      "signal_type": "HOLD",
+      "timing_value": 0.8222297779513761,
+      "confidence": 41.111488897568805,
+      "price": 0.335
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.118680",
+      "signal_type": "BUY",
+      "timing_value": 1.387739842340905,
+      "confidence": 69.38699211704525,
+      "price": 0.3331
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.582314",
+      "signal_type": "HOLD",
+      "timing_value": 0.7438394249117058,
+      "confidence": 37.19197124558529,
+      "price": 0.3353
+    },
+    {
+      "timestamp": "2025-09-12T13:15:04.955502",
+      "signal_type": "BUY",
+      "timing_value": 1.1836507874589166,
+      "confidence": 59.18253937294583,
+      "price": 0.3338
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.959365",
+      "signal_type": "HOLD",
+      "timing_value": 0.7391489147534132,
+      "confidence": 36.95744573767066,
+      "price": 0.3352
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.137950",
+      "signal_type": "HOLD",
+      "timing_value": 0.9513125648167342,
+      "confidence": 47.56562824083671,
+      "price": 0.3345
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.234199",
+      "signal_type": "BUY",
+      "timing_value": 1.2949749516744595,
+      "confidence": 64.74874758372297,
+      "price": 0.3334
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.575329",
+      "signal_type": "BUY",
+      "timing_value": 1.089450439094449,
+      "confidence": 54.47252195472245,
+      "price": 0.334
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.176885",
+      "signal_type": "HOLD",
+      "timing_value": 0.9283438401266587,
+      "confidence": 46.41719200633293,
+      "price": 0.3345
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.434816",
+      "signal_type": "HOLD",
+      "timing_value": 0.6334311727206051,
+      "confidence": 31.671558636030255,
+      "price": 0.3353
+    },
+    {
+      "timestamp": "2025-09-12T14:16:25.016290",
+      "signal_type": "HOLD",
+      "timing_value": 0.9254661164257263,
+      "confidence": 46.273305821286314,
+      "price": 0.3348
+    }
+  ],
+  "SUIUSDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.173324",
+      "signal_type": "BUY",
+      "timing_value": 1.2572567749848877,
+      "confidence": 62.86283874924439,
+      "price": 3.6626
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.355871",
+      "signal_type": "HOLD",
+      "timing_value": 0.8791426652948642,
+      "confidence": 43.957133264743206,
+      "price": 3.6737
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.603444",
+      "signal_type": "BUY",
+      "timing_value": 1.23258715194767,
+      "confidence": 61.6293575973835,
+      "price": 3.6645
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.213745",
+      "signal_type": "BUY",
+      "timing_value": 1.4998217404626093,
+      "confidence": 74.99108702313046,
+      "price": 3.6547
+    },
+    {
+      "timestamp": "2025-09-12T11:30:45.989937",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.519804428057431,
+      "confidence": 75.99022140287155,
+      "price": 3.6535
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.868058",
+      "signal_type": "BUY",
+      "timing_value": 1.3715666253343055,
+      "confidence": 68.57833126671528,
+      "price": 3.6557
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.313812",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5309217671576874,
+      "confidence": 76.54608835788437,
+      "price": 3.6462
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.028834",
+      "signal_type": "BUY",
+      "timing_value": 1.4188075200862984,
+      "confidence": 70.94037600431491,
+      "price": 3.6488
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.441640",
+      "signal_type": "BUY",
+      "timing_value": 1.1292425373012271,
+      "confidence": 56.46212686506136,
+      "price": 3.653
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.633716",
+      "signal_type": "HOLD",
+      "timing_value": 0.7768897079435123,
+      "confidence": 38.84448539717562,
+      "price": 3.6628
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.451353",
+      "signal_type": "HOLD",
+      "timing_value": 0.9952358650940178,
+      "confidence": 49.76179325470089,
+      "price": 3.6556
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.016542",
+      "signal_type": "HOLD",
+      "timing_value": 0.7737387539897926,
+      "confidence": 38.68693769948963,
+      "price": 3.6609
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.014878",
+      "signal_type": "HOLD",
+      "timing_value": 0.5445759514369906,
+      "confidence": 27.228797571849526,
+      "price": 3.6669
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.279941",
+      "signal_type": "HOLD",
+      "timing_value": 0.32940924951063666,
+      "confidence": 16.470462475531832,
+      "price": 3.6756
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.761589",
+      "signal_type": "HOLD",
+      "timing_value": 0.5957128618194281,
+      "confidence": 29.785643090971405,
+      "price": 3.6756
+    }
+  ],
+  "SUI/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.173866",
+      "signal_type": "BUY",
+      "timing_value": 1.2535106844576558,
+      "confidence": 62.67553422288279,
+      "price": 3.6627
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.357411",
+      "signal_type": "HOLD",
+      "timing_value": 0.8757554511155726,
+      "confidence": 43.78777255577863,
+      "price": 3.6738
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.599938",
+      "signal_type": "BUY",
+      "timing_value": 1.2364347468491999,
+      "confidence": 61.82173734245999,
+      "price": 3.6644
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.215690",
+      "signal_type": "BUY",
+      "timing_value": 1.4960866503883323,
+      "confidence": 74.80433251941662,
+      "price": 3.6548
+    },
+    {
+      "timestamp": "2025-09-12T11:30:45.992656",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5125703342067425,
+      "confidence": 75.62851671033712,
+      "price": 3.6537
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.870061",
+      "signal_type": "BUY",
+      "timing_value": 1.3715666253343055,
+      "confidence": 68.57833126671528,
+      "price": 3.6557
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.320811",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.502715388859586,
+      "confidence": 75.13576944297931,
+      "price": 3.6471
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.023831",
+      "signal_type": "BUY",
+      "timing_value": 1.4425076153392846,
+      "confidence": 72.12538076696423,
+      "price": 3.6482
+    },
+    {
+      "timestamp": "2025-09-12T12:10:10.760145",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5848045444632781,
+      "confidence": 79.24022722316391,
+      "price": 3.6419
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.903523",
+      "signal_type": "BUY",
+      "timing_value": 1.3091518681075187,
+      "confidence": 65.45759340537593,
+      "price": 3.6484
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.463808",
+      "signal_type": "BUY",
+      "timing_value": 1.0908995129479715,
+      "confidence": 54.54497564739857,
+      "price": 3.654
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.640716",
+      "signal_type": "HOLD",
+      "timing_value": 0.7768897079435123,
+      "confidence": 38.84448539717562,
+      "price": 3.6628
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.434353",
+      "signal_type": "BUY",
+      "timing_value": 1.0101582144364436,
+      "confidence": 50.50791072182218,
+      "price": 3.6552
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.197244",
+      "signal_type": "HOLD",
+      "timing_value": 0.9135118097761137,
+      "confidence": 45.67559048880568,
+      "price": 3.6577
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.042505",
+      "signal_type": "HOLD",
+      "timing_value": 0.49178485440432074,
+      "confidence": 24.58924272021604,
+      "price": 3.6682
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.273878",
+      "signal_type": "HOLD",
+      "timing_value": 0.6945811520782676,
+      "confidence": 34.72905760391338,
+      "price": 3.6642
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.475994",
+      "signal_type": "HOLD",
+      "timing_value": 0.31620971289097666,
+      "confidence": 15.810485644548834,
+      "price": 3.6823
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.699181",
+      "signal_type": "HOLD",
+      "timing_value": 0.6436849840086196,
+      "confidence": 32.18424920043098,
+      "price": 3.6742
+    }
+  ],
+  "INJ/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.174419",
+      "signal_type": "BUY",
+      "timing_value": 1.2406562845208011,
+      "confidence": 62.03281422604006,
+      "price": 14.191
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.347577",
+      "signal_type": "HOLD",
+      "timing_value": 0.9298739994947031,
+      "confidence": 46.49369997473515,
+      "price": 14.228
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.438966",
+      "signal_type": "BUY",
+      "timing_value": 1.4618700870607033,
+      "confidence": 73.09350435303517,
+      "price": 14.168
+    },
+    {
+      "timestamp": "2025-09-12T11:12:00.932326",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5009403796282126,
+      "confidence": 75.04701898141063,
+      "price": 14.14
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.219558",
+      "signal_type": "BUY",
+      "timing_value": 1.343139100116435,
+      "confidence": 67.15695500582174,
+      "price": 14.139
+    },
+    {
+      "timestamp": "2025-09-12T11:30:45.984067",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.525190837844848,
+      "confidence": 76.2595418922424,
+      "price": 14.114
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.037834",
+      "signal_type": "BUY",
+      "timing_value": 1.3842561093321972,
+      "confidence": 69.21280546660986,
+      "price": 14.096
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.085091",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5113472040644034,
+      "confidence": 75.56736020322018,
+      "price": 14.073
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.921523",
+      "signal_type": "BUY",
+      "timing_value": 1.1220958187076588,
+      "confidence": 56.104790935382944,
+      "price": 14.12
+    },
+    {
+      "timestamp": "2025-09-12T12:20:17.633125",
+      "signal_type": "HOLD",
+      "timing_value": 0.9289278685201184,
+      "confidence": 46.44639342600592,
+      "price": 14.144
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.617424",
+      "signal_type": "HOLD",
+      "timing_value": 0.618939044152636,
+      "confidence": 30.9469522076318,
+      "price": 14.16
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.307053",
+      "signal_type": "HOLD",
+      "timing_value": 0.8973266022324831,
+      "confidence": 44.86633011162415,
+      "price": 14.151
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.252377",
+      "signal_type": "HOLD",
+      "timing_value": 0.608595613866587,
+      "confidence": 30.42978069332935,
+      "price": 14.201
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.258679",
+      "signal_type": "HOLD",
+      "timing_value": 0.3839018854887339,
+      "confidence": 19.195094274436695,
+      "price": 14.24
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.724430",
+      "signal_type": "HOLD",
+      "timing_value": 0.622913006015907,
+      "confidence": 31.145650300795353,
+      "price": 14.234
+    },
+    {
+      "timestamp": "2025-09-12T14:16:25.085488",
+      "signal_type": "HOLD",
+      "timing_value": 0.388657154864935,
+      "confidence": 19.43285774324675,
+      "price": 14.27
+    }
+  ],
+  "1000BONK/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.174958",
+      "signal_type": "BUY",
+      "timing_value": 1.1738620355549307,
+      "confidence": 58.693101777746534,
+      "price": 0.024285
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.369853",
+      "signal_type": "HOLD",
+      "timing_value": 0.7569682790090309,
+      "confidence": 37.848413950451544,
+      "price": 0.024525
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.367836",
+      "signal_type": "HOLD",
+      "timing_value": 0.5371094602281741,
+      "confidence": 26.855473011408705,
+      "price": 0.024696
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.630538",
+      "signal_type": "HOLD",
+      "timing_value": 0.7738599461674579,
+      "confidence": 38.692997308372895,
+      "price": 0.024594
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.401862",
+      "signal_type": "HOLD",
+      "timing_value": 0.5009258613261842,
+      "confidence": 25.04629306630921,
+      "price": 0.024745
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.881061",
+      "signal_type": "HOLD",
+      "timing_value": 0.9990651971980111,
+      "confidence": 49.953259859900555,
+      "price": 0.024575
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.147846",
+      "signal_type": "BUY",
+      "timing_value": 1.1898736008306818,
+      "confidence": 59.49368004153409,
+      "price": 0.024498
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.505314",
+      "signal_type": "HOLD",
+      "timing_value": 0.9175501610469627,
+      "confidence": 45.877508052348134,
+      "price": 0.024623
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.426353",
+      "signal_type": "BUY",
+      "timing_value": 1.0137251687373974,
+      "confidence": 50.68625843686987,
+      "price": 0.024597
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.986364",
+      "signal_type": "HOLD",
+      "timing_value": 0.6067973509093378,
+      "confidence": 30.33986754546689,
+      "price": 0.024761
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.742580",
+      "signal_type": "HOLD",
+      "timing_value": 0.33511403330857237,
+      "confidence": 16.755701665428617,
+      "price": 0.024979
+    },
+    {
+      "timestamp": "2025-09-12T14:16:25.051449",
+      "signal_type": "HOLD",
+      "timing_value": 0.6279983837052616,
+      "confidence": 31.39991918526308,
+      "price": 0.024898
+    }
+  ],
+  "VET/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.174958",
+      "signal_type": "BUY",
+      "timing_value": 1.1504306082486215,
+      "confidence": 57.521530412431076,
+      "price": 0.024957
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.362048",
+      "signal_type": "HOLD",
+      "timing_value": 0.7245704539710018,
+      "confidence": 36.228522698550094,
+      "price": 0.025043
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.456518",
+      "signal_type": "BUY",
+      "timing_value": 1.0981840056533159,
+      "confidence": 54.90920028266579,
+      "price": 0.024967
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.356145",
+      "signal_type": "BUY",
+      "timing_value": 1.4120603455898684,
+      "confidence": 70.60301727949341,
+      "price": 0.024922
+    },
+    {
+      "timestamp": "2025-09-12T11:25:01.619624",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5315004422759495,
+      "confidence": 76.57502211379747,
+      "price": 0.024892
+    },
+    {
+      "timestamp": "2025-09-12T11:30:46.000373",
+      "signal_type": "BUY",
+      "timing_value": 1.3926538106434998,
+      "confidence": 69.63269053217499,
+      "price": 0.024907
+    },
+    {
+      "timestamp": "2025-09-12T11:38:33.260624",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.570457338746352,
+      "confidence": 78.5228669373176,
+      "price": 0.024859
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.364510",
+      "signal_type": "BUY",
+      "timing_value": 1.2719665299863938,
+      "confidence": 63.59832649931969,
+      "price": 0.024908
+    },
+    {
+      "timestamp": "2025-09-12T12:20:17.627297",
+      "signal_type": "HOLD",
+      "timing_value": 0.9329957955512185,
+      "confidence": 46.649789777560926,
+      "price": 0.024906
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.159458",
+      "signal_type": "HOLD",
+      "timing_value": 0.7018788397573702,
+      "confidence": 35.09394198786851,
+      "price": 0.024966
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.454895",
+      "signal_type": "HOLD",
+      "timing_value": 0.4114960491359452,
+      "confidence": 20.574802456797258,
+      "price": 0.025041
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.560599",
+      "signal_type": "HOLD",
+      "timing_value": 0.7493111581858001,
+      "confidence": 37.465557909290006,
+      "price": 0.02499
+    },
+    {
+      "timestamp": "2025-09-12T14:16:25.063481",
+      "signal_type": "HOLD",
+      "timing_value": 0.48477855839961426,
+      "confidence": 24.238927919980714,
+      "price": 0.025035
+    }
+  ],
+  "TON/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.174958",
+      "signal_type": "BUY",
+      "timing_value": 1.1446450848403842,
+      "confidence": 57.23225424201921,
+      "price": 3.1887
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.364117",
+      "signal_type": "HOLD",
+      "timing_value": 0.6831941945350937,
+      "confidence": 34.159709726754684,
+      "price": 3.1973
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.619032",
+      "signal_type": "HOLD",
+      "timing_value": 0.9585348174895141,
+      "confidence": 47.926740874475705,
+      "price": 3.191
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.409618",
+      "signal_type": "BUY",
+      "timing_value": 1.0949807455612275,
+      "confidence": 54.74903727806137,
+      "price": 3.1887
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.746035",
+      "signal_type": "HOLD",
+      "timing_value": 0.8405641493613001,
+      "confidence": 42.028207468065006,
+      "price": 3.1857
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.169846",
+      "signal_type": "BUY",
+      "timing_value": 1.0789013381487411,
+      "confidence": 53.94506690743705,
+      "price": 3.182
+    },
+    {
+      "timestamp": "2025-09-12T12:20:17.640074",
+      "signal_type": "HOLD",
+      "timing_value": 0.8251027956982097,
+      "confidence": 41.25513978491048,
+      "price": 3.1857
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.952977",
+      "signal_type": "HOLD",
+      "timing_value": 0.5334339227983689,
+      "confidence": 26.671696139918446,
+      "price": 3.1852
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.250697",
+      "signal_type": "HOLD",
+      "timing_value": 0.2631956076956483,
+      "confidence": 13.159780384782415,
+      "price": 3.1999
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.822283",
+      "signal_type": "HOLD",
+      "timing_value": 0.4688404315862698,
+      "confidence": 23.44202157931349,
+      "price": 3.2119
+    }
+  ],
+  "MEME/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.175961",
+      "signal_type": "BUY",
+      "timing_value": 1.1278923104346328,
+      "confidence": 56.39461552173164,
+      "price": 0.002741
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.366851",
+      "signal_type": "HOLD",
+      "timing_value": 0.9455949696652708,
+      "confidence": 47.27974848326354,
+      "price": 0.002751
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.419445",
+      "signal_type": "HOLD",
+      "timing_value": 0.658048088276918,
+      "confidence": 32.9024044138459,
+      "price": 0.002768
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.818306",
+      "signal_type": "BUY",
+      "timing_value": 1.042743347890005,
+      "confidence": 52.13716739450025,
+      "price": 0.002752
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.083004",
+      "signal_type": "HOLD",
+      "timing_value": 0.9308270008819975,
+      "confidence": 46.54135004409988,
+      "price": 0.002757
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.878061",
+      "signal_type": "BUY",
+      "timing_value": 1.173551313502167,
+      "confidence": 58.67756567510835,
+      "price": 0.002745
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.113391",
+      "signal_type": "HOLD",
+      "timing_value": 0.9412891964178918,
+      "confidence": 47.06445982089459,
+      "price": 0.002753
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.716705",
+      "signal_type": "BUY",
+      "timing_value": 1.1475156347825952,
+      "confidence": 57.37578173912976,
+      "price": 0.002744
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.206436",
+      "signal_type": "HOLD",
+      "timing_value": 0.9335329790419221,
+      "confidence": 46.67664895209611,
+      "price": 0.002751
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.907524",
+      "signal_type": "BUY",
+      "timing_value": 1.228291566987232,
+      "confidence": 61.414578349361605,
+      "price": 0.002737
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.337255",
+      "signal_type": "HOLD",
+      "timing_value": 0.6685108343466297,
+      "confidence": 33.425541717331484,
+      "price": 0.00275
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.192701",
+      "signal_type": "HOLD",
+      "timing_value": 0.9443867022894314,
+      "confidence": 47.21933511447157,
+      "price": 0.002741
+    },
+    {
+      "timestamp": "2025-09-12T13:15:04.965097",
+      "signal_type": "BUY",
+      "timing_value": 1.0589735247213925,
+      "confidence": 52.94867623606962,
+      "price": 0.002737
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.392509",
+      "signal_type": "BUY",
+      "timing_value": 1.2983773935705165,
+      "confidence": 64.91886967852582,
+      "price": 0.00272
+    }
+  ],
+  "HBAR/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.176591",
+      "signal_type": "BUY",
+      "timing_value": 1.1270390436225863,
+      "confidence": 56.35195218112932,
+      "price": 0.24102
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.349133",
+      "signal_type": "HOLD",
+      "timing_value": 0.9047340491332939,
+      "confidence": 45.236702456664695,
+      "price": 0.24154
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.835629",
+      "signal_type": "HOLD",
+      "timing_value": 0.6323423913919517,
+      "confidence": 31.617119569597584,
+      "price": 0.24215
+    },
+    {
+      "timestamp": "2025-09-12T11:38:35.718215",
+      "signal_type": "HOLD",
+      "timing_value": 0.9897469846600293,
+      "confidence": 49.48734923300147,
+      "price": 0.24157
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.415453",
+      "signal_type": "HOLD",
+      "timing_value": 0.628755732207992,
+      "confidence": 31.4377866103996,
+      "price": 0.24224
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.175436",
+      "signal_type": "BUY",
+      "timing_value": 1.0465896180588026,
+      "confidence": 52.329480902940126,
+      "price": 0.24192
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.974140",
+      "signal_type": "HOLD",
+      "timing_value": 0.5430727979046581,
+      "confidence": 27.153639895232907,
+      "price": 0.24314
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.638424",
+      "signal_type": "HOLD",
+      "timing_value": 0.28580731274143945,
+      "confidence": 14.290365637071972,
+      "price": 0.24418
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.944977",
+      "signal_type": "HOLD",
+      "timing_value": 0.5816263565670681,
+      "confidence": 29.081317828353402,
+      "price": 0.24344
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.133013",
+      "signal_type": "HOLD",
+      "timing_value": 0.2969947507387367,
+      "confidence": 14.849737536936836,
+      "price": 0.24525
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.644630",
+      "signal_type": "HOLD",
+      "timing_value": 0.6735524220374844,
+      "confidence": 33.67762110187422,
+      "price": 0.2445
+    }
+  ],
+  "CRV/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.176591",
+      "signal_type": "BUY",
+      "timing_value": 1.1255083258462657,
+      "confidence": 56.27541629231329,
+      "price": 0.827
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.341963",
+      "signal_type": "HOLD",
+      "timing_value": 0.9737119963139942,
+      "confidence": 48.68559981569971,
+      "price": 0.829
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.452518",
+      "signal_type": "BUY",
+      "timing_value": 1.1076441770556555,
+      "confidence": 55.382208852782774,
+      "price": 0.828
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.597938",
+      "signal_type": "BUY",
+      "timing_value": 1.3099396350184178,
+      "confidence": 65.4969817509209,
+      "price": 0.826
+    },
+    {
+      "timestamp": "2025-09-12T11:30:43.799544",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5555408785993232,
+      "confidence": 77.77704392996615,
+      "price": 0.821
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.873062",
+      "signal_type": "BUY",
+      "timing_value": 1.3535103118155243,
+      "confidence": 67.67551559077621,
+      "price": 0.823
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.723249",
+      "signal_type": "BUY",
+      "timing_value": 1.1289448551392205,
+      "confidence": 56.447242756961025,
+      "price": 0.824
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.051398",
+      "signal_type": "HOLD",
+      "timing_value": 0.8727189655392484,
+      "confidence": 43.635948276962424,
+      "price": 0.826
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.124340",
+      "signal_type": "BUY",
+      "timing_value": 1.3573134915348928,
+      "confidence": 67.86567457674464,
+      "price": 0.822
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.532314",
+      "signal_type": "HOLD",
+      "timing_value": 0.8528473706734212,
+      "confidence": 42.64236853367106,
+      "price": 0.826
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.442353",
+      "signal_type": "BUY",
+      "timing_value": 1.0084147511802226,
+      "confidence": 50.42073755901113,
+      "price": 0.825
+    },
+    {
+      "timestamp": "2025-09-12T12:56:14.835605",
+      "signal_type": "HOLD",
+      "timing_value": 0.8304008569911,
+      "confidence": 41.520042849555,
+      "price": 0.827
+    },
+    {
+      "timestamp": "2025-09-12T13:15:04.975096",
+      "signal_type": "BUY",
+      "timing_value": 1.0437500177654893,
+      "confidence": 52.187500888274464,
+      "price": 0.825
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.022877",
+      "signal_type": "HOLD",
+      "timing_value": 0.5261689798341511,
+      "confidence": 26.308448991707557,
+      "price": 0.828
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.153013",
+      "signal_type": "HOLD",
+      "timing_value": 0.263994119675774,
+      "confidence": 13.1997059837887,
+      "price": 0.839
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.784889",
+      "signal_type": "HOLD",
+      "timing_value": 0.5351842950958852,
+      "confidence": 26.759214754794257,
+      "price": 0.836
+    }
+  ],
+  "FET/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.176591",
+      "signal_type": "BUY",
+      "timing_value": 1.0614520365404836,
+      "confidence": 53.07260182702418,
+      "price": 0.671
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.343600",
+      "signal_type": "HOLD",
+      "timing_value": 0.9656707046869183,
+      "confidence": 48.28353523434591,
+      "price": 0.6719
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.448518",
+      "signal_type": "BUY",
+      "timing_value": 1.1335195462199117,
+      "confidence": 56.675977310995584,
+      "price": 0.671
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.398730",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5091760543464678,
+      "confidence": 75.4588027173234,
+      "price": 0.6687
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.358722",
+      "signal_type": "BUY",
+      "timing_value": 1.388455300837217,
+      "confidence": 69.42276504186084,
+      "price": 0.669
+    },
+    {
+      "timestamp": "2025-09-12T11:38:35.712216",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5108259647488627,
+      "confidence": 75.54129823744313,
+      "price": 0.6673
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.338002",
+      "signal_type": "BUY",
+      "timing_value": 1.3590777615933078,
+      "confidence": 67.95388807966539,
+      "price": 0.6678
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.064379",
+      "signal_type": "BUY",
+      "timing_value": 1.146719990298867,
+      "confidence": 57.335999514943346,
+      "price": 0.6687
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.225942",
+      "signal_type": "HOLD",
+      "timing_value": -0.8915064810535889,
+      "confidence": 44.57532405267944,
+      "price": 0.6177
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.914523",
+      "signal_type": "BUY",
+      "timing_value": 1.1379593901397909,
+      "confidence": 56.89796950698954,
+      "price": 0.6687
+    },
+    {
+      "timestamp": "2025-09-12T12:20:17.646986",
+      "signal_type": "HOLD",
+      "timing_value": 0.7990204780692114,
+      "confidence": 39.951023903460566,
+      "price": 0.67
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.271376",
+      "signal_type": "HOLD",
+      "timing_value": 0.48332058937188294,
+      "confidence": 24.166029468594147,
+      "price": 0.6729
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.540042",
+      "signal_type": "HOLD",
+      "timing_value": 0.8269977814059368,
+      "confidence": 41.34988907029684,
+      "price": 0.6732
+    }
+  ],
+  "SUSHI/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.177595",
+      "signal_type": "BUY",
+      "timing_value": 1.0558323226752955,
+      "confidence": 52.79161613376478,
+      "price": 0.8237
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.374853",
+      "signal_type": "HOLD",
+      "timing_value": 0.6389943795739419,
+      "confidence": 31.949718978697096,
+      "price": 0.8275
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.624538",
+      "signal_type": "HOLD",
+      "timing_value": 0.9353889105987875,
+      "confidence": 46.769445529939375,
+      "price": 0.8256
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.410892",
+      "signal_type": "BUY",
+      "timing_value": 1.0614644072966426,
+      "confidence": 53.07322036483213,
+      "price": 0.8246
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.331833",
+      "signal_type": "BUY",
+      "timing_value": 1.4048684877597293,
+      "confidence": 70.24342438798647,
+      "price": 0.8207
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.711592",
+      "signal_type": "BUY",
+      "timing_value": 1.1989905832617451,
+      "confidence": 59.949529163087256,
+      "price": 0.8221
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.069398",
+      "signal_type": "HOLD",
+      "timing_value": 0.8537828062704311,
+      "confidence": 42.689140313521555,
+      "price": 0.825
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.136340",
+      "signal_type": "BUY",
+      "timing_value": 1.2746149675660747,
+      "confidence": 63.73074837830374,
+      "price": 0.8212
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.491808",
+      "signal_type": "HOLD",
+      "timing_value": 0.9926410534867592,
+      "confidence": 49.63205267433796,
+      "price": 0.8233
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.906706",
+      "signal_type": "HOLD",
+      "timing_value": 0.7046583580430104,
+      "confidence": 35.23291790215052,
+      "price": 0.8266
+    },
+    {
+      "timestamp": "2025-09-12T12:44:54.845272",
+      "signal_type": "HOLD",
+      "timing_value": 0.9532383465634127,
+      "confidence": 47.66191732817063,
+      "price": 0.8245
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.004876",
+      "signal_type": "HOLD",
+      "timing_value": 0.5872890789037017,
+      "confidence": 29.364453945185087,
+      "price": 0.8273
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.639329",
+      "signal_type": "HOLD",
+      "timing_value": 0.3717048269703741,
+      "confidence": 18.585241348518704,
+      "price": 0.8325
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.601573",
+      "signal_type": "HOLD",
+      "timing_value": 0.7159763600134568,
+      "confidence": 35.79881800067284,
+      "price": 0.8328
+    }
+  ],
+  "AAVE/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.178091",
+      "signal_type": "BUY",
+      "timing_value": 1.0227550042179951,
+      "confidence": 51.13775021089976,
+      "price": 309.88
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.353241",
+      "signal_type": "HOLD",
+      "timing_value": 0.8965457225486848,
+      "confidence": 44.82728612743424,
+      "price": 310.5
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.606444",
+      "signal_type": "BUY",
+      "timing_value": 1.199131236862268,
+      "confidence": 59.9565618431134,
+      "price": 309.73
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.100723",
+      "signal_type": "BUY",
+      "timing_value": 1.4401384824452483,
+      "confidence": 72.00692412226242,
+      "price": 308.84
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.910523",
+      "signal_type": "BUY",
+      "timing_value": 1.138519344718108,
+      "confidence": 56.9259672359054,
+      "price": 309.5
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.546314",
+      "signal_type": "HOLD",
+      "timing_value": 0.8206957845176751,
+      "confidence": 41.034789225883756,
+      "price": 310.16
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.657266",
+      "signal_type": "HOLD",
+      "timing_value": 0.550885070670875,
+      "confidence": 27.54425353354375,
+      "price": 310.96
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.461079",
+      "signal_type": "HOLD",
+      "timing_value": 0.9319582884215123,
+      "confidence": 46.597914421075615,
+      "price": 310.17
+    },
+    {
+      "timestamp": "2025-09-12T12:56:14.796723",
+      "signal_type": "BUY",
+      "timing_value": 1.0092306243873241,
+      "confidence": 50.46153121936621,
+      "price": 310.01
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.054080",
+      "signal_type": "HOLD",
+      "timing_value": 0.6807912015822568,
+      "confidence": 34.03956007911284,
+      "price": 310.64
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.061499",
+      "signal_type": "HOLD",
+      "timing_value": 0.41560703285483724,
+      "confidence": 20.780351642741863,
+      "price": 311.48
+    }
+  ],
+  "ARB/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.178594",
+      "signal_type": "HOLD",
+      "timing_value": 0.9507095484989855,
+      "confidence": 47.53547742494927,
+      "price": 0.5314
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.373853",
+      "signal_type": "HOLD",
+      "timing_value": 0.7087426925659582,
+      "confidence": 35.43713462829791,
+      "price": 0.533
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.468026",
+      "signal_type": "HOLD",
+      "timing_value": 0.9306269853894492,
+      "confidence": 46.53134926947246,
+      "price": 0.5318
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.609443",
+      "signal_type": "BUY",
+      "timing_value": 1.138918088520913,
+      "confidence": 56.945904426045644,
+      "price": 0.5307
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.217755",
+      "signal_type": "BUY",
+      "timing_value": 1.4257142061619956,
+      "confidence": 71.28571030809978,
+      "price": 0.5288
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.734249",
+      "signal_type": "BUY",
+      "timing_value": 1.11583799699415,
+      "confidence": 55.791899849707505,
+      "price": 0.5286
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.085398",
+      "signal_type": "HOLD",
+      "timing_value": 0.8135300801473114,
+      "confidence": 40.67650400736557,
+      "price": 0.5305
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.158846",
+      "signal_type": "BUY",
+      "timing_value": 1.0877309085341123,
+      "confidence": 54.38654542670561,
+      "price": 0.5285
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.553314",
+      "signal_type": "HOLD",
+      "timing_value": 0.8055795182026312,
+      "confidence": 40.27897591013156,
+      "price": 0.53
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.929705",
+      "signal_type": "HOLD",
+      "timing_value": 0.5871474989149201,
+      "confidence": 29.357374945746006,
+      "price": 0.5322
+    },
+    {
+      "timestamp": "2025-09-12T13:15:04.995542",
+      "signal_type": "HOLD",
+      "timing_value": 0.942652803533113,
+      "confidence": 47.13264017665565,
+      "price": 0.5301
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.032383",
+      "signal_type": "HOLD",
+      "timing_value": 0.5253659852217922,
+      "confidence": 26.268299261089613,
+      "price": 0.5323
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.143013",
+      "signal_type": "HOLD",
+      "timing_value": 0.2711300363541448,
+      "confidence": 13.55650181770724,
+      "price": 0.537
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.811283",
+      "signal_type": "HOLD",
+      "timing_value": 0.5239016171978108,
+      "confidence": 26.195080859890542,
+      "price": 0.5354
+    }
+  ],
+  "ALGO/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.178594",
+      "signal_type": "HOLD",
+      "timing_value": 0.9336629825555636,
+      "confidence": 46.68314912777818,
+      "price": 0.2454
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.372232",
+      "signal_type": "BUY",
+      "timing_value": 1.1965897887340333,
+      "confidence": 59.829489436701664,
+      "price": 0.245
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.865058",
+      "signal_type": "BUY",
+      "timing_value": 1.4068642223495893,
+      "confidence": 70.34321111747947,
+      "price": 0.2446
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.764430",
+      "signal_type": "HOLD",
+      "timing_value": 0.2780233782302636,
+      "confidence": 13.901168911513178,
+      "price": 0.2333
+    },
+    {
+      "timestamp": "2025-09-12T12:03:59.985328",
+      "signal_type": "BUY",
+      "timing_value": 1.2808280159786238,
+      "confidence": 64.04140079893119,
+      "price": 0.2443
+    },
+    {
+      "timestamp": "2025-09-12T12:20:17.620344",
+      "signal_type": "HOLD",
+      "timing_value": 0.9443936121216511,
+      "confidence": 47.219680606082555,
+      "price": 0.2448
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.397619",
+      "signal_type": "BUY",
+      "timing_value": 1.2307694294924145,
+      "confidence": 61.53847147462073,
+      "price": 0.2443
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.290372",
+      "signal_type": "HOLD",
+      "timing_value": 0.993737175914223,
+      "confidence": 49.686858795711146,
+      "price": 0.2448
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.034542",
+      "signal_type": "HOLD",
+      "timing_value": 0.7225941241222453,
+      "confidence": 36.12970620611227,
+      "price": 0.2454
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.232626",
+      "signal_type": "HOLD",
+      "timing_value": 0.47343108326738104,
+      "confidence": 23.671554163369052,
+      "price": 0.2462
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.611580",
+      "signal_type": "HOLD",
+      "timing_value": 0.7088095332057918,
+      "confidence": 35.44047666028959,
+      "price": 0.2461
     }
   ],
   "AVAX/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.639567",
+      "timestamp": "2025-09-12T10:33:28.179597",
       "signal_type": "HOLD",
-      "timing_value": 0.5227198474675223,
-      "confidence": 26.135992373376116,
-      "price": 28.288
+      "timing_value": 0.9086225685549598,
+      "confidence": 45.43112842774799,
+      "price": 28.943
     },
     {
-      "timestamp": "2025-09-10T22:39:34.226673",
+      "timestamp": "2025-09-12T10:50:34.450518",
+      "signal_type": "BUY",
+      "timing_value": 1.1212340432838719,
+      "confidence": 56.06170216419359,
+      "price": 28.884
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.621535",
       "signal_type": "HOLD",
-      "timing_value": 0.7504486458236896,
-      "confidence": 37.52243229118448,
-      "price": 28.269
+      "timing_value": 0.9486338052018727,
+      "confidence": 47.43169026009363,
+      "price": 28.928
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.402734",
+      "signal_type": "BUY",
+      "timing_value": 1.184761088161699,
+      "confidence": 59.23805440808495,
+      "price": 28.872
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.215244",
+      "signal_type": "HOLD",
+      "timing_value": 0.8989226131405217,
+      "confidence": 44.94613065702608,
+      "price": 28.628
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.100917",
+      "signal_type": "HOLD",
+      "timing_value": -0.013825344479609258,
+      "confidence": 0.6912672239804629,
+      "price": 28.727
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.290817",
+      "signal_type": "HOLD",
+      "timing_value": -0.3503023676160997,
+      "confidence": 17.515118380804985,
+      "price": 28.877
+    }
+  ],
+  "ETC/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.179597",
+      "signal_type": "HOLD",
+      "timing_value": 0.9085028303847477,
+      "confidence": 45.425141519237386,
+      "price": 21.517
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.457518",
+      "signal_type": "BUY",
+      "timing_value": 1.080894494906561,
+      "confidence": 54.044724745328054,
+      "price": 21.499
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.366233",
+      "signal_type": "BUY",
+      "timing_value": 1.3053665190534687,
+      "confidence": 65.26832595267344,
+      "price": 21.457
+    },
+    {
+      "timestamp": "2025-09-12T11:38:35.708210",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5151218838170617,
+      "confidence": 75.75609419085309,
+      "price": 21.392
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.327833",
+      "signal_type": "BUY",
+      "timing_value": 1.4210150845823062,
+      "confidence": 71.05075422911531,
+      "price": 21.402
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.060674",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.584363664675156,
+      "confidence": 79.2181832337578,
+      "price": 21.358
+    },
+    {
+      "timestamp": "2025-09-12T12:20:17.603650",
+      "signal_type": "BUY",
+      "timing_value": 1.1793446214206034,
+      "confidence": 58.96723107103017,
+      "price": 21.418
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.890199",
+      "signal_type": "HOLD",
+      "timing_value": 0.8853704620342012,
+      "confidence": 44.26852310171006,
+      "price": 21.452
+    },
+    {
+      "timestamp": "2025-09-12T12:44:54.836974",
+      "signal_type": "BUY",
+      "timing_value": 1.063720935357499,
+      "confidence": 53.18604676787495,
+      "price": 21.431
+    },
+    {
+      "timestamp": "2025-09-12T12:56:14.816266",
+      "signal_type": "HOLD",
+      "timing_value": 0.9544140287061533,
+      "confidence": 47.72070143530767,
+      "price": 21.451
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.272372",
+      "signal_type": "BUY",
+      "timing_value": 1.0854967814698833,
+      "confidence": 54.274839073494164,
+      "price": 21.432
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.225244",
+      "signal_type": "HOLD",
+      "timing_value": 0.770915669161204,
+      "confidence": 38.5457834580602,
+      "price": 21.479
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.330383",
+      "signal_type": "HOLD",
+      "timing_value": 0.41592717302534277,
+      "confidence": 20.796358651267138,
+      "price": 21.541
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.626329",
+      "signal_type": "HOLD",
+      "timing_value": 0.6315290235792198,
+      "confidence": 31.57645117896099,
+      "price": 21.529
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.268678",
+      "signal_type": "HOLD",
+      "timing_value": 0.3715833332869073,
+      "confidence": 18.579166664345365,
+      "price": 21.581
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.712507",
+      "signal_type": "HOLD",
+      "timing_value": 0.6386689193897472,
+      "confidence": 31.933445969487362,
+      "price": 21.618
+    }
+  ],
+  "PEOPLE/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.180363",
+      "signal_type": "HOLD",
+      "timing_value": 0.8704353621908961,
+      "confidence": 43.52176810954481,
+      "price": 0.02051
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.614032",
+      "signal_type": "BUY",
+      "timing_value": 1.055443086263161,
+      "confidence": 52.77215431315805,
+      "price": 0.02052
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.223559",
+      "signal_type": "BUY",
+      "timing_value": 1.30251572492098,
+      "confidence": 65.125786246049,
+      "price": 0.02045
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.831475",
+      "signal_type": "HOLD",
+      "timing_value": 0.775434753543272,
+      "confidence": 38.7717376771636,
+      "price": 0.02056
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.079004",
+      "signal_type": "BUY",
+      "timing_value": 1.0264210236394653,
+      "confidence": 51.32105118197327,
+      "price": 0.02051
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.372515",
+      "signal_type": "BUY",
+      "timing_value": 1.2523429369917283,
+      "confidence": 62.61714684958641,
+      "price": 0.02047
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.108730",
+      "signal_type": "HOLD",
+      "timing_value": 0.9439686908812448,
+      "confidence": 47.19843454406224,
+      "price": 0.02052
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.124854",
+      "signal_type": "HOLD",
+      "timing_value": 0.6468934800990465,
+      "confidence": 32.344674004952324,
+      "price": 0.0206
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.196436",
+      "signal_type": "HOLD",
+      "timing_value": 0.9811604846767251,
+      "confidence": 49.05802423383626,
+      "price": 0.02055
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.924523",
+      "signal_type": "BUY",
+      "timing_value": 1.0545194814137866,
+      "confidence": 52.72597407068933,
+      "price": 0.02051
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.525314",
+      "signal_type": "HOLD",
+      "timing_value": 0.8617610282063021,
+      "confidence": 43.0880514103151,
+      "price": 0.02057
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.937465",
+      "signal_type": "HOLD",
+      "timing_value": 0.5848549151457734,
+      "confidence": 29.242745757288667,
+      "price": 0.02062
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.476582",
+      "signal_type": "HOLD",
+      "timing_value": 0.8993646837668292,
+      "confidence": 44.96823418834146,
+      "price": 0.02056
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.072665",
+      "signal_type": "HOLD",
+      "timing_value": 0.6007461756681121,
+      "confidence": 30.037308783405603,
+      "price": 0.02064
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.662956",
+      "signal_type": "HOLD",
+      "timing_value": 0.33061546966849453,
+      "confidence": 16.530773483424728,
+      "price": 0.02076
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.529236",
+      "signal_type": "HOLD",
+      "timing_value": -0.14227015651734604,
+      "confidence": 7.113507825867302,
+      "price": 0.01857
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.764451",
+      "signal_type": "HOLD",
+      "timing_value": 0.2565125618307248,
+      "confidence": 12.82562809153624,
+      "price": 0.02085
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.798280",
+      "signal_type": "HOLD",
+      "timing_value": 0.5308838985360727,
+      "confidence": 26.544194926803634,
+      "price": 0.02083
+    }
+  ],
+  "DOGE/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.181366",
+      "signal_type": "HOLD",
+      "timing_value": 0.8366534236731115,
+      "confidence": 41.83267118365557,
+      "price": 0.2604
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.376853",
+      "signal_type": "HOLD",
+      "timing_value": 0.6253070582103346,
+      "confidence": 31.265352910516732,
+      "price": 0.26173
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.416346",
+      "signal_type": "HOLD",
+      "timing_value": 0.8500480419272229,
+      "confidence": 42.502402096361145,
+      "price": 0.26074
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.234067",
+      "signal_type": "BUY",
+      "timing_value": 1.0842118758240682,
+      "confidence": 54.21059379120341,
+      "price": 0.25982
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.081004",
+      "signal_type": "HOLD",
+      "timing_value": 0.9684140823259973,
+      "confidence": 48.420704116299866,
+      "price": 0.26036
+    },
+    {
+      "timestamp": "2025-09-12T11:30:46.008591",
+      "signal_type": "BUY",
+      "timing_value": 1.0618608585868718,
+      "confidence": 53.09304292934359,
+      "price": 0.26002
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.135087",
+      "signal_type": "HOLD",
+      "timing_value": 0.6328013906167538,
+      "confidence": 31.64006953083769,
+      "price": 0.26132
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.181436",
+      "signal_type": "BUY",
+      "timing_value": 1.042639645344157,
+      "confidence": 52.13198226720785,
+      "price": 0.26025
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.941140",
+      "signal_type": "HOLD",
+      "timing_value": 0.9348932342704437,
+      "confidence": 46.744661713522184,
+      "price": 0.26056
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.610424",
+      "signal_type": "HOLD",
+      "timing_value": 0.6347436413749046,
+      "confidence": 31.737182068745227,
+      "price": 0.26146
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.486584",
+      "signal_type": "HOLD",
+      "timing_value": 0.8356786533684356,
+      "confidence": 41.783932668421784,
+      "price": 0.26121
+    },
+    {
+      "timestamp": "2025-09-12T12:56:14.782723",
+      "signal_type": "BUY",
+      "timing_value": 1.0101439923222426,
+      "confidence": 50.50719961611213,
+      "price": 0.26078
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.044542",
+      "signal_type": "HOLD",
+      "timing_value": 0.6890522376782338,
+      "confidence": 34.452611883911686,
+      "price": 0.2616
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.230142",
+      "signal_type": "HOLD",
+      "timing_value": 0.347148531400962,
+      "confidence": 17.3574265700481,
+      "price": 0.26314
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.292383",
+      "signal_type": "HOLD",
+      "timing_value": 0.6514383175568883,
+      "confidence": 32.57191587784442,
+      "price": 0.26221
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.247148",
+      "signal_type": "HOLD",
+      "timing_value": 0.3985891253253814,
+      "confidence": 19.929456266269067,
+      "price": 0.26302
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.518235",
+      "signal_type": "HOLD",
+      "timing_value": -0.015874019477379764,
+      "confidence": 0.7937009738689882,
+      "price": 0.21486
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.695553",
+      "signal_type": "HOLD",
+      "timing_value": 0.6783903190258622,
+      "confidence": 33.919515951293114,
+      "price": 0.26277
+    }
+  ],
+  "UNI/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.181366",
+      "signal_type": "HOLD",
+      "timing_value": 0.807975475762642,
+      "confidence": 40.3987737881321,
+      "price": 10.057
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.381853",
+      "signal_type": "HOLD",
+      "timing_value": 0.4672905194796604,
+      "confidence": 23.36452597398302,
+      "price": 10.098
+    },
+    {
+      "timestamp": "2025-09-12T11:01:12.858402",
+      "signal_type": "HOLD",
+      "timing_value": 0.7660458218244549,
+      "confidence": 38.30229109122275,
+      "price": 10.075
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.385862",
+      "signal_type": "HOLD",
+      "timing_value": 0.9783342494620514,
+      "confidence": 48.91671247310257,
+      "price": 10.056
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.232067",
+      "signal_type": "BUY",
+      "timing_value": 1.0913308374203259,
+      "confidence": 54.56654187101629,
+      "price": 10.045
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.824813",
+      "signal_type": "HOLD",
+      "timing_value": 0.9529129414232046,
+      "confidence": 47.64564707116023,
+      "price": 10.059
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.072004",
+      "signal_type": "BUY",
+      "timing_value": 1.1148283756579438,
+      "confidence": 55.74141878289719,
+      "price": 10.044
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.345756",
+      "signal_type": "BUY",
+      "timing_value": 1.3512396205925232,
+      "confidence": 67.56198102962617,
+      "price": 10.02
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.089379",
+      "signal_type": "BUY",
+      "timing_value": 1.035500672031639,
+      "confidence": 51.77503360158195,
+      "price": 10.041
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.097614",
+      "signal_type": "HOLD",
+      "timing_value": 0.8021385400797093,
+      "confidence": 40.10692700398547,
+      "price": 10.063
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.929137",
+      "signal_type": "BUY",
+      "timing_value": 1.0291062932382862,
+      "confidence": 51.45531466191431,
+      "price": 10.044
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.560314",
+      "signal_type": "HOLD",
+      "timing_value": 0.7884061174993119,
+      "confidence": 39.42030587496559,
+      "price": 10.067
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.218637",
+      "signal_type": "HOLD",
+      "timing_value": 0.3583846437095298,
+      "confidence": 17.919232185476492,
+      "price": 10.116
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.301383",
+      "signal_type": "HOLD",
+      "timing_value": 0.5911508547349245,
+      "confidence": 29.55754273674622,
+      "price": 10.098
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.123316",
+      "signal_type": "HOLD",
+      "timing_value": 0.32237465381730257,
+      "confidence": 16.11873269086513,
+      "price": 10.193
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.749589",
+      "signal_type": "HOLD",
+      "timing_value": 0.5977184444729768,
+      "confidence": 29.88592222364884,
+      "price": 10.161
+    }
+  ],
+  "APT/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.181988",
+      "signal_type": "HOLD",
+      "timing_value": 0.7873558496510942,
+      "confidence": 39.367792482554705,
+      "price": 4.5322
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.371640",
+      "signal_type": "HOLD",
+      "timing_value": 0.49317883330141354,
+      "confidence": 24.658941665070678,
+      "price": 4.546
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.471026",
+      "signal_type": "HOLD",
+      "timing_value": 0.7259899634420006,
+      "confidence": 36.29949817210003,
+      "price": 4.5379
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.388861",
+      "signal_type": "HOLD",
+      "timing_value": 0.974967844416737,
+      "confidence": 48.74839222083685,
+      "price": 4.5322
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.235067",
+      "signal_type": "BUY",
+      "timing_value": 1.0349497939755479,
+      "confidence": 51.74748969877739,
+      "price": 4.5281
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.822811",
+      "signal_type": "HOLD",
+      "timing_value": 0.9870723085170555,
+      "confidence": 49.35361542585277,
+      "price": 4.5296
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.069496",
+      "signal_type": "BUY",
+      "timing_value": 1.1830497395101136,
+      "confidence": 59.15248697550568,
+      "price": 4.5233
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.883565",
+      "signal_type": "HOLD",
+      "timing_value": 0.9772178843221896,
+      "confidence": 48.86089421610948,
+      "price": 4.5286
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.377513",
+      "signal_type": "BUY",
+      "timing_value": 1.2506552919366636,
+      "confidence": 62.53276459683318,
+      "price": 4.5199
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.129432",
+      "signal_type": "HOLD",
+      "timing_value": 0.6581928646962867,
+      "confidence": 32.90964323481433,
+      "price": 4.5381
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.139157",
+      "signal_type": "HOLD",
+      "timing_value": 0.43640968598471647,
+      "confidence": 21.820484299235822,
+      "price": 4.5557
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.212436",
+      "signal_type": "HOLD",
+      "timing_value": 0.7901664628414703,
+      "confidence": 39.508323142073515,
+      "price": 4.5417
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.867694",
+      "signal_type": "BUY",
+      "timing_value": 1.009506381982039,
+      "confidence": 50.475319099101945,
+      "price": 4.5336
+    },
+    {
+      "timestamp": "2025-09-12T12:56:14.807723",
+      "signal_type": "HOLD",
+      "timing_value": 0.997767294239354,
+      "confidence": 49.8883647119677,
+      "price": 4.5307
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.282372",
+      "signal_type": "BUY",
+      "timing_value": 1.0731132639562433,
+      "confidence": 53.65566319781217,
+      "price": 4.5288
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.207244",
+      "signal_type": "HOLD",
+      "timing_value": 0.911774227118395,
+      "confidence": 45.58871135591975,
+      "price": 4.5397
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.969365",
+      "signal_type": "HOLD",
+      "timing_value": 0.6596722765174847,
+      "confidence": 32.98361382587424,
+      "price": 4.548
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.341383",
+      "signal_type": "HOLD",
+      "timing_value": 0.37412941638223796,
+      "confidence": 18.7064708191119,
+      "price": 4.5616
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.666376",
+      "signal_type": "HOLD",
+      "timing_value": 0.6641842222935992,
+      "confidence": 33.20921111467996,
+      "price": 4.5743
+    }
+  ],
+  "NEAR/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.182791",
+      "signal_type": "HOLD",
+      "timing_value": 0.7796373020384791,
+      "confidence": 38.98186510192396,
+      "price": 2.749
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.366181",
+      "signal_type": "HOLD",
+      "timing_value": 0.5467862952801534,
+      "confidence": 27.33931476400767,
+      "price": 2.757
+    },
+    {
+      "timestamp": "2025-09-12T11:01:12.842302",
+      "signal_type": "BUY",
+      "timing_value": 1.0139043931537601,
+      "confidence": 50.69521965768801,
+      "price": 2.748
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.221558",
+      "signal_type": "BUY",
+      "timing_value": 1.3361523050188322,
+      "confidence": 66.80761525094161,
+      "price": 2.734
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.069379",
+      "signal_type": "BUY",
+      "timing_value": 1.1202442652138873,
+      "confidence": 56.01221326069437,
+      "price": 2.732
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.105614",
+      "signal_type": "HOLD",
+      "timing_value": 0.7782491770117852,
+      "confidence": 38.91245885058926,
+      "price": 2.74
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.152846",
+      "signal_type": "BUY",
+      "timing_value": 1.1814139740472538,
+      "confidence": 59.07069870236269,
+      "price": 2.73
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.935140",
+      "signal_type": "HOLD",
+      "timing_value": 0.9958875856632611,
+      "confidence": 49.79437928316305,
+      "price": 2.735
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.589313",
+      "signal_type": "HOLD",
+      "timing_value": 0.694348103086903,
+      "confidence": 34.71740515434515,
+      "price": 2.743
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.051505",
+      "signal_type": "HOLD",
+      "timing_value": 0.47998598487526734,
+      "confidence": 23.999299243763367,
+      "price": 2.755
+    }
+  ],
+  "AXS/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.182791",
+      "signal_type": "HOLD",
+      "timing_value": 0.7467105803249927,
+      "confidence": 37.33552901624964,
+      "price": 2.574
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.373695",
+      "signal_type": "HOLD",
+      "timing_value": 0.4915761657635634,
+      "confidence": 24.57880828817817,
+      "price": 2.581
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.627538",
+      "signal_type": "HOLD",
+      "timing_value": 0.7881651492162943,
+      "confidence": 39.40825746081472,
+      "price": 2.575
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.412509",
+      "signal_type": "BUY",
+      "timing_value": 1.007041123059293,
+      "confidence": 50.35205615296465,
+      "price": 2.574
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.229068",
+      "signal_type": "BUY",
+      "timing_value": 1.2150839729771787,
+      "confidence": 60.75419864885894,
+      "price": 2.569
+    },
+    {
+      "timestamp": "2025-09-12T11:30:45.996864",
+      "signal_type": "BUY",
+      "timing_value": 1.4305249108539,
+      "confidence": 71.526245542695,
+      "price": 2.563
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.701499",
+      "signal_type": "BUY",
+      "timing_value": 1.2053777816376892,
+      "confidence": 60.26888908188446,
+      "price": 2.565
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.044834",
+      "signal_type": "HOLD",
+      "timing_value": 0.9419690353558537,
+      "confidence": 47.09845176779269,
+      "price": 2.57
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.112440",
+      "signal_type": "BUY",
+      "timing_value": 1.3998023354906528,
+      "confidence": 69.99011677453264,
+      "price": 2.561
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.917523",
+      "signal_type": "BUY",
+      "timing_value": 1.1343827068496246,
+      "confidence": 56.71913534248123,
+      "price": 2.566
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.518314",
+      "signal_type": "HOLD",
+      "timing_value": 0.8631691936565361,
+      "confidence": 43.1584596828268,
+      "price": 2.572
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.860694",
+      "signal_type": "BUY",
+      "timing_value": 1.0099158805590644,
+      "confidence": 50.495794027953224,
+      "price": 2.57
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.329256",
+      "signal_type": "HOLD",
+      "timing_value": 0.6746590327194213,
+      "confidence": 33.73295163597106,
+      "price": 2.576
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.686684",
+      "signal_type": "HOLD",
+      "timing_value": 0.3051057624067526,
+      "confidence": 15.255288120337628,
+      "price": 2.599
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.590599",
+      "signal_type": "HOLD",
+      "timing_value": 0.7213234522329395,
+      "confidence": 36.06617261164698,
+      "price": 2.602
+    }
+  ],
+  "ADA/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.183794",
+      "signal_type": "HOLD",
+      "timing_value": 0.7317362742417289,
+      "confidence": 36.586813712086446,
+      "price": 0.9019
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.375319",
+      "signal_type": "HOLD",
+      "timing_value": 0.457338278229076,
+      "confidence": 22.8669139114538,
+      "price": 0.9057
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.473026",
+      "signal_type": "HOLD",
+      "timing_value": 0.7241555546749722,
+      "confidence": 36.20777773374861,
+      "price": 0.903
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.378860",
+      "signal_type": "BUY",
+      "timing_value": 1.1043759476843071,
+      "confidence": 55.21879738421536,
+      "price": 0.8999
+    },
+    {
+      "timestamp": "2025-09-12T11:34:57.875061",
+      "signal_type": "BUY",
+      "timing_value": 1.3374943357783953,
+      "confidence": 66.87471678891977,
+      "price": 0.8979
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.078379",
+      "signal_type": "BUY",
+      "timing_value": 1.093556069261293,
+      "confidence": 54.67780346306464,
+      "price": 0.8991
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.064398",
+      "signal_type": "HOLD",
+      "timing_value": 0.8594063304689551,
+      "confidence": 42.97031652344776,
+      "price": 0.9009
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.141846",
+      "signal_type": "BUY",
+      "timing_value": 1.258799654545718,
+      "confidence": 62.9399827272859,
+      "price": 0.8977
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.567314",
+      "signal_type": "HOLD",
+      "timing_value": 0.769758834899286,
+      "confidence": 38.487941744964296,
+      "price": 0.9017
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.358877",
+      "signal_type": "HOLD",
+      "timing_value": 0.5352569917339558,
+      "confidence": 26.76284958669779,
+      "price": 0.9038
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.187889",
+      "signal_type": "HOLD",
+      "timing_value": 0.9086311268273682,
+      "confidence": 45.43155634136841,
+      "price": 0.9025
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.424357",
+      "signal_type": "HOLD",
+      "timing_value": 0.6749061591421304,
+      "confidence": 33.74530795710652,
+      "price": 0.9039
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.113369",
+      "signal_type": "HOLD",
+      "timing_value": 0.3750868642929629,
+      "confidence": 18.754343214648145,
+      "price": 0.9056
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.687594",
+      "signal_type": "HOLD",
+      "timing_value": 0.6512287167903261,
+      "confidence": 32.56143583951631,
+      "price": 0.9042
+    }
+  ],
+  "LINK/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.183794",
+      "signal_type": "HOLD",
+      "timing_value": 0.7197373324011354,
+      "confidence": 35.986866620056766,
+      "price": 24.575
+    },
+    {
+      "timestamp": "2025-09-12T10:37:32.380853",
+      "signal_type": "HOLD",
+      "timing_value": 0.494724880276859,
+      "confidence": 24.73624401384295,
+      "price": 24.653
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.476026",
+      "signal_type": "HOLD",
+      "timing_value": 0.6989699941180939,
+      "confidence": 34.948499705904695,
+      "price": 24.614
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.243568",
+      "signal_type": "HOLD",
+      "timing_value": 0.9584229690877236,
+      "confidence": 47.921148454386184,
+      "price": 24.56
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.833553",
+      "signal_type": "HOLD",
+      "timing_value": 0.7027678081182419,
+      "confidence": 35.1383904059121,
+      "price": 24.626
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.398218",
+      "signal_type": "HOLD",
+      "timing_value": 0.9872939325384453,
+      "confidence": 49.36469662692227,
+      "price": 24.567
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.124432",
+      "signal_type": "HOLD",
+      "timing_value": 0.7315832258385664,
+      "confidence": 36.57916129192832,
+      "price": 24.622
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.145486",
+      "signal_type": "HOLD",
+      "timing_value": 0.43545571669278316,
+      "confidence": 21.77278583463916,
+      "price": 24.69
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.948141",
+      "signal_type": "HOLD",
+      "timing_value": 0.7841358677750245,
+      "confidence": 39.20679338875123,
+      "price": 24.62
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.679852",
+      "signal_type": "HOLD",
+      "timing_value": 0.37771505959402984,
+      "confidence": 18.885752979701493,
+      "price": 24.716
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.496087",
+      "signal_type": "HOLD",
+      "timing_value": 0.8179282114438217,
+      "confidence": 40.89641057219108,
+      "price": 24.687
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.508121",
+      "signal_type": "HOLD",
+      "timing_value": 0.08969694264328931,
+      "confidence": 4.484847132164465,
+      "price": 23.523
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.684553",
+      "signal_type": "HOLD",
+      "timing_value": 0.6982565484927687,
+      "confidence": 34.91282742463844,
+      "price": 24.725
+    }
+  ],
+  "TRUMP/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.184794",
+      "signal_type": "HOLD",
+      "timing_value": 0.7147353399429861,
+      "confidence": 35.7367669971493,
+      "price": 8.858
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.380027",
+      "signal_type": "HOLD",
+      "timing_value": 0.2538338954159622,
+      "confidence": 12.69169477079811,
+      "price": 8.887
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.421445",
+      "signal_type": "HOLD",
+      "timing_value": 0.5019769699241702,
+      "confidence": 25.098848496208507,
+      "price": 8.876
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.245568",
+      "signal_type": "HOLD",
+      "timing_value": 0.8237446285281557,
+      "confidence": 41.187231426407784,
+      "price": 8.864
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.393065",
+      "signal_type": "BUY",
+      "timing_value": 1.0054038261405118,
+      "confidence": 50.27019130702559,
+      "price": 8.847
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.093379",
+      "signal_type": "HOLD",
+      "timing_value": 0.992409526266097,
+      "confidence": 49.62047631330485,
+      "price": 8.847
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.151396",
+      "signal_type": "HOLD",
+      "timing_value": 0.38509464353822814,
+      "confidence": 19.254732176911407,
+      "price": 8.879
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.958140",
+      "signal_type": "HOLD",
+      "timing_value": 0.6519955482732456,
+      "confidence": 32.59977741366228,
+      "price": 8.859
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.968977",
+      "signal_type": "HOLD",
+      "timing_value": 0.26724762840083177,
+      "confidence": 13.362381420041588,
+      "price": 8.893
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.655601",
+      "signal_type": "HOLD",
+      "timing_value": 0.6723268189297557,
+      "confidence": 33.61634094648778,
+      "price": 8.906
+    }
+  ],
+  "LDO/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.185794",
+      "signal_type": "HOLD",
+      "timing_value": 0.7133930028762621,
+      "confidence": 35.6696501438131,
+      "price": 1.297
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.414084",
+      "signal_type": "BUY",
+      "timing_value": 1.0038562918585021,
+      "confidence": 50.1928145929251,
+      "price": 1.295
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.241564",
+      "signal_type": "HOLD",
+      "timing_value": 0.9878425538651333,
+      "confidence": 49.39212769325667,
+      "price": 1.2947
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.820809",
+      "signal_type": "BUY",
+      "timing_value": 1.0317467273023069,
+      "confidence": 51.58733636511534,
+      "price": 1.294
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.032834",
+      "signal_type": "HOLD",
+      "timing_value": 0.9752628882864598,
+      "confidence": 48.76314441432299,
+      "price": 1.2942
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.130340",
+      "signal_type": "BUY",
+      "timing_value": 1.315754850315405,
+      "confidence": 65.78774251577025,
+      "price": 1.289
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.614067",
+      "signal_type": "BUY",
+      "timing_value": 1.04579602966725,
+      "confidence": 52.289801483362496,
+      "price": 1.2933
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.374304",
+      "signal_type": "BUY",
+      "timing_value": 1.401765023831298,
+      "confidence": 70.0882511915649,
+      "price": 1.2881
+    },
+    {
+      "timestamp": "2025-09-12T13:02:41.897317",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5262332050793699,
+      "confidence": 76.3116602539685,
+      "price": 1.2835
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.182702",
+      "signal_type": "BUY",
+      "timing_value": 1.2331689868905138,
+      "confidence": 61.65844934452569,
+      "price": 1.286
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.938365",
+      "signal_type": "HOLD",
+      "timing_value": 0.8551801716255493,
+      "confidence": 42.75900858127746,
+      "price": 1.2903
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.254370",
+      "signal_type": "BUY",
+      "timing_value": 1.029537204669547,
+      "confidence": 51.47686023347735,
+      "price": 1.2885
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.585329",
+      "signal_type": "HOLD",
+      "timing_value": 0.9879634727628648,
+      "confidence": 49.39817363814324,
+      "price": 1.2891
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.443895",
+      "signal_type": "HOLD",
+      "timing_value": 0.6300448059323185,
+      "confidence": 31.502240296615923,
+      "price": 1.2935
+    }
+  ],
+  "ONDO/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.185794",
+      "signal_type": "HOLD",
+      "timing_value": 0.7131289165543997,
+      "confidence": 35.656445827719985,
+      "price": 1.1079
+    },
+    {
+      "timestamp": "2025-09-12T10:43:54.378464",
+      "signal_type": "HOLD",
+      "timing_value": 0.2735891717656874,
+      "confidence": 13.679458588284371,
+      "price": 1.1185
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.417442",
+      "signal_type": "HOLD",
+      "timing_value": 0.7328708369160453,
+      "confidence": 36.64354184580226,
+      "price": 1.1174
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.405942",
+      "signal_type": "HOLD",
+      "timing_value": 0.4928970132582925,
+      "confidence": 24.644850662914624,
+      "price": 1.1237
+    },
+    {
+      "timestamp": "2025-09-12T11:17:10.247568",
+      "signal_type": "HOLD",
+      "timing_value": 0.7848924502646252,
+      "confidence": 39.244622513231256,
+      "price": 1.1177
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.382513",
+      "signal_type": "BUY",
+      "timing_value": 1.1924188626304595,
+      "confidence": 59.62094313152298,
+      "price": 1.1051
+    },
+    {
+      "timestamp": "2025-09-12T12:03:59.973328",
+      "signal_type": "BUY",
+      "timing_value": 1.4073720017223217,
+      "confidence": 70.36860008611609,
+      "price": 1.0995
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.478808",
+      "signal_type": "BUY",
+      "timing_value": 1.0018372335752037,
+      "confidence": 50.09186167876018,
+      "price": 1.107
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.844636",
+      "signal_type": "BUY",
+      "timing_value": 1.2992242888115297,
+      "confidence": 64.96121444057648,
+      "price": 1.1017
+    },
+    {
+      "timestamp": "2025-09-12T13:26:44.795686",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.530094755994626,
+      "confidence": 76.5047377997313,
+      "price": 1.0969
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.222974",
+      "signal_type": "BUY",
+      "timing_value": 1.4937114719140874,
+      "confidence": 74.68557359570437,
+      "price": 1.0908
+    },
+    {
+      "timestamp": "2025-09-12T13:39:45.242904",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5816985733540156,
+      "confidence": 79.08492866770078,
+      "price": 1.0886
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.381891",
+      "signal_type": "BUY",
+      "timing_value": 1.4816197872743995,
+      "confidence": 74.08098936371998,
+      "price": 1.0905
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.527739",
+      "signal_type": "BUY",
+      "timing_value": 1.1831588136777824,
+      "confidence": 59.15794068388912,
+      "price": 1.0955
+    }
+  ],
+  "HYPER/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.186542",
+      "signal_type": "HOLD",
+      "timing_value": 0.6674244168358506,
+      "confidence": 33.37122084179253,
+      "price": 0.3209
+    },
+    {
+      "timestamp": "2025-09-12T11:38:35.720215",
+      "signal_type": "HOLD",
+      "timing_value": 0.8849408449215448,
+      "confidence": 44.24704224607724,
+      "price": 0.318
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.145146",
+      "signal_type": "HOLD",
+      "timing_value": 0.33419382040088275,
+      "confidence": 16.709691020044136,
+      "price": 0.3199
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.687856",
+      "signal_type": "HOLD",
+      "timing_value": -0.17087178272781153,
+      "confidence": 8.543589136390576,
+      "price": 0.3207
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.388543",
+      "signal_type": "HOLD",
+      "timing_value": 0.06183643187190216,
+      "confidence": 3.091821593595108,
+      "price": 0.3197
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.108917",
+      "signal_type": "HOLD",
+      "timing_value": -0.4802731930630375,
+      "confidence": 24.013659653151876,
+      "price": 0.3213
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.774958",
+      "signal_type": "HOLD",
+      "timing_value": -0.6810166187509564,
+      "confidence": 34.05083093754782,
+      "price": 0.3234
     }
   ],
   "TRX/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.639567",
+      "timestamp": "2025-09-12T10:33:28.187545",
       "signal_type": "HOLD",
-      "timing_value": 0.5203557000026098,
-      "confidence": 26.017785000130488,
-      "price": 0.33846
+      "timing_value": 0.6082176388060212,
+      "confidence": 30.41088194030106,
+      "price": 0.34843
     },
     {
-      "timestamp": "2025-09-10T21:48:50.720513",
-      "signal_type": "HOLD",
-      "timing_value": 0.24921395749765474,
-      "confidence": 12.460697874882737,
-      "price": 0.33904
+      "timestamp": "2025-09-12T10:50:34.454518",
+      "signal_type": "BUY",
+      "timing_value": 1.1053173210349927,
+      "confidence": 55.26586605174963,
+      "price": 0.34793
     },
     {
-      "timestamp": "2025-09-10T21:56:38.111099",
+      "timestamp": "2025-09-12T11:01:12.850302",
       "signal_type": "HOLD",
-      "timing_value": 0.4604209514570286,
-      "confidence": 23.02104757285143,
-      "price": 0.33888
+      "timing_value": 0.9662172265477281,
+      "confidence": 48.310861327386405,
+      "price": 0.34804
     },
     {
-      "timestamp": "2025-09-10T22:08:20.706092",
-      "signal_type": "HOLD",
-      "timing_value": 0.16850953950544778,
-      "confidence": 8.425476975272389,
-      "price": 0.33969
+      "timestamp": "2025-09-12T11:05:30.406105",
+      "signal_type": "BUY",
+      "timing_value": 1.150468247303313,
+      "confidence": 57.52341236516565,
+      "price": 0.34778
     },
     {
-      "timestamp": "2025-09-10T22:12:12.530710",
+      "timestamp": "2025-09-12T11:17:10.239565",
       "signal_type": "HOLD",
-      "timing_value": 0.4683048175176811,
-      "confidence": 23.415240875884056,
-      "price": 0.33909
+      "timing_value": 0.9916011377774642,
+      "confidence": 49.58005688887321,
+      "price": 0.34796
+    },
+    {
+      "timestamp": "2025-09-12T11:30:46.011216",
+      "signal_type": "HOLD",
+      "timing_value": 0.7685539296681756,
+      "confidence": 38.42769648340878,
+      "price": 0.34826
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.387940",
+      "signal_type": "BUY",
+      "timing_value": 1.0793405194241432,
+      "confidence": 53.967025971207164,
+      "price": 0.34793
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.140087",
+      "signal_type": "HOLD",
+      "timing_value": 0.4434230035008957,
+      "confidence": 22.171150175044787,
+      "price": 0.34894
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.117501",
+      "signal_type": "HOLD",
+      "timing_value": 0.7222097484832695,
+      "confidence": 36.11048742416347,
+      "price": 0.34851
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.516417",
+      "signal_type": "HOLD",
+      "timing_value": 0.42932409658365633,
+      "confidence": 21.466204829182818,
+      "price": 0.34888
+    },
+    {
+      "timestamp": "2025-09-12T13:20:27.943365",
+      "signal_type": "HOLD",
+      "timing_value": 0.7707319669404954,
+      "confidence": 38.53659834702477,
+      "price": 0.34906
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.264371",
+      "signal_type": "BUY",
+      "timing_value": 1.021951759216892,
+      "confidence": 51.097587960844606,
+      "price": 0.34873
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.165791",
+      "signal_type": "BUY",
+      "timing_value": 1.2768821863286632,
+      "confidence": 63.84410931643316,
+      "price": 0.34805
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.414078",
+      "signal_type": "HOLD",
+      "timing_value": 0.9810402486874178,
+      "confidence": 49.05201243437089,
+      "price": 0.3486
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.570599",
+      "signal_type": "HOLD",
+      "timing_value": 0.7446943953235228,
+      "confidence": 37.23471976617614,
+      "price": 0.34895
+    }
+  ],
+  "ETH/USDT": [
+    {
+      "timestamp": "2025-09-12T10:33:28.187545",
+      "signal_type": "HOLD",
+      "timing_value": 0.5311927627669567,
+      "confidence": 26.559638138347836,
+      "price": 4513.52
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.632538",
+      "signal_type": "HOLD",
+      "timing_value": 0.7431059883042124,
+      "confidence": 37.15529941521062,
+      "price": 4508.4
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.381862",
+      "signal_type": "BUY",
+      "timing_value": 1.0443607499242917,
+      "confidence": 52.218037496214585,
+      "price": 4500.77
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.826812",
+      "signal_type": "HOLD",
+      "timing_value": 0.9374102784238851,
+      "confidence": 46.87051392119426,
+      "price": 4503.74
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.074004",
+      "signal_type": "BUY",
+      "timing_value": 1.0780452456481797,
+      "confidence": 53.902262282408984,
+      "price": 4499.32
+    },
+    {
+      "timestamp": "2025-09-12T11:44:32.352433",
+      "signal_type": "BUY",
+      "timing_value": 1.3407446288429188,
+      "confidence": 67.03723144214594,
+      "price": 4490.4
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.118432",
+      "signal_type": "HOLD",
+      "timing_value": 0.9312688718708723,
+      "confidence": 46.56344359354361,
+      "price": 4500.79
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.624423",
+      "signal_type": "HOLD",
+      "timing_value": 0.5968537979900728,
+      "confidence": 29.84268989950364,
+      "price": 4511.8
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.204017",
+      "signal_type": "HOLD",
+      "timing_value": 0.36248736238427204,
+      "confidence": 18.124368119213603,
+      "price": 4523.47
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.319384",
+      "signal_type": "HOLD",
+      "timing_value": 0.5695814324485138,
+      "confidence": 28.47907162242569,
+      "price": 4521.0
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.549490",
+      "signal_type": "HOLD",
+      "timing_value": -0.907211887069346,
+      "confidence": 45.3605943534673,
+      "price": 4323.41
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.731067",
+      "signal_type": "HOLD",
+      "timing_value": 0.3939583121707251,
+      "confidence": 19.697915608536253,
+      "price": 4542.07
     }
   ],
   "SOL/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.640566",
+      "timestamp": "2025-09-12T10:33:28.188545",
       "signal_type": "HOLD",
-      "timing_value": 0.5186980558035172,
-      "confidence": 25.93490279017586,
-      "price": 223.74
+      "timing_value": 0.5170108172267067,
+      "confidence": 25.850540861335336,
+      "price": 232.88
     },
     {
-      "timestamp": "2025-09-10T21:48:50.718513",
+      "timestamp": "2025-09-12T10:55:23.635554",
       "signal_type": "HOLD",
-      "timing_value": 0.3094609892339101,
-      "confidence": 15.473049461695505,
-      "price": 224.55
+      "timing_value": 0.7240807084481532,
+      "confidence": 36.20403542240766,
+      "price": 232.62
     },
     {
-      "timestamp": "2025-09-10T21:52:29.919478",
+      "timestamp": "2025-09-12T11:20:47.837701",
       "signal_type": "HOLD",
-      "timing_value": 0.5280100162875367,
-      "confidence": 26.400500814376837,
-      "price": 224.34
+      "timing_value": 0.3391336558413004,
+      "confidence": 16.95668279206502,
+      "price": 233.53
     },
     {
-      "timestamp": "2025-09-10T22:15:47.829785",
+      "timestamp": "2025-09-12T13:20:28.090700",
       "signal_type": "HOLD",
-      "timing_value": 0.7379942715241222,
-      "confidence": 36.89971357620611,
-      "price": 223.71
+      "timing_value": 0.09030954989843032,
+      "confidence": 4.515477494921516,
+      "price": 238.44
     },
     {
-      "timestamp": "2025-09-10T22:35:57.575875",
-      "signal_type": "BUY",
-      "timing_value": 1.0367009324137135,
-      "confidence": 51.835046620685674,
-      "price": 223.02
-    },
-    {
-      "timestamp": "2025-09-10T22:43:40.193818",
+      "timestamp": "2025-09-12T14:10:14.677086",
       "signal_type": "HOLD",
-      "timing_value": 0.9862760657982496,
-      "confidence": 49.31380328991248,
-      "price": 222.98
-    }
-  ],
-  "PUMP/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.640566",
-      "signal_type": "HOLD",
-      "timing_value": 0.5004921063040899,
-      "confidence": 25.024605315204496,
-      "price": 0.005681
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.528710",
-      "signal_type": "HOLD",
-      "timing_value": 0.8624718748484451,
-      "confidence": 43.12359374242226,
-      "price": 0.005611
-    },
-    {
-      "timestamp": "2025-09-10T22:19:48.806622",
-      "signal_type": "BUY",
-      "timing_value": 1.0629682494760466,
-      "confidence": 53.14841247380233,
-      "price": 0.005573
-    },
-    {
-      "timestamp": "2025-09-10T22:27:47.016150",
-      "signal_type": "HOLD",
-      "timing_value": 0.8656008108490506,
-      "confidence": 43.28004054245253,
-      "price": 0.005601
-    },
-    {
-      "timestamp": "2025-09-10T22:31:56.885558",
-      "signal_type": "BUY",
-      "timing_value": 1.057889162178313,
-      "confidence": 52.89445810891566,
-      "price": 0.005576
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.577930",
-      "signal_type": "HOLD",
-      "timing_value": 0.9633698185330474,
-      "confidence": 48.16849092665237,
-      "price": 0.005594
-    },
-    {
-      "timestamp": "2025-09-10T22:43:40.196820",
-      "signal_type": "HOLD",
-      "timing_value": 0.7566781876149741,
-      "confidence": 37.8339093807487,
-      "price": 0.005635
-    }
-  ],
-  "FTM/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.640566",
-      "signal_type": "HOLD",
-      "timing_value": 0.5,
-      "confidence": 25.0,
-      "price": 0.7702
+      "timing_value": 0.6530398307439498,
+      "confidence": 32.65199153719749,
+      "price": 237.65
     }
   ],
   "LIT/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.642070",
+      "timestamp": "2025-09-12T10:33:28.189546",
       "signal_type": "HOLD",
       "timing_value": 0.5,
       "confidence": 25.0,
       "price": 0.592
     }
   ],
-  "SUSHI/USDT": [
+  "NMR/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.642070",
+      "timestamp": "2025-09-12T10:33:28.190060",
       "signal_type": "HOLD",
-      "timing_value": 0.4210298039318223,
-      "confidence": 21.051490196591118,
-      "price": 0.8072
+      "timing_value": 0.47167110997017087,
+      "confidence": 23.58355549850854,
+      "price": 18.919
     },
     {
-      "timestamp": "2025-09-10T21:48:50.732037",
+      "timestamp": "2025-09-12T11:12:03.396861",
       "signal_type": "HOLD",
-      "timing_value": -0.03522712944338635,
-      "confidence": 1.7613564721693176,
-      "price": 0.8135
+      "timing_value": 0.7616168226045315,
+      "confidence": 38.080841130226574,
+      "price": 18.728
     },
     {
-      "timestamp": "2025-09-10T21:52:29.922479",
+      "timestamp": "2025-09-12T11:44:32.406402",
       "signal_type": "HOLD",
-      "timing_value": 0.21604868764152607,
-      "confidence": 10.802434382076303,
-      "price": 0.8119
+      "timing_value": 0.9843947763515792,
+      "confidence": 49.219738817578964,
+      "price": 18.465
     },
     {
-      "timestamp": "2025-09-10T22:31:56.895763",
+      "timestamp": "2025-09-12T11:57:23.740457",
+      "signal_type": "BUY",
+      "timing_value": 1.0368350496090908,
+      "confidence": 51.84175248045454,
+      "price": 18.378
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.111685",
       "signal_type": "HOLD",
-      "timing_value": 0.4548452297518154,
-      "confidence": 22.74226148759077,
-      "price": 0.8102
+      "timing_value": 0.7703150488827754,
+      "confidence": 38.51575244413877,
+      "price": 18.508
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.966140",
+      "signal_type": "HOLD",
+      "timing_value": 0.5675373531589807,
+      "confidence": 28.376867657949035,
+      "price": 18.61
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.852699",
+      "signal_type": "BUY",
+      "timing_value": 1.0616138806219169,
+      "confidence": 53.080694031095845,
+      "price": 18.321
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.468580",
+      "signal_type": "HOLD",
+      "timing_value": 0.9240581884192067,
+      "confidence": 46.20290942096034,
+      "price": 18.359
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.063080",
+      "signal_type": "HOLD",
+      "timing_value": 0.6741629808472032,
+      "confidence": 33.708149042360155,
+      "price": 18.45
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.604329",
+      "signal_type": "HOLD",
+      "timing_value": 0.8786592545498282,
+      "confidence": 43.93296272749141,
+      "price": 18.36
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.674976",
+      "signal_type": "BUY",
+      "timing_value": 1.0666248725428418,
+      "confidence": 53.331243627142086,
+      "price": 18.253
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.070007",
+      "signal_type": "HOLD",
+      "timing_value": 0.9029889139350308,
+      "confidence": 45.14944569675154,
+      "price": 18.285
     }
   ],
-  "ADA/USDT": [
+  "PUMP/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.642070",
+      "timestamp": "2025-09-12T10:33:28.191063",
       "signal_type": "HOLD",
-      "timing_value": 0.4089887431302827,
-      "confidence": 20.449437156514136,
-      "price": 0.8871
+      "timing_value": 0.3332573213727496,
+      "confidence": 16.66286606863748,
+      "price": 0.005972
     },
     {
-      "timestamp": "2025-09-10T21:48:50.726464",
+      "timestamp": "2025-09-12T10:55:23.639554",
       "signal_type": "HOLD",
-      "timing_value": 0.05255222933725456,
-      "confidence": 2.627611466862728,
-      "price": 0.8918
+      "timing_value": 0.045054781420757806,
+      "confidence": 2.2527390710378903,
+      "price": 0.006172
     },
     {
-      "timestamp": "2025-09-10T21:56:38.115707",
+      "timestamp": "2025-09-12T11:34:57.886569",
       "signal_type": "HOLD",
-      "timing_value": 0.3066324572802172,
-      "confidence": 15.33162286401086,
-      "price": 0.891
+      "timing_value": 0.35660426905232007,
+      "confidence": 17.830213452616004,
+      "price": 0.006163
     },
     {
-      "timestamp": "2025-09-10T22:35:57.584471",
+      "timestamp": "2025-09-12T11:44:32.410944",
       "signal_type": "HOLD",
-      "timing_value": 0.5609472722023741,
-      "confidence": 28.0473636101187,
-      "price": 0.89
-    }
-  ],
-  "DOGE/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.643075",
-      "signal_type": "HOLD",
-      "timing_value": 0.38312089734457255,
-      "confidence": 19.156044867228626,
-      "price": 0.24308
+      "timing_value": 0.6785683829962931,
+      "confidence": 33.92841914981465,
+      "price": 0.006081
     },
     {
-      "timestamp": "2025-09-10T21:48:50.723415",
+      "timestamp": "2025-09-12T12:04:00.157522",
       "signal_type": "HOLD",
-      "timing_value": 0.09973217059065642,
-      "confidence": 4.9866085295328215,
-      "price": 0.24416
+      "timing_value": 0.20179513342406885,
+      "confidence": 10.089756671203443,
+      "price": 0.006214
     },
     {
-      "timestamp": "2025-09-10T22:15:47.832377",
+      "timestamp": "2025-09-12T12:38:20.960978",
       "signal_type": "HOLD",
-      "timing_value": 0.34219382504127904,
-      "confidence": 17.109691252063953,
-      "price": 0.24377
+      "timing_value": 0.4075934773149464,
+      "confidence": 20.379673865747318,
+      "price": 0.006232
     },
     {
-      "timestamp": "2025-09-10T22:35:57.586470",
+      "timestamp": "2025-09-12T12:44:54.870902",
       "signal_type": "HOLD",
-      "timing_value": 0.5589159368190665,
-      "confidence": 27.945796840953324,
-      "price": 0.24325
-    }
-  ],
-  "MEME/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.643075",
-      "signal_type": "HOLD",
-      "timing_value": 0.37345626617879346,
-      "confidence": 18.672813308939674,
-      "price": 0.002622
+      "timing_value": 0.030829773121320514,
+      "confidence": 1.5414886560660257,
+      "price": 0.006319
     },
     {
-      "timestamp": "2025-09-10T21:48:50.721513",
+      "timestamp": "2025-09-12T12:51:16.525047",
       "signal_type": "HOLD",
-      "timing_value": 0.16720331983483,
-      "confidence": 8.3601659917415,
-      "price": 0.002631
+      "timing_value": 0.30658463413336495,
+      "confidence": 15.329231706668248,
+      "price": 0.00629
     },
     {
-      "timestamp": "2025-09-10T22:27:47.027151",
+      "timestamp": "2025-09-12T13:08:42.261376",
       "signal_type": "HOLD",
-      "timing_value": -0.10936274666241685,
-      "confidence": 5.4681373331208425,
-      "price": 0.002644
+      "timing_value": 0.5797183971756789,
+      "confidence": 28.985919858783944,
+      "price": 0.006232
     },
     {
-      "timestamp": "2025-09-10T22:35:57.596982",
-      "signal_type": "HOLD",
-      "timing_value": 0.3553672317716833,
-      "confidence": 17.768361588584163,
-      "price": 0.002628
-    }
-  ],
-  "ONDO/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.645074",
-      "signal_type": "HOLD",
-      "timing_value": 0.35362878994293423,
-      "confidence": 17.681439497146712,
-      "price": 1.0334
+      "timestamp": "2025-09-12T13:39:47.562329",
+      "signal_type": "BUY",
+      "timing_value": 1.10733031371825,
+      "confidence": 55.366515685912496,
+      "price": 0.006176
     },
     {
-      "timestamp": "2025-09-10T21:52:29.917477",
+      "timestamp": "2025-09-12T13:52:05.403645",
       "signal_type": "HOLD",
-      "timing_value": 0.63534522425727,
-      "confidence": 31.767261212863502,
-      "price": 1.0284
+      "timing_value": 0.9857375931230741,
+      "confidence": 49.2868796561537,
+      "price": 0.006203
     },
     {
-      "timestamp": "2025-09-10T22:12:12.526712",
-      "signal_type": "HOLD",
-      "timing_value": 0.9038398059336196,
-      "confidence": 45.19199029668098,
-      "price": 1.0232
-    }
-  ],
-  "HBAR/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.646074",
-      "signal_type": "HOLD",
-      "timing_value": 0.33800798703985696,
-      "confidence": 16.90039935199285,
-      "price": 0.23459
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.725049",
-      "signal_type": "HOLD",
-      "timing_value": 0.07746725310640057,
-      "confidence": 3.8733626553200287,
-      "price": 0.23661
-    },
-    {
-      "timestamp": "2025-09-10T21:52:29.920479",
-      "signal_type": "HOLD",
-      "timing_value": 0.3664346325063382,
-      "confidence": 18.321731625316907,
-      "price": 0.23534
-    },
-    {
-      "timestamp": "2025-09-10T22:39:34.224671",
-      "signal_type": "HOLD",
-      "timing_value": 0.7643132286759755,
-      "confidence": 38.21566143379877,
-      "price": 0.23448
-    }
-  ],
-  "PEOPLE/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.646074",
-      "signal_type": "HOLD",
-      "timing_value": 0.3297796432722403,
-      "confidence": 16.488982163612015,
-      "price": 0.02028
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.722390",
-      "signal_type": "HOLD",
-      "timing_value": 0.11587061905607438,
-      "confidence": 5.793530952803719,
-      "price": 0.02036
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.592976",
-      "signal_type": "HOLD",
-      "timing_value": 0.4526385830688064,
-      "confidence": 22.631929153440318,
-      "price": 0.02029
-    }
-  ],
-  "LINK/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.647075",
-      "signal_type": "HOLD",
-      "timing_value": 0.32562592892956244,
-      "confidence": 16.281296446478123,
-      "price": 23.729
-    },
-    {
-      "timestamp": "2025-09-10T22:31:56.892947",
-      "signal_type": "HOLD",
-      "timing_value": 0.527790280268849,
-      "confidence": 26.38951401344245,
-      "price": 23.742
-    }
-  ],
-  "UNI/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.648074",
-      "signal_type": "HOLD",
-      "timing_value": 0.32505380192331457,
-      "confidence": 16.25269009616573,
-      "price": 9.687
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.727666",
-      "signal_type": "HOLD",
-      "timing_value": 0.005580334765783457,
-      "confidence": 0.27901673828917284,
-      "price": 9.727
-    }
-  ],
-  "BNB/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.648074",
-      "signal_type": "HOLD",
-      "timing_value": 0.29256499694009663,
-      "confidence": 14.628249847004831,
-      "price": 901.84
-    },
-    {
-      "timestamp": "2025-09-10T22:19:48.808622",
-      "signal_type": "HOLD",
-      "timing_value": 0.4929455396645467,
-      "confidence": 24.647276983227336,
-      "price": 902.84
-    }
-  ],
-  "AXS/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.649074",
-      "signal_type": "HOLD",
-      "timing_value": 0.2555065422620589,
-      "confidence": 12.775327113102945,
-      "price": 2.543
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.729351",
-      "signal_type": "HOLD",
-      "timing_value": -0.016564363361410872,
-      "confidence": 0.8282181680705436,
-      "price": 2.556
-    },
-    {
-      "timestamp": "2025-09-10T21:52:29.923479",
-      "signal_type": "HOLD",
-      "timing_value": 0.20715181970952062,
-      "confidence": 10.357590985476032,
-      "price": 2.551
-    },
-    {
-      "timestamp": "2025-09-10T22:04:19.290420",
-      "signal_type": "HOLD",
-      "timing_value": -0.03701287228013794,
-      "confidence": 1.8506436140068971,
-      "price": 2.563
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.534710",
-      "signal_type": "HOLD",
-      "timing_value": 0.23270040325411007,
-      "confidence": 11.635020162705503,
-      "price": 2.551
-    }
-  ],
-  "XRP/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.649074",
-      "signal_type": "HOLD",
-      "timing_value": 0.1878951852496949,
-      "confidence": 9.394759262484746,
-      "price": 3.0017
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.734357",
-      "signal_type": "HOLD",
-      "timing_value": -0.07308503582407688,
-      "confidence": 3.654251791203844,
-      "price": 3.0112
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.604567",
-      "signal_type": "HOLD",
-      "timing_value": 0.13626038707767885,
-      "confidence": 6.813019353883942,
-      "price": 3.01
-    }
-  ],
-  "WIF/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.650073",
-      "signal_type": "HOLD",
-      "timing_value": 0.14300522212262734,
-      "confidence": 7.150261106131367,
-      "price": 0.899
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.532710",
-      "signal_type": "HOLD",
-      "timing_value": 0.3795082125468204,
-      "confidence": 18.97541062734102,
-      "price": 0.8987
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.582470",
-      "signal_type": "HOLD",
-      "timing_value": 0.5821880252589328,
-      "confidence": 29.109401262946637,
-      "price": 0.8972
-    }
-  ],
-  "CRV/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.650073",
-      "signal_type": "HOLD",
-      "timing_value": 0.1418050146924496,
-      "confidence": 7.09025073462248,
-      "price": 0.802
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.737603",
-      "signal_type": "HOLD",
-      "timing_value": -0.16358559842789888,
-      "confidence": 8.179279921394944,
-      "price": 0.809
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.118710",
-      "signal_type": "HOLD",
-      "timing_value": 0.13153163150328107,
-      "confidence": 6.576581575164053,
-      "price": 0.805
-    },
-    {
-      "timestamp": "2025-09-10T22:08:20.708093",
-      "signal_type": "HOLD",
-      "timing_value": -0.0782222921135921,
-      "confidence": 3.9111146056796056,
-      "price": 0.809
-    },
-    {
-      "timestamp": "2025-09-10T22:15:47.836428",
-      "signal_type": "HOLD",
-      "timing_value": 0.16553293427716737,
-      "confidence": 8.276646713858367,
-      "price": 0.805
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.588472",
-      "signal_type": "HOLD",
-      "timing_value": 0.5004441164015725,
-      "confidence": 25.022205820078625,
-      "price": 0.802
-    }
-  ],
-  "ETH/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.651075",
-      "signal_type": "HOLD",
-      "timing_value": 0.1164247675393853,
-      "confidence": 5.821238376969265,
-      "price": 4378.0
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.736492",
-      "signal_type": "HOLD",
-      "timing_value": -0.14347907905235824,
-      "confidence": 7.173953952617912,
-      "price": 4395.99
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.601565",
-      "signal_type": "HOLD",
-      "timing_value": 0.1996992089793302,
-      "confidence": 9.98496044896651,
-      "price": 4421.0
-    }
-  ],
-  "VET/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.652074",
-      "signal_type": "HOLD",
-      "timing_value": 0.0923970200182827,
-      "confidence": 4.619851000914135,
-      "price": 0.024514
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.743558",
-      "signal_type": "HOLD",
-      "timing_value": -0.2142663537006917,
-      "confidence": 10.713317685034585,
-      "price": 0.02466
-    },
-    {
-      "timestamp": "2025-09-10T21:52:29.926478",
-      "signal_type": "HOLD",
-      "timing_value": 0.04143043055064605,
-      "confidence": 2.0715215275323025,
-      "price": 0.02456
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.599568",
-      "signal_type": "HOLD",
-      "timing_value": 0.2649534851251688,
-      "confidence": 13.24767425625844,
-      "price": 0.024522
-    }
-  ],
-  "COMP/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.652074",
-      "signal_type": "HOLD",
-      "timing_value": 0.09070626543386806,
-      "confidence": 4.535313271693403,
-      "price": 44.15
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.745656",
-      "signal_type": "HOLD",
-      "timing_value": -0.2286604599716534,
-      "confidence": 11.43302299858267,
-      "price": 44.31
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.125433",
-      "signal_type": "HOLD",
-      "timing_value": 0.013823578738068387,
-      "confidence": 0.6911789369034194,
-      "price": 44.25
-    },
-    {
-      "timestamp": "2025-09-10T22:04:19.294444",
-      "signal_type": "HOLD",
-      "timing_value": -0.28368435779862644,
-      "confidence": 14.184217889931322,
-      "price": 44.45
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.539710",
-      "signal_type": "HOLD",
-      "timing_value": 0.1692387534956043,
-      "confidence": 8.461937674780215,
-      "price": 44.24
-    },
-    {
-      "timestamp": "2025-09-10T22:31:56.888559",
-      "signal_type": "HOLD",
-      "timing_value": 0.752338154013056,
-      "confidence": 37.6169077006528,
-      "price": 44.13
-    }
-  ],
-  "BOME/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.653075",
-      "signal_type": "HOLD",
-      "timing_value": 0.06501785662242249,
-      "confidence": 3.2508928311211243,
-      "price": 0.002066
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.740463",
-      "signal_type": "HOLD",
-      "timing_value": -0.1894569009312126,
-      "confidence": 9.472845046560629,
-      "price": 0.002077
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.122214",
-      "signal_type": "HOLD",
-      "timing_value": 0.041173555003060414,
-      "confidence": 2.058677750153021,
-      "price": 0.002075
-    },
-    {
-      "timestamp": "2025-09-10T22:15:47.833424",
-      "signal_type": "HOLD",
-      "timing_value": 0.3391958581337773,
-      "confidence": 16.959792906688865,
-      "price": 0.002064
-    },
-    {
-      "timestamp": "2025-09-10T22:27:47.022152",
-      "signal_type": "HOLD",
-      "timing_value": 0.13171952984803265,
-      "confidence": 6.585976492401632,
-      "price": 0.002074
-    },
-    {
-      "timestamp": "2025-09-10T22:43:40.204356",
-      "signal_type": "HOLD",
-      "timing_value": 0.34427781523127765,
-      "confidence": 17.21389076156388,
-      "price": 0.002066
+      "timestamp": "2025-09-12T13:58:29.664448",
+      "signal_type": "BUY",
+      "timing_value": 1.113817397514149,
+      "confidence": 55.69086987570745,
+      "price": 0.006137
     }
   ],
   "1000SHIB/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.654073",
+      "timestamp": "2025-09-12T10:33:28.191063",
       "signal_type": "HOLD",
-      "timing_value": 0.043168809248569306,
-      "confidence": 2.1584404624284654,
-      "price": 0.013063
+      "timing_value": 0.2978303863361156,
+      "confidence": 14.891519316805779,
+      "price": 0.013361
     },
     {
-      "timestamp": "2025-09-10T21:48:50.744614",
+      "timestamp": "2025-09-12T10:43:54.382095",
       "signal_type": "HOLD",
-      "timing_value": -0.22427732801757372,
-      "confidence": 11.213866400878686,
-      "price": 0.013151
+      "timing_value": -0.06786010800876002,
+      "confidence": 3.393005400438001,
+      "price": 0.013399
     },
     {
-      "timestamp": "2025-09-10T21:52:29.924478",
+      "timestamp": "2025-09-12T11:05:30.423247",
       "signal_type": "HOLD",
-      "timing_value": 0.12176787251175675,
-      "confidence": 6.0883936255878375,
-      "price": 0.013096
+      "timing_value": 0.3522968688116882,
+      "confidence": 17.61484344058441,
+      "price": 0.013364
     },
     {
-      "timestamp": "2025-09-10T22:35:57.594982",
-      "signal_type": "HOLD",
-      "timing_value": 0.39637881531644237,
-      "confidence": 19.81894076582212,
-      "price": 0.013078
-    }
-  ],
-  "XLM/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.654073",
-      "signal_type": "HOLD",
-      "timing_value": 0.03928784638933969,
-      "confidence": 1.9643923194669843,
-      "price": 0.38315
+      "timestamp": "2025-09-12T11:17:10.237068",
+      "signal_type": "BUY",
+      "timing_value": 1.026830814636857,
+      "confidence": 51.34154073184285,
+      "price": 0.013344
     },
     {
-      "timestamp": "2025-09-10T21:48:50.742019",
-      "signal_type": "HOLD",
-      "timing_value": -0.19447976380874565,
-      "confidence": 9.723988190437282,
-      "price": 0.38489
+      "timestamp": "2025-09-12T11:44:32.358510",
+      "signal_type": "BUY",
+      "timing_value": 1.3304860928874005,
+      "confidence": 66.52430464437002,
+      "price": 0.013297
     },
     {
-      "timestamp": "2025-09-10T21:56:38.124217",
-      "signal_type": "HOLD",
-      "timing_value": 0.03308649179768963,
-      "confidence": 1.6543245898844816,
-      "price": 0.38412
+      "timestamp": "2025-09-12T11:51:02.084379",
+      "signal_type": "BUY",
+      "timing_value": 1.0583862128831663,
+      "confidence": 52.919310644158315,
+      "price": 0.013326
     },
     {
-      "timestamp": "2025-09-10T22:04:19.292445",
+      "timestamp": "2025-09-12T12:04:00.039834",
       "signal_type": "HOLD",
-      "timing_value": -0.17431602533249324,
-      "confidence": 8.715801266624663,
-      "price": 0.38546
+      "timing_value": 0.9581015600048071,
+      "confidence": 47.90507800024035,
+      "price": 0.013334
     },
     {
-      "timestamp": "2025-09-10T22:12:12.541710",
-      "signal_type": "HOLD",
-      "timing_value": 0.07706193486021262,
-      "confidence": 3.853096743010631,
-      "price": 0.38424
-    }
-  ],
-  "SUIUSDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.655074",
-      "signal_type": "HOLD",
-      "timing_value": -0.027027082215425158,
-      "confidence": 1.3513541107712579,
-      "price": 3.6073
+      "timestamp": "2025-09-12T12:10:14.093984",
+      "signal_type": "BUY",
+      "timing_value": 1.4456043745239917,
+      "confidence": 72.28021872619959,
+      "price": 0.013287
     },
     {
-      "timestamp": "2025-09-10T21:56:38.112099",
-      "signal_type": "HOLD",
-      "timing_value": 0.38993085239769537,
-      "confidence": 19.496542619884767,
-      "price": 3.5934
-    }
-  ],
-  "SUI/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.656075",
-      "signal_type": "HOLD",
-      "timing_value": -0.031101344116444607,
-      "confidence": 1.5550672058222303,
-      "price": 3.6076
+      "timestamp": "2025-09-12T12:26:30.449640",
+      "signal_type": "BUY",
+      "timing_value": 1.123519740125436,
+      "confidence": 56.1759870062718,
+      "price": 0.013318
     },
     {
-      "timestamp": "2025-09-10T21:56:38.114122",
-      "signal_type": "HOLD",
-      "timing_value": 0.38993085239769537,
-      "confidence": 19.496542619884767,
-      "price": 3.5934
-    }
-  ],
-  "TON/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.657074",
-      "signal_type": "HOLD",
-      "timing_value": -0.03853521660394321,
-      "confidence": 1.9267608301971606,
-      "price": 3.131
+      "timestamp": "2025-09-12T12:51:16.388008",
+      "signal_type": "BUY",
+      "timing_value": 1.3497839168034975,
+      "confidence": 67.48919584017487,
+      "price": 0.013301
     },
     {
-      "timestamp": "2025-09-10T22:27:47.020152",
-      "signal_type": "HOLD",
-      "timing_value": 0.3014275395982844,
-      "confidence": 15.07137697991422,
-      "price": 3.1322
-    }
-  ],
-  "HYPER/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.657074",
-      "signal_type": "HOLD",
-      "timing_value": -0.04710226144549612,
-      "confidence": 2.355113072274806,
-      "price": 0.3226
+      "timestamp": "2025-09-12T13:02:44.263368",
+      "signal_type": "BUY",
+      "timing_value": 1.146610423682571,
+      "confidence": 57.33052118412855,
+      "price": 0.013316
     },
     {
-      "timestamp": "2025-09-10T22:12:12.537712",
+      "timestamp": "2025-09-12T13:20:27.951365",
       "signal_type": "HOLD",
-      "timing_value": 0.20653913693724293,
-      "confidence": 10.326956846862148,
-      "price": 0.3226
+      "timing_value": 0.7496757174968229,
+      "confidence": 37.483785874841146,
+      "price": 0.013344
     },
     {
-      "timestamp": "2025-09-10T22:19:48.814622",
+      "timestamp": "2025-09-12T14:03:47.101839",
       "signal_type": "HOLD",
-      "timing_value": -0.0008822717753673714,
-      "confidence": 0.04411358876836857,
-      "price": 0.3239
-    }
-  ],
-  "1000BONK/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.658075",
-      "signal_type": "HOLD",
-      "timing_value": -0.055817917356021596,
-      "confidence": 2.79089586780108,
-      "price": 0.023493
-    },
-    {
-      "timestamp": "2025-09-10T22:00:42.469492",
-      "signal_type": "HOLD",
-      "timing_value": 0.16024396725742118,
-      "confidence": 8.01219836287106,
-      "price": 0.023497
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.590472",
-      "signal_type": "HOLD",
-      "timing_value": 0.47072499374836857,
-      "confidence": 23.53624968741843,
-      "price": 0.023418
-    },
-    {
-      "timestamp": "2025-09-10T22:39:34.222670",
-      "signal_type": "HOLD",
-      "timing_value": 0.7767659558219546,
-      "confidence": 38.83829779109773,
-      "price": 0.023366
-    },
-    {
-      "timestamp": "2025-09-10T22:43:40.200818",
-      "signal_type": "HOLD",
-      "timing_value": 0.4669444036955092,
-      "confidence": 23.34722018477546,
-      "price": 0.023396
-    }
-  ],
-  "NEAR/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.659073",
-      "signal_type": "HOLD",
-      "timing_value": -0.1060118149595119,
-      "confidence": 5.300590747975595,
-      "price": 2.714
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.747204",
-      "signal_type": "HOLD",
-      "timing_value": -0.32414710571655564,
-      "confidence": 16.20735528582778,
-      "price": 2.728
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.116710",
-      "signal_type": "HOLD",
-      "timing_value": 0.2646599368344006,
-      "confidence": 13.232996841720029,
-      "price": 2.702
-    },
-    {
-      "timestamp": "2025-09-10T22:04:19.288324",
-      "signal_type": "HOLD",
-      "timing_value": -0.01877003840665592,
-      "confidence": 0.938501920332796,
-      "price": 2.717
-    },
-    {
-      "timestamp": "2025-09-10T22:23:53.226329",
-      "signal_type": "HOLD",
-      "timing_value": 0.19884521525288096,
-      "confidence": 9.942260762644048,
-      "price": 2.708
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.579467",
-      "signal_type": "HOLD",
-      "timing_value": 0.9389761842170488,
-      "confidence": 46.94880921085244,
-      "price": 2.7
-    },
-    {
-      "timestamp": "2025-09-10T22:39:34.235671",
-      "signal_type": "HOLD",
-      "timing_value": 0.32125233297952654,
-      "confidence": 16.062616648976327,
-      "price": 2.703
-    }
-  ],
-  "BCH/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.660075",
-      "signal_type": "HOLD",
-      "timing_value": -0.11360520247410466,
-      "confidence": 5.680260123705233,
-      "price": 585.23
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.754722",
-      "signal_type": "HOLD",
-      "timing_value": -0.6159365153248743,
-      "confidence": 30.796825766243714,
-      "price": 587.43
-    },
-    {
-      "timestamp": "2025-09-10T21:52:29.930478",
-      "signal_type": "HOLD",
-      "timing_value": -0.3361836606124754,
-      "confidence": 16.80918303062377,
-      "price": 586.5
-    },
-    {
-      "timestamp": "2025-09-10T22:00:42.476491",
-      "signal_type": "HOLD",
-      "timing_value": -0.6448046396694054,
-      "confidence": 32.24023198347027,
-      "price": 588.0
-    },
-    {
-      "timestamp": "2025-09-10T22:15:47.842428",
-      "signal_type": "HOLD",
-      "timing_value": -0.211896175411942,
-      "confidence": 10.5948087705971,
-      "price": 587.23
-    },
-    {
-      "timestamp": "2025-09-10T22:39:34.237672",
-      "signal_type": "HOLD",
-      "timing_value": 0.08716001249531784,
-      "confidence": 4.358000624765892,
-      "price": 586.34
+      "timing_value": 0.43302307127358286,
+      "confidence": 21.65115356367914,
+      "price": 0.013388
     }
   ],
   "TIA/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.660075",
+      "timestamp": "2025-09-12T10:33:28.192063",
       "signal_type": "HOLD",
-      "timing_value": -0.13660216906442085,
-      "confidence": 6.830108453221043,
-      "price": 1.8082
+      "timing_value": -0.28043503596445973,
+      "confidence": 14.021751798222986,
+      "price": 1.822
     },
     {
-      "timestamp": "2025-09-10T21:48:50.750797",
+      "timestamp": "2025-09-12T10:50:34.479532",
       "signal_type": "HOLD",
-      "timing_value": -0.5510119750443184,
-      "confidence": 27.550598752215922,
-      "price": 1.8249
+      "timing_value": 0.028545515325367893,
+      "confidence": 1.4272757662683946,
+      "price": 1.8208
     },
     {
-      "timestamp": "2025-09-10T21:52:29.928478",
+      "timestamp": "2025-09-12T11:05:30.424570",
       "signal_type": "HOLD",
-      "timing_value": -0.22316108909663446,
-      "confidence": 11.158054454831722,
-      "price": 1.813
+      "timing_value": 0.25000490312068163,
+      "confidence": 12.500245156034081,
+      "price": 1.8166
     },
     {
-      "timestamp": "2025-09-10T22:15:47.838429",
-      "signal_type": "HOLD",
-      "timing_value": -0.009676041578703637,
-      "confidence": 0.48380207893518185,
-      "price": 1.8075
+      "timestamp": "2025-09-12T11:12:03.375231",
+      "signal_type": "BUY",
+      "timing_value": 1.1709027207358838,
+      "confidence": 58.54513603679419,
+      "price": 1.808
     },
     {
-      "timestamp": "2025-09-10T22:31:56.890127",
+      "timestamp": "2025-09-12T11:20:47.828812",
       "signal_type": "HOLD",
-      "timing_value": 0.6653821751608257,
-      "confidence": 33.269108758041284,
-      "price": 1.8026
+      "timing_value": 0.8976212702778833,
+      "confidence": 44.88106351389416,
+      "price": 1.8151
     },
     {
-      "timestamp": "2025-09-10T22:39:34.219670",
-      "signal_type": "HOLD",
-      "timing_value": 0.8982577536750955,
-      "confidence": 44.912887683754775,
-      "price": 1.7931
-    }
-  ],
-  "BTC/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.661074",
-      "signal_type": "HOLD",
-      "timing_value": -0.15714915689502862,
-      "confidence": 7.857457844751431,
-      "price": 113786.1
+      "timestamp": "2025-09-12T11:30:46.004765",
+      "signal_type": "BUY",
+      "timing_value": 1.3037065359810756,
+      "confidence": 65.18532679905378,
+      "price": 1.8045
     },
     {
-      "timestamp": "2025-09-10T21:56:38.120711",
+      "timestamp": "2025-09-12T11:57:23.772438",
       "signal_type": "HOLD",
-      "timing_value": 0.07692042114921904,
-      "confidence": 3.846021057460952,
-      "price": 113869.9
+      "timing_value": 0.15303674587955443,
+      "confidence": 7.651837293977722,
+      "price": 1.6056
     },
     {
-      "timestamp": "2025-09-10T22:27:47.028152",
-      "signal_type": "HOLD",
-      "timing_value": -0.16152997641686062,
-      "confidence": 8.076498820843032,
-      "price": 114220.0
+      "timestamp": "2025-09-12T12:03:59.994328",
+      "signal_type": "BUY",
+      "timing_value": 1.2170959513028312,
+      "confidence": 60.85479756514156,
+      "price": 1.8008
     },
     {
-      "timestamp": "2025-09-10T22:35:57.606567",
+      "timestamp": "2025-09-12T12:38:20.875694",
       "signal_type": "HOLD",
-      "timing_value": 0.1173879507863439,
-      "confidence": 5.869397539317195,
-      "price": 113965.4
-    }
-  ],
-  "INJ/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.662073",
-      "signal_type": "HOLD",
-      "timing_value": -0.2068173877778988,
-      "confidence": 10.340869388894939,
-      "price": 14.145
+      "timing_value": 0.984234996220376,
+      "confidence": 49.2117498110188,
+      "price": 1.8056
     },
     {
-      "timestamp": "2025-09-10T21:48:50.748758",
-      "signal_type": "HOLD",
-      "timing_value": -0.5427563390032526,
-      "confidence": 27.13781695016263,
-      "price": 14.278
+      "timestamp": "2025-09-12T12:44:54.820380",
+      "signal_type": "BUY",
+      "timing_value": 1.2000632725134652,
+      "confidence": 60.00316362567326,
+      "price": 1.8013
     },
     {
-      "timestamp": "2025-09-10T21:52:29.929481",
+      "timestamp": "2025-09-12T12:56:14.825724",
       "signal_type": "HOLD",
-      "timing_value": -0.2707077849754771,
-      "confidence": 13.535389248773855,
-      "price": 14.191
+      "timing_value": 0.9440932893674466,
+      "confidence": 47.20466446837233,
+      "price": 1.8056
     },
     {
-      "timestamp": "2025-09-10T22:15:47.840428",
+      "timestamp": "2025-09-12T13:26:48.261864",
       "signal_type": "HOLD",
-      "timing_value": -0.031502384973816966,
-      "confidence": 1.5751192486908483,
-      "price": 14.144
+      "timing_value": 0.20877510840643643,
+      "confidence": 10.438755420321822,
+      "price": 1.8337
     },
     {
-      "timestamp": "2025-09-10T22:39:34.229671",
+      "timestamp": "2025-09-12T14:03:47.091665",
       "signal_type": "HOLD",
-      "timing_value": 0.7264232320550716,
-      "confidence": 36.321161602753584,
-      "price": 14.044
-    }
-  ],
-  "SAND/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.663074",
-      "signal_type": "HOLD",
-      "timing_value": -0.23923755631761803,
-      "confidence": 11.961877815880902,
-      "price": 0.29974
+      "timing_value": 0.5095569314781718,
+      "confidence": 25.477846573908593,
+      "price": 1.83
     },
     {
-      "timestamp": "2025-09-10T21:48:50.752829",
+      "timestamp": "2025-09-12T14:10:14.580599",
       "signal_type": "HOLD",
-      "timing_value": -0.5764028633204441,
-      "confidence": 28.820143166022206,
-      "price": 0.30139
+      "timing_value": 0.7428147878727487,
+      "confidence": 37.14073939363743,
+      "price": 1.8229
     },
     {
-      "timestamp": "2025-09-10T21:52:29.933478",
+      "timestamp": "2025-09-12T14:16:25.074488",
       "signal_type": "HOLD",
-      "timing_value": -0.3709988463215339,
-      "confidence": 18.549942316076695,
-      "price": 0.3011
-    },
-    {
-      "timestamp": "2025-09-10T22:08:20.712094",
-      "signal_type": "HOLD",
-      "timing_value": -0.594642976185268,
-      "confidence": 29.732148809263396,
-      "price": 0.30236
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.544712",
-      "signal_type": "HOLD",
-      "timing_value": -0.3846942000330633,
-      "confidence": 19.234710001653166,
-      "price": 0.30146
-    }
-  ],
-  "AAVE/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.664074",
-      "signal_type": "HOLD",
-      "timing_value": -0.28113091835203247,
-      "confidence": 14.056545917601623,
-      "price": 301.45
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.756726",
-      "signal_type": "HOLD",
-      "timing_value": -0.6642152033117988,
-      "confidence": 33.21076016558994,
-      "price": 303.05
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.132007",
-      "signal_type": "HOLD",
-      "timing_value": -0.40194272210819754,
-      "confidence": 20.097136105409877,
-      "price": 302.58
-    },
-    {
-      "timestamp": "2025-09-10T22:00:42.477493",
-      "signal_type": "HOLD",
-      "timing_value": -0.6896705863956598,
-      "confidence": 34.48352931978299,
-      "price": 304.12
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.545710",
-      "signal_type": "HOLD",
-      "timing_value": -0.40142055108656743,
-      "confidence": 20.07102755432837,
-      "price": 304.03
-    },
-    {
-      "timestamp": "2025-09-10T22:35:57.608566",
-      "signal_type": "HOLD",
-      "timing_value": -0.10224410412552778,
-      "confidence": 5.112205206276389,
-      "price": 303.08
-    }
-  ],
-  "LDO/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.665495",
-      "signal_type": "HOLD",
-      "timing_value": -0.314145277432189,
-      "confidence": 15.70726387160945,
-      "price": 1.237
-    },
-    {
-      "timestamp": "2025-09-10T22:27:47.025152",
-      "signal_type": "HOLD",
-      "timing_value": -0.08440284660335035,
-      "confidence": 4.220142330167517,
-      "price": 1.2428
-    },
-    {
-      "timestamp": "2025-09-10T22:31:56.901475",
-      "signal_type": "HOLD",
-      "timing_value": 0.11990054995259791,
-      "confidence": 5.995027497629896,
-      "price": 1.2386
-    }
-  ],
-  "ETC/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.666073",
-      "signal_type": "HOLD",
-      "timing_value": -0.3599530864578073,
-      "confidence": 17.997654322890366,
-      "price": 20.944
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.751824",
-      "signal_type": "HOLD",
-      "timing_value": -0.561611558289402,
-      "confidence": 28.0805779144701,
-      "price": 21.046
-    },
-    {
-      "timestamp": "2025-09-10T21:52:29.932478",
-      "signal_type": "HOLD",
-      "timing_value": -0.3483495422505982,
-      "confidence": 17.417477112529912,
-      "price": 20.976
-    },
-    {
-      "timestamp": "2025-09-10T22:00:42.474492",
-      "signal_type": "HOLD",
-      "timing_value": -0.5652837449511772,
-      "confidence": 28.26418724755886,
-      "price": 21.047
-    },
-    {
-      "timestamp": "2025-09-10T22:31:56.906475",
-      "signal_type": "HOLD",
-      "timing_value": -0.27046515172349306,
-      "confidence": 13.523257586174653,
-      "price": 21.051
-    }
-  ],
-  "SEI/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.667353",
-      "signal_type": "HOLD",
-      "timing_value": -0.3792738469936982,
-      "confidence": 18.96369234968491,
-      "price": 0.32
-    },
-    {
-      "timestamp": "2025-09-10T21:56:38.129006",
-      "signal_type": "HOLD",
-      "timing_value": -0.10946736911297766,
-      "confidence": 5.473368455648883,
-      "price": 0.3198
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.535710",
-      "signal_type": "HOLD",
-      "timing_value": 0.23209663006338602,
-      "confidence": 11.6048315031693,
-      "price": 0.3178
-    }
-  ],
-  "NMR/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.667917",
-      "signal_type": "HOLD",
-      "timing_value": -0.394506186521146,
-      "confidence": 19.7253093260573,
-      "price": 16.358
-    },
-    {
-      "timestamp": "2025-09-10T21:48:50.752829",
-      "signal_type": "HOLD",
-      "timing_value": -0.5971188701528671,
-      "confidence": 29.855943507643357,
-      "price": 16.516
-    },
-    {
-      "timestamp": "2025-09-10T22:00:42.472493",
-      "signal_type": "HOLD",
-      "timing_value": -0.23468567276760283,
-      "confidence": 11.734283638380141,
-      "price": 16.3
+      "timing_value": 0.46843515117835566,
+      "confidence": 23.421757558917783,
+      "price": 1.8302
     }
   ],
   "PENGU/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.669054",
+      "timestamp": "2025-09-12T10:33:28.193063",
       "signal_type": "HOLD",
-      "timing_value": -0.4136253017253227,
-      "confidence": 20.681265086266134,
-      "price": 0.035327
+      "timing_value": -0.4920654117851089,
+      "confidence": 24.603270589255445,
+      "price": 0.036291
     },
     {
-      "timestamp": "2025-09-10T21:56:38.127006",
+      "timestamp": "2025-09-12T11:05:30.426462",
       "signal_type": "HOLD",
-      "timing_value": -0.0874534129854262,
-      "confidence": 4.37267064927131,
-      "price": 0.03513
+      "timing_value": -0.21725831316169847,
+      "confidence": 10.862915658084923,
+      "price": 0.036199
     },
     {
-      "timestamp": "2025-09-10T22:08:20.710093",
+      "timestamp": "2025-09-12T11:12:03.414487",
       "signal_type": "HOLD",
-      "timing_value": -0.35213430633498716,
-      "confidence": 17.60671531674936,
-      "price": 0.035506
+      "timing_value": -0.440690207093287,
+      "confidence": 22.03451035466435,
+      "price": 0.036408
     },
     {
-      "timestamp": "2025-09-10T22:19:48.811621",
+      "timestamp": "2025-09-12T11:25:04.086575",
       "signal_type": "HOLD",
-      "timing_value": 0.1362000213789182,
-      "confidence": 6.81000106894591,
-      "price": 0.035005
+      "timing_value": -0.7079006401438026,
+      "confidence": 35.39503200719013,
+      "price": 0.036691
     },
     {
-      "timestamp": "2025-09-10T22:23:53.229328",
+      "timestamp": "2025-09-12T11:30:46.014339",
       "signal_type": "HOLD",
-      "timing_value": -0.12787806924124617,
-      "confidence": 6.393903462062308,
-      "price": 0.035249
+      "timing_value": -0.4285801952088354,
+      "confidence": 21.42900976044177,
+      "price": 0.036404
     },
     {
-      "timestamp": "2025-09-10T22:39:34.239672",
+      "timestamp": "2025-09-12T11:51:02.151313",
       "signal_type": "HOLD",
-      "timing_value": 0.08712589208654067,
-      "confidence": 4.356294604327034,
-      "price": 0.035083
-    }
-  ],
-  "TAO/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.669778",
-      "signal_type": "HOLD",
-      "timing_value": -0.4364475374868355,
-      "confidence": 21.822376874341774,
-      "price": 340.97
+      "timing_value": -0.6569341315774381,
+      "confidence": 32.8467065788719,
+      "price": 0.036657
     },
     {
-      "timestamp": "2025-09-10T21:48:50.757726",
+      "timestamp": "2025-09-12T12:04:00.162523",
       "signal_type": "HOLD",
-      "timing_value": -0.6807363123128222,
-      "confidence": 34.03681561564111,
-      "price": 343.04
+      "timing_value": -0.36953249072740624,
+      "confidence": 18.476624536370313,
+      "price": 0.036606
     },
     {
-      "timestamp": "2025-09-10T21:52:29.935478",
+      "timestamp": "2025-09-12T12:10:14.219942",
       "signal_type": "HOLD",
-      "timing_value": -0.4704979757981119,
-      "confidence": 23.524898789905595,
-      "price": 341.63
+      "timing_value": -0.14554984490159595,
+      "confidence": 7.277492245079797,
+      "price": 0.036396
     },
     {
-      "timestamp": "2025-09-10T22:08:20.714093",
+      "timestamp": "2025-09-12T12:26:30.645015",
       "signal_type": "HOLD",
-      "timing_value": -0.7035428123902522,
-      "confidence": 35.177140619512606,
-      "price": 344.79
+      "timing_value": -0.3980434519054511,
+      "confidence": 19.902172595272553,
+      "price": 0.036679
     },
     {
-      "timestamp": "2025-09-10T22:39:34.242672",
+      "timestamp": "2025-09-12T13:08:42.280376",
       "signal_type": "HOLD",
-      "timing_value": -0.3310123170392364,
-      "confidence": 16.55061585196182,
-      "price": 343.4
-    }
-  ],
-  "ALGO/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.671004",
-      "signal_type": "HOLD",
-      "timing_value": -0.46717082457112263,
-      "confidence": 23.35854122855613,
-      "price": 0.2409
+      "timing_value": -0.13731052690736506,
+      "confidence": 6.865526345368253,
+      "price": 0.036588
     },
     {
-      "timestamp": "2025-09-10T21:56:38.130007",
-      "signal_type": "HOLD",
-      "timing_value": -0.2562152175455131,
-      "confidence": 12.810760877275653,
-      "price": 0.2412
+      "timestamp": "2025-09-12T13:15:04.985561",
+      "signal_type": "BUY",
+      "timing_value": 1.015301849408855,
+      "confidence": 50.76509247044275,
+      "price": 0.036464
     },
     {
-      "timestamp": "2025-09-10T22:19:48.816621",
+      "timestamp": "2025-09-12T13:26:48.149455",
       "signal_type": "HOLD",
-      "timing_value": -0.048958446021570456,
-      "confidence": 2.4479223010785227,
-      "price": 0.2407
+      "timing_value": 0.8530862529000894,
+      "confidence": 42.654312645004474,
+      "price": 0.036574
     },
     {
-      "timestamp": "2025-09-10T22:31:56.898475",
-      "signal_type": "HOLD",
-      "timing_value": 0.15137098653036168,
-      "confidence": 7.5685493265180845,
-      "price": 0.24
+      "timestamp": "2025-09-12T13:33:20.245370",
+      "signal_type": "BUY",
+      "timing_value": 1.1848052963841385,
+      "confidence": 59.24026481920692,
+      "price": 0.036364
     },
     {
-      "timestamp": "2025-09-10T22:39:34.231672",
+      "timestamp": "2025-09-12T14:10:14.622119",
       "signal_type": "HOLD",
-      "timing_value": 0.7036543510235918,
-      "confidence": 35.182717551179586,
-      "price": 0.239
-    },
-    {
-      "timestamp": "2025-09-10T22:43:40.207100",
-      "signal_type": "HOLD",
-      "timing_value": 0.27725550628765644,
-      "confidence": 13.862775314382821,
-      "price": 0.2393
-    }
-  ],
-  "DOT/USDT": [
-    {
-      "timestamp": "2025-09-10T21:44:45.672047",
-      "signal_type": "HOLD",
-      "timing_value": -0.5460057787296688,
-      "confidence": 27.30028893648344,
-      "price": 4.175
-    },
-    {
-      "timestamp": "2025-09-10T22:15:47.844428",
-      "signal_type": "HOLD",
-      "timing_value": -0.30494612406300436,
-      "confidence": 15.247306203150218,
-      "price": 4.179
-    },
-    {
-      "timestamp": "2025-09-10T22:31:56.903475",
-      "signal_type": "HOLD",
-      "timing_value": -0.061106437509153455,
-      "confidence": 3.0553218754576728,
-      "price": 4.167
+      "timing_value": 0.6948156875507467,
+      "confidence": 34.74078437753734,
+      "price": 0.036802
     }
   ],
   "MKR/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.673089",
+      "timestamp": "2025-09-12T10:33:28.193063",
       "signal_type": "HOLD",
-      "timing_value": -0.6914318064546388,
-      "confidence": 34.571590322731936,
+      "timing_value": -0.6102628575073328,
+      "confidence": 30.51314287536664,
+      "price": 1650.1
+    },
+    {
+      "timestamp": "2025-09-12T14:03:47.080607",
+      "signal_type": "HOLD",
+      "timing_value": 0.8290565831928008,
+      "confidence": 41.45282915964004,
+      "price": 1746.3
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.835831",
+      "signal_type": "HOLD",
+      "timing_value": -0.606103470057072,
+      "confidence": 30.3051735028536,
       "price": 1650.1
     }
   ],
-  "APT/USDT": [
+  "BTC/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.673614",
-      "signal_type": "HOLD",
-      "timing_value": -0.7548026372345469,
-      "confidence": 37.74013186172734,
-      "price": 4.4639
+      "timestamp": "2025-09-12T10:37:32.363851",
+      "signal_type": "BUY",
+      "timing_value": 1.0274908493269725,
+      "confidence": 51.37454246634863,
+      "price": 115499.9
     },
     {
-      "timestamp": "2025-09-10T22:31:56.910475",
+      "timestamp": "2025-09-12T10:43:54.345431",
       "signal_type": "HOLD",
-      "timing_value": -0.4502922686395718,
-      "confidence": 22.51461343197859,
-      "price": 4.4728
+      "timing_value": 0.9363629944475464,
+      "confidence": 46.81814972237732,
+      "price": 115552.7
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.442072",
+      "signal_type": "BUY",
+      "timing_value": 1.2168036820563501,
+      "confidence": 60.84018410281751,
+      "price": 115429.2
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.353046",
+      "signal_type": "BUY",
+      "timing_value": 1.4626783025902137,
+      "confidence": 73.13391512951068,
+      "price": 115234.9
+    },
+    {
+      "timestamp": "2025-09-12T11:17:07.880676",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5361387187714972,
+      "confidence": 76.80693593857487,
+      "price": 115189.0
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.811764",
+      "signal_type": "BUY",
+      "timing_value": 1.4355640687426432,
+      "confidence": 71.77820343713216,
+      "price": 115194.8
+    },
+    {
+      "timestamp": "2025-09-12T11:30:45.986654",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5240611815306766,
+      "confidence": 76.20305907653383,
+      "price": 115134.3
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.074380",
+      "signal_type": "BUY",
+      "timing_value": 1.112039247066445,
+      "confidence": 55.60196235332226,
+      "price": 115251.1
+    },
+    {
+      "timestamp": "2025-09-12T12:03:59.979328",
+      "signal_type": "BUY",
+      "timing_value": 1.3349705917132475,
+      "confidence": 66.74852958566237,
+      "price": 115145.0
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.511313",
+      "signal_type": "HOLD",
+      "timing_value": 0.9084476876960622,
+      "confidence": 45.42238438480311,
+      "price": 115289.0
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.913705",
+      "signal_type": "HOLD",
+      "timing_value": 0.6865539468548114,
+      "confidence": 34.32769734274057,
+      "price": 115438.4
+    },
+    {
+      "timestamp": "2025-09-12T12:44:54.852280",
+      "signal_type": "HOLD",
+      "timing_value": 0.9339140638817711,
+      "confidence": 46.69570319408856,
+      "price": 115300.1
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.233244",
+      "signal_type": "HOLD",
+      "timing_value": 0.722187725773313,
+      "confidence": 36.109386288665654,
+      "price": 115387.4
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.181458",
+      "signal_type": "HOLD",
+      "timing_value": 0.4307598664045251,
+      "confidence": 21.537993320226256,
+      "price": 115523.9
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.199888",
+      "signal_type": "HOLD",
+      "timing_value": 0.8473367710458255,
+      "confidence": 42.36683855229128,
+      "price": 115367.5
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.466189",
+      "signal_type": "HOLD",
+      "timing_value": 0.34642010937786594,
+      "confidence": 17.321005468893297,
+      "price": 115586.4
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.736854",
+      "signal_type": "HOLD",
+      "timing_value": 0.6199715980823212,
+      "confidence": 30.99857990411606,
+      "price": 115485.0
     }
   ],
-  "ARB/USDT": [
+  "DOT/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.674660",
+      "timestamp": "2025-09-12T10:37:32.365852",
       "signal_type": "HOLD",
-      "timing_value": -0.8331308719085306,
-      "confidence": 41.656543595426534,
-      "price": 0.517
+      "timing_value": 0.9809091070682854,
+      "confidence": 49.04545535341427,
+      "price": 4.251
     },
     {
-      "timestamp": "2025-09-10T21:48:50.759726",
-      "signal_type": "SELL",
-      "timing_value": -1.0519508886245885,
-      "confidence": 52.59754443122942,
-      "price": 0.5205
+      "timestamp": "2025-09-12T10:50:34.464026",
+      "signal_type": "BUY",
+      "timing_value": 1.0117415338328795,
+      "confidence": 50.58707669164397,
+      "price": 4.248
     },
     {
-      "timestamp": "2025-09-10T21:52:29.937478",
+      "timestamp": "2025-09-12T10:55:23.594938",
+      "signal_type": "BUY",
+      "timing_value": 1.3656271377867986,
+      "confidence": 68.28135688933993,
+      "price": 4.235
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.394730",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5247290247291805,
+      "confidence": 76.23645123645902,
+      "price": 4.219
+    },
+    {
+      "timestamp": "2025-09-12T11:20:47.813764",
+      "signal_type": "BUY",
+      "timing_value": 1.3922987532989684,
+      "confidence": 69.61493766494841,
+      "price": 4.219
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.061492",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5095233686578826,
+      "confidence": 75.47616843289413,
+      "price": 4.214
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.054380",
+      "signal_type": "BUY",
+      "timing_value": 1.2473339934996928,
+      "confidence": 62.36669967498464,
+      "price": 4.213
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.498314",
       "signal_type": "HOLD",
-      "timing_value": -0.9502132456012429,
-      "confidence": 47.51066228006214,
-      "price": 0.5214
+      "timing_value": 0.9460767868330213,
+      "confidence": 47.30383934165106,
+      "price": 4.222
     },
     {
-      "timestamp": "2025-09-10T22:04:19.296445",
-      "signal_type": "SELL",
-      "timing_value": -1.0628470031092665,
-      "confidence": 53.142350155463326,
-      "price": 0.5231
-    },
-    {
-      "timestamp": "2025-09-10T22:12:12.547710",
+      "timestamp": "2025-09-12T12:31:35.648261",
       "signal_type": "HOLD",
-      "timing_value": -0.8619397788269543,
-      "confidence": 43.09698894134771,
-      "price": 0.522
+      "timing_value": 0.7273602836241463,
+      "confidence": 36.368014181207315,
+      "price": 4.224
     },
     {
-      "timestamp": "2025-09-10T22:31:56.908475",
+      "timestamp": "2025-09-12T12:51:16.415353",
+      "signal_type": "BUY",
+      "timing_value": 1.0227418971250657,
+      "confidence": 51.137094856253285,
+      "price": 4.215
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.321256",
       "signal_type": "HOLD",
-      "timing_value": -0.4412457276461332,
-      "confidence": 22.06228638230666,
-      "price": 0.5181
+      "timing_value": 0.8353382997436974,
+      "confidence": 41.76691498718487,
+      "price": 4.22
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.171457",
+      "signal_type": "HOLD",
+      "timing_value": 0.5650857183821967,
+      "confidence": 28.254285919109833,
+      "price": 4.231
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.497953",
+      "signal_type": "HOLD",
+      "timing_value": 0.22297044536892652,
+      "confidence": 11.148522268446326,
+      "price": 3.826
     }
   ],
-  "FET/USDT": [
+  "XRP/USDT": [
     {
-      "timestamp": "2025-09-10T21:44:45.675704",
+      "timestamp": "2025-09-12T10:37:32.368853",
       "signal_type": "HOLD",
-      "timing_value": -0.9059573829786757,
-      "confidence": 45.297869148933785,
-      "price": 0.6593
+      "timing_value": 0.8645685788062694,
+      "confidence": 43.22842894031347,
+      "price": 3.0496
     },
     {
-      "timestamp": "2025-09-10T21:48:50.758727",
-      "signal_type": "SELL",
-      "timing_value": -1.0073317129452377,
-      "confidence": 50.366585647261886,
-      "price": 0.6625
+      "timestamp": "2025-09-12T10:55:23.612025",
+      "signal_type": "BUY",
+      "timing_value": 1.1062679673207616,
+      "confidence": 55.31339836603808,
+      "price": 3.0449
     },
     {
-      "timestamp": "2025-09-10T21:52:29.936478",
-      "signal_type": "HOLD",
-      "timing_value": -0.765972406876915,
-      "confidence": 38.298620343845755,
-      "price": 0.6593
+      "timestamp": "2025-09-12T11:12:03.362724",
+      "signal_type": "BUY",
+      "timing_value": 1.3611864210368803,
+      "confidence": 68.05932105184401,
+      "price": 3.0388
     },
     {
-      "timestamp": "2025-09-10T22:35:57.611566",
+      "timestamp": "2025-09-12T11:44:32.306812",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.533597717828537,
+      "confidence": 76.67988589142685,
+      "price": 3.0318
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.048835",
+      "signal_type": "BUY",
+      "timing_value": 1.3268532870265022,
+      "confidence": 66.34266435132511,
+      "price": 3.0355
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.069141",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.5540202796481037,
+      "confidence": 77.70101398240519,
+      "price": 3.0312
+    },
+    {
+      "timestamp": "2025-09-12T12:16:34.899525",
+      "signal_type": "BUY",
+      "timing_value": 1.361054749623684,
+      "confidence": 68.0527374811842,
+      "price": 3.0326
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.539313",
       "signal_type": "HOLD",
-      "timing_value": -0.48985483232751126,
-      "confidence": 24.492741616375564,
-      "price": 0.6576
+      "timing_value": 0.8501282273388749,
+      "confidence": 42.506411366943745,
+      "price": 3.0413
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.921706",
+      "signal_type": "HOLD",
+      "timing_value": 0.6316415757008205,
+      "confidence": 31.582078785041023,
+      "price": 3.0488
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.192017",
+      "signal_type": "HOLD",
+      "timing_value": 0.40638422678248254,
+      "confidence": 20.319211339124127,
+      "price": 3.057
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.617329",
+      "signal_type": "HOLD",
+      "timing_value": 0.642997608022752,
+      "confidence": 32.1498804011376,
+      "price": 3.0535
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.720059",
+      "signal_type": "HOLD",
+      "timing_value": 0.4366387082052551,
+      "confidence": 21.831935410262755,
+      "price": 3.0677
+    },
+    {
+      "timestamp": "2025-09-12T14:16:25.039101",
+      "signal_type": "HOLD",
+      "timing_value": 0.6951771698170988,
+      "confidence": 34.75885849085494,
+      "price": 3.0622
+    }
+  ],
+  "BOME/USDT": [
+    {
+      "timestamp": "2025-09-12T10:37:32.371853",
+      "signal_type": "HOLD",
+      "timing_value": 0.729682822367896,
+      "confidence": 36.484141118394795,
+      "price": 0.002093
+    },
+    {
+      "timestamp": "2025-09-12T10:55:23.617032",
+      "signal_type": "HOLD",
+      "timing_value": 0.9970003543123531,
+      "confidence": 49.85001771561765,
+      "price": 0.002087
+    },
+    {
+      "timestamp": "2025-09-12T11:05:30.400733",
+      "signal_type": "BUY",
+      "timing_value": 1.2621548004037286,
+      "confidence": 63.107740020186434,
+      "price": 0.002078
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.485808",
+      "signal_type": "HOLD",
+      "timing_value": 0.9980988966865886,
+      "confidence": 49.90494483432943,
+      "price": 0.002077
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.627059",
+      "signal_type": "HOLD",
+      "timing_value": 0.7959667367298794,
+      "confidence": 39.79833683649397,
+      "price": 0.002082
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.347256",
+      "signal_type": "HOLD",
+      "timing_value": 0.5710611463211301,
+      "confidence": 28.553057316056506,
+      "price": 0.002093
+    },
+    {
+      "timestamp": "2025-09-12T13:26:48.241018",
+      "signal_type": "HOLD",
+      "timing_value": 0.3364007593993862,
+      "confidence": 16.82003796996931,
+      "price": 0.002109
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.635119",
+      "signal_type": "HOLD",
+      "timing_value": 0.6795626780590203,
+      "confidence": 33.978133902951015,
+      "price": 0.002104
+    }
+  ],
+  "BNB/USDT": [
+    {
+      "timestamp": "2025-09-12T10:37:32.378853",
+      "signal_type": "HOLD",
+      "timing_value": 0.5410434782056925,
+      "confidence": 27.052173910284626,
+      "price": 905.4
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.460024",
+      "signal_type": "BUY",
+      "timing_value": 1.0713872851792132,
+      "confidence": 53.56936425896066,
+      "price": 904.85
+    },
+    {
+      "timestamp": "2025-09-12T11:12:03.369232",
+      "signal_type": "BUY",
+      "timing_value": 1.2936754215489827,
+      "confidence": 64.68377107744914,
+      "price": 903.98
+    },
+    {
+      "timestamp": "2025-09-12T11:25:04.055950",
+      "signal_type": "STRONG_BUY",
+      "timing_value": 1.52983925896238,
+      "confidence": 76.491962948119,
+      "price": 902.53
+    },
+    {
+      "timestamp": "2025-09-12T11:30:46.002374",
+      "signal_type": "BUY",
+      "timing_value": 1.3899335551112415,
+      "confidence": 69.49667775556208,
+      "price": 903.13
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.099086",
+      "signal_type": "HOLD",
+      "timing_value": 0.9636798593435102,
+      "confidence": 48.18399296717551,
+      "price": 904.43
+    },
+    {
+      "timestamp": "2025-09-12T12:10:14.190436",
+      "signal_type": "BUY",
+      "timing_value": 1.026955705662555,
+      "confidence": 51.34778528312774,
+      "price": 904.45
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.574314",
+      "signal_type": "HOLD",
+      "timing_value": 0.7564870399211417,
+      "confidence": 37.82435199605709,
+      "price": 905.64
+    },
+    {
+      "timestamp": "2025-09-12T12:31:35.665265",
+      "signal_type": "HOLD",
+      "timing_value": 0.5466263246270762,
+      "confidence": 27.33131623135381,
+      "price": 906.77
+    },
+    {
+      "timestamp": "2025-09-12T13:15:05.025542",
+      "signal_type": "HOLD",
+      "timing_value": 0.7577920326884654,
+      "confidence": 37.88960163442327,
+      "price": 907.32
+    },
+    {
+      "timestamp": "2025-09-12T13:20:28.081700",
+      "signal_type": "HOLD",
+      "timing_value": 0.3366252472864827,
+      "confidence": 16.831262364324136,
+      "price": 909.33
+    },
+    {
+      "timestamp": "2025-09-12T13:33:20.310383",
+      "signal_type": "HOLD",
+      "timing_value": 0.5822022772962643,
+      "confidence": 29.110113864813215,
+      "price": 908.71
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.538980",
+      "signal_type": "HOLD",
+      "timing_value": -0.30425317415779485,
+      "confidence": 15.212658707889743,
+      "price": 852.59
+    },
+    {
+      "timestamp": "2025-09-12T13:58:29.707059",
+      "signal_type": "HOLD",
+      "timing_value": 0.5293117669339211,
+      "confidence": 26.465588346696055,
+      "price": 909.26
+    },
+    {
+      "timestamp": "2025-09-12T14:16:25.027594",
+      "signal_type": "HOLD",
+      "timing_value": 0.7929269439105036,
+      "confidence": 39.64634719552518,
+      "price": 908.4
+    }
+  ],
+  "BCH/USDT": [
+    {
+      "timestamp": "2025-09-12T10:43:54.359464",
+      "signal_type": "HOLD",
+      "timing_value": 0.7899008696385541,
+      "confidence": 39.4950434819277,
+      "price": 596.34
+    },
+    {
+      "timestamp": "2025-09-12T10:50:34.446515",
+      "signal_type": "BUY",
+      "timing_value": 1.1717601988941344,
+      "confidence": 58.58800994470672,
+      "price": 595.08
+    },
+    {
+      "timestamp": "2025-09-12T11:51:02.103620",
+      "signal_type": "HOLD",
+      "timing_value": 0.955599776244115,
+      "confidence": 47.77998881220575,
+      "price": 594.43
+    },
+    {
+      "timestamp": "2025-09-12T11:57:23.728249",
+      "signal_type": "BUY",
+      "timing_value": 1.123879440588068,
+      "confidence": 56.193972029403405,
+      "price": 593.98
+    },
+    {
+      "timestamp": "2025-09-12T12:04:00.027835",
+      "signal_type": "HOLD",
+      "timing_value": 0.985930347751667,
+      "confidence": 49.29651738758335,
+      "price": 594.27
+    },
+    {
+      "timestamp": "2025-09-12T12:26:30.471808",
+      "signal_type": "BUY",
+      "timing_value": 1.0612593773286205,
+      "confidence": 53.06296886643103,
+      "price": 593.8
+    },
+    {
+      "timestamp": "2025-09-12T12:38:20.883199",
+      "signal_type": "HOLD",
+      "timing_value": 0.9712466426182771,
+      "confidence": 48.56233213091385,
+      "price": 593.97
+    },
+    {
+      "timestamp": "2025-09-12T12:44:54.828378",
+      "signal_type": "BUY",
+      "timing_value": 1.0811242611937597,
+      "confidence": 54.056213059687984,
+      "price": 593.72
+    },
+    {
+      "timestamp": "2025-09-12T12:51:16.505413",
+      "signal_type": "HOLD",
+      "timing_value": 0.6857062421847796,
+      "confidence": 34.28531210923898,
+      "price": 594.44
+    },
+    {
+      "timestamp": "2025-09-12T13:02:44.367877",
+      "signal_type": "HOLD",
+      "timing_value": 0.375157367247962,
+      "confidence": 18.7578683623981,
+      "price": 595.86
+    },
+    {
+      "timestamp": "2025-09-12T13:08:42.243244",
+      "signal_type": "HOLD",
+      "timing_value": 0.6270594667509098,
+      "confidence": 31.352973337545492,
+      "price": 595.31
+    },
+    {
+      "timestamp": "2025-09-12T13:39:47.595329",
+      "signal_type": "HOLD",
+      "timing_value": 0.8801978458870107,
+      "confidence": 44.009892294350536,
+      "price": 594.61
+    },
+    {
+      "timestamp": "2025-09-12T13:46:09.211509",
+      "signal_type": "HOLD",
+      "timing_value": 0.6469601234994445,
+      "confidence": 32.34800617497223,
+      "price": 595.29
+    },
+    {
+      "timestamp": "2025-09-12T13:52:05.486444",
+      "signal_type": "HOLD",
+      "timing_value": 0.2885042754345421,
+      "confidence": 14.425213771727105,
+      "price": 596.6
+    },
+    {
+      "timestamp": "2025-09-12T14:10:14.773354",
+      "signal_type": "HOLD",
+      "timing_value": 0.5920127322965941,
+      "confidence": 29.600636614829707,
+      "price": 596.23
+    }
+  ],
+  "FTM/USDT": [
+    {
+      "timestamp": "2025-09-12T10:43:54.369948",
+      "signal_type": "HOLD",
+      "timing_value": 0.5,
+      "confidence": 25.0,
+      "price": 0.7702
     }
   ]
 }
