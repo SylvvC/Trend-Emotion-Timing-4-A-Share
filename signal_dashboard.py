@@ -193,19 +193,28 @@ class SignalDashboard:
         color = signal['color']
         
         # 转换为东八区时间 - 与real_time_signals.py一致
-        utc_time = pd.to_datetime(signal['timestamp'])
-        beijing_tz = pytz.timezone('Asia/Shanghai')
-        if utc_time.tz is None:
-            utc_time = utc_time.tz_localize('UTC')
-        beijing_time = utc_time.tz_convert(beijing_tz)
-        timestamp = beijing_time.strftime('%H:%M:%S')
+        try:
+            # signal['timestamp'] 是字符串格式的时间戳
+            if isinstance(signal['timestamp'], str):
+                utc_time = datetime.fromisoformat(signal['timestamp'])
+            else:
+                utc_time = pd.to_datetime(signal['timestamp'])
+                
+            beijing_tz = pytz.timezone('Asia/Shanghai')
+            if utc_time.tzinfo is None:
+                utc_time = utc_time.replace(tzinfo=pytz.UTC)
+            beijing_time = utc_time.astimezone(beijing_tz)
+            timestamp = beijing_time.strftime('%H:%M:%S')
+        except Exception as e:
+            logger.warning(f"时间戳转换失败: {signal['timestamp']}, 错误: {e}")
+            timestamp = "??:??:??"
         
         # 状态指示符
         status = "🆕 NEW" if is_new else "    "
         
         # 与real_time_signals.py完全一致的格式
         print(f"{status} {color}{signal['signal_type']:12}{Style.RESET_ALL} "
-              f"{symbol:12} ${signal['price']:8.2f} "
+              f"{symbol:12} ${signal['price']:8.4f} "
               f"时机:{signal['timing_value']:6.3f} "
               f"信心:{signal['confidence']:5.1f}% "
               f"[{timestamp}]")

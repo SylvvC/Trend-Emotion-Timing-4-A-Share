@@ -90,7 +90,7 @@ class RealTimeDataUpdater:
         """设置批次配置"""
         self.batch1_symbols = self.symbols[::2]  # 偶数索引币种
         self.batch2_symbols = self.symbols[1::2]  # 奇数索引币种
-        self.batch_offset = 45  # 批次间隔45秒
+        self.batch_offset = 2  # 批次间隔45秒
         
     async def __aenter__(self):
         await self.data_processor.initialize()
@@ -423,8 +423,8 @@ async def main():
     import argparse
     
     parser = argparse.ArgumentParser(description='TET实时数据更新服务')
-    parser.add_argument('--interval', type=int, default=90, help='更新间隔（秒）')
-    parser.add_argument('--concurrent', type=int, default=5, help='并发请求数')
+    parser.add_argument('--interval', type=int, default=2, help='更新间隔（秒）')
+    parser.add_argument('--concurrent', type=int, default=15, help='并发请求数')
     parser.add_argument('--max-age', type=int, default=180, help='数据最大延迟（秒）')
     
     args = parser.parse_args()

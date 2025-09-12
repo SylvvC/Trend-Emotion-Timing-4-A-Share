@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description='TET实时买卖信号监控')
     parser.add_argument('--symbols', choices=['default', 'defi', 'layer1'], 
                        default='default', help='选择监控的币种组合')
-    parser.add_argument('--timeframe', default='15m', 
+    parser.add_argument('--timeframe', default='30m', 
                        choices=['5m', '15m', '30m', '1h', '4h'],
                        help='K线时间框架')
     parser.add_argument('--days', type=int, default=30,

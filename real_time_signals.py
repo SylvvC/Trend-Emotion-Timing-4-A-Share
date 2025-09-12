@@ -268,9 +268,13 @@ class RealTimeSignalMonitor:
         self.signal_history = {}
         self.last_signals = {}
         
-        # Alert thresholds
+        # Alert thresholds (基于实盘经验)
         self.strong_buy_threshold = 1.0
         self.strong_sell_threshold = -1.0
+        
+        # 实际报警阈值 (更严格的标准)
+        self.alert_timing_threshold = 1.6     # timing指标阈值
+        self.alert_confidence_threshold = 80  # 置信度阈值
         
         # Initialize DingTalk alerter
         self.dingtalk = None
@@ -436,6 +440,15 @@ class RealTimeSignalMonitor:
         
         return False
     
+    def _meets_alert_criteria(self, signal: Dict) -> bool:
+        """检查信号是否满足报警条件"""
+        timing_value = abs(signal.get('timing_value', 0))
+        confidence = signal.get('confidence', 0)
+        
+        # 必须同时满足timing和置信度阈值
+        return (timing_value >= self.alert_timing_threshold and 
+                confidence >= self.alert_confidence_threshold)
+    
     def save_signal(self, symbol: str, signal: Dict):
         """Save signal to history and update last signal"""
         
@@ -480,7 +493,7 @@ class RealTimeSignalMonitor:
         status = "🆕 NEW" if is_new else "   "
         
         print(f"{status} {color}{signal['signal_type']:12}{Style.RESET_ALL} "
-              f"{symbol:12} ${signal['price']:8.2f} "
+              f"{symbol:12} ${signal['price']:8.4f} "
               f"时机:{signal['timing_value']:6.3f} "
               f"信心:{signal['confidence']:5.1f}% "
               f"[{timestamp}]")
@@ -521,17 +534,17 @@ class RealTimeSignalMonitor:
             self.print_signal(symbol, signal, is_new)
             if is_new:
                 self.save_signal(symbol, signal)
-                # Send notification for strong signals
-                if signal['urgency'] == 'HIGH':
+                # Send notification for signals meeting alert thresholds
+                if self._meets_alert_criteria(signal):
                     self.send_notification(symbol, signal)
     
     def send_dingtalk_alert(self, symbol: str, signal: Dict):
-        """发送钉钉告警 - 仅针对STRONG_BUY/STRONG_SELL信号"""
+        """发送钉钉告警 - 仅针对满足阈值条件的信号"""
         if not self.dingtalk:
             return
             
-        # 只对强信号发送告警
-        if signal['signal_type'] not in ['STRONG_BUY', 'STRONG_SELL']:
+        # 只有满足报警阈值的信号才发送告警
+        if not self._meets_alert_criteria(signal):
             return
         
         # 构建告警内容
@@ -553,12 +566,12 @@ class RealTimeSignalMonitor:
         self.dingtalk.send(title, text_lines, cooldown=60)
         
     def send_telegram_alert(self, symbol: str, signal: Dict):
-        """发送Telegram告警 - 仅针对STRONG_BUY/STRONG_SELL信号"""
+        """发送Telegram告警 - 仅针对满足阈值条件的信号"""
         if not self.telegram:
             return
             
-        # 只对强信号发送告警
-        if signal['signal_type'] not in ['STRONG_BUY', 'STRONG_SELL']:
+        # 只有满足报警阈值的信号才发送告警
+        if not self._meets_alert_criteria(signal):
             return
         
         # 构建告警内容
