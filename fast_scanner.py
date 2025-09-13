@@ -21,7 +21,8 @@ from io import StringIO
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
 from data_processor import CryptoDataProcessor
-from trend_emotion_framework import TrendEmotionTimingFramework
+from technical_indicators import TechnicalIndicators  # 直接使用原始组件
+from anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
 
 # 配置日志
 logging.basicConfig(
@@ -31,33 +32,40 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 class FastScanner:
-    """快速扫描服务 - 并发优化，批量处理，10-15秒完成所有符号扫描"""
+    """快速扫描服务 - 完全复现real_time_signals.py的原始逻辑"""
     
     def __init__(self):
         self.data_processor = CryptoDataProcessor()
-        self.tet_framework = TrendEmotionTimingFramework()
-        self.scan_interval = 60  # 1分钟扫描间隔
+        
+        # 使用与real_time_signals.py完全相同的组件
+        self.ti = TechnicalIndicators()
+        self.am = AnchoringMechanism()
+        
+        self.scan_interval = 60
         self.is_running = False
         
         # 并发优化参数
-        self.batch_size = 10  # 每批处理的符号数
-        self.max_concurrent_batches = 5  # 最大并发批次数
+        self.batch_size = 10
+        self.max_concurrent_batches = 5
         self.semaphore = Semaphore(self.max_concurrent_batches)
         
-        # 线程池用于 CPU 密集型计算
+        # 线程池用于CPU密集型计算
         self.thread_pool = ThreadPoolExecutor(max_workers=4)
         
         # 缓存预加载控制
-        self.preload_cache = {}  # 内存预热缓存
-        self.cache_ttl = 300  # 缓存有效时间 5分钟
+        self.preload_cache = {}
+        self.cache_ttl = 300
         
-        # 从配置文件导入交易对列表（与数据更新服务保持一致）
+        # 信号阈值 - 与real_time_signals.py完全一致
+        self.strong_buy_threshold = 1.0
+        self.strong_sell_threshold = -1.0
+        
+        # 从配置文件导入交易对列表
         try:
             from config import DEFAULT_SYMBOLS
             self.symbols = DEFAULT_SYMBOLS
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
-            # 如果导入失败，使用默认列表
             self.symbols = [
                 "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", "ADA/USDT",
                 "SOL/USDT", "DOGE/USDT", "DOT/USDT", "UNI/USDT", "LINK/USDT",
@@ -67,18 +75,12 @@ class FastScanner:
             ]
             logger.warning("配置文件导入失败，使用默认交易对列表")
         
-        # 基准符号（用于比率分析）
-        self.benchmark_symbol = "BTC/USDT"
-        self.benchmark_data_cache = None  # 基准数据缓存
-        
     async def __aenter__(self):
         await self.data_processor.initialize()
-        await self.tet_framework.initialize()
         return self
     
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.data_processor.cleanup()
-        await self.tet_framework.cleanup()
         if self.thread_pool:
             self.thread_pool.shutdown(wait=True)
     
@@ -90,34 +92,27 @@ class FastScanner:
         """获取信号数据Redis键名"""
         return f"tet:signal:{symbol.replace('/', '_')}"
     
-    def _get_signal_type_like_realtime(self, timing_value: float) -> str:
+    def _get_signal_type_original_logic(self, timing_value: float) -> str:
         """
-        严格按照real_time_signals.py的信号判断逻辑
-        
-        Args:
-            timing_value: 时机指标值
-            
-        Returns:
-            信号类型字符串
+        使用与real_time_signals.py完全一致的信号判断逻辑
         """
         # 阈值设置（与real_time_signals.py第272-273行一致）
         strong_buy_threshold = 1.0
         strong_sell_threshold = -1.0
         
-        # 信号判断逻辑（与real_time_signals.py第355-376行一致）
+        # 信号判断逻辑（与real_time_signals.py第355-376行完全一致）
         if timing_value > strong_buy_threshold:  # timing > 1.0
-            if timing_value > 1.5:
+            if timing_value > 1.6:  # 使用1.6，与原脚本一致
                 return 'STRONG_BUY'
             else:
                 return 'BUY'
         elif timing_value < strong_sell_threshold:  # timing < -1.0
-            if timing_value < -1.5:
+            if timing_value < -1.6:  # 使用-1.6，与原脚本一致
                 return 'STRONG_SELL'
             else:
                 return 'SELL'
         else:
             return 'HOLD'
-    
     
     async def load_cached_data(self, symbol: str) -> Optional[Dict]:
         """从Redis加载缓存的K线数据"""
@@ -131,7 +126,7 @@ class FastScanner:
             
             data_info = json.loads(cached_data)
             
-            # 检查数据是否过期（超过5分钟） - 更严格的时间要求
+            # 检查数据是否过期（超过5分钟）
             last_update = datetime.fromisoformat(data_info['last_update'])
             if datetime.now() - last_update > timedelta(minutes=5):
                 age_minutes = (datetime.now() - last_update).total_seconds() / 60
@@ -145,12 +140,12 @@ class FastScanner:
                 if time.time() - cache_time < self.cache_ttl:
                     return cache_data
             
-            # 解析OHLCV数据 - 优化解析性能
+            # 解析OHLCV数据
             df = pd.read_json(StringIO(data_info['ohlcv_data']), orient='index')
             df.index = pd.to_datetime(df.index)
             df.sort_index(inplace=True)
             
-            # 转换为data_processor期望的格式
+            # 转换为与real_time_signals.py兼容的格式
             processed_data = self.data_processor.process_market_data(df)
             
             # 存入内存缓存
@@ -162,21 +157,71 @@ class FastScanner:
             logger.error(f"{symbol}: 加载缓存数据失败: {e}")
             return None
     
-    async def calculate_signal_for_symbol(self, symbol: str, benchmark_data: Optional[Dict] = None) -> Optional[Dict]:
-        """为单个交易对计算信号 - 并发优化，线程池加速"""
+    def calculate_indicators_original_logic(self, market_data: Dict) -> Optional[Dict]:
+        """
+        使用与real_time_signals.py完全相同的指标计算逻辑
+        不使用TET框架的封装方法，直接使用原始组件
+        """
+        try:
+            if not market_data or 'close' not in market_data:
+                return None
+            
+            data_len = len(market_data['close'])
+            if data_len < 50:
+                return None
+            
+            # 与real_time_signals.py第170-175行完全一致的计算流程
+            prices = market_data['close']
+            high = market_data['high']
+            low = market_data['low']
+            
+            # 计算指标 - 与原脚本逻辑完全一致
+            trend_score = self.ti.calculate_trend_score(prices)
+            emotion_index = self.ti.calculate_emotion_index(high, low, prices)
+            anchored_trend = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
+            timing_indicator = self.am.calculate_timing_indicator(anchored_trend, emotion_index)
+            
+            return {
+                'trend_score': trend_score,
+                'emotion_index': emotion_index,
+                'anchored_trend': anchored_trend,
+                'timing_indicator': timing_indicator,
+                'data_points': data_len
+            }
+            
+        except Exception as e:
+            logger.error(f"指标计算失败: {e}")
+            return None
+    
+    async def calculate_signal_for_symbol(self, symbol: str) -> Optional[Dict]:
+        """为单个交易对计算信号 - 使用原始逻辑"""
         try:
             # 加载缓存数据
             market_data = await self.load_cached_data(symbol)
             if not market_data:
                 return None
             
-            # 使用线程池运行 CPU 密集型计算
+            # 验证输入数据完整性
+            if not market_data or 'close' not in market_data:
+                logger.warning(f"{symbol}: 市场数据不完整")
+                return None
+            
+            data_len = len(market_data['close'])
+            if data_len < 50:
+                logger.warning(f"{symbol}: 数据点不足({data_len}个)，需要至少50个")
+                return None
+            
+            # 使用线程池运行CPU密集型计算
             loop = asyncio.get_event_loop()
-            indicators = await loop.run_in_executor(
-                self.thread_pool,
-                self.tet_framework.calculate_complete_indicators,
-                market_data, benchmark_data
-            )
+            try:
+                indicators = await loop.run_in_executor(
+                    self.thread_pool,
+                    self.calculate_indicators_original_logic,
+                    market_data
+                )
+            except Exception as e:
+                logger.error(f"{symbol}: 指标计算异常: {e}")
+                return None
             
             if not indicators or len(indicators.get('timing_indicator', [])) == 0:
                 logger.warning(f"{symbol}: 指标计算结果为空")
@@ -199,36 +244,61 @@ class FastScanner:
             anchored_trend = indicators['anchored_trend']
             emotion_index = indicators['emotion_index']
             
-            # 找到最新的非NaN值
+            # 找到最新的非NaN值，确保数组边界安全
             latest_idx = -1
-            for i in range(len(timing_indicator) - 1, -1, -1):
-                if not np.isnan(timing_indicator[i]):
-                    latest_idx = i
-                    break
+            array_len = len(timing_indicator)
+            
+            # 确保所有指标数组长度一致
+            if len(anchored_trend) != array_len or len(emotion_index) != array_len:
+                raise ValueError(f"指标数组长度不一致: timing={array_len}, trend={len(anchored_trend)}, emotion={len(emotion_index)}")
+            
+            for i in range(array_len - 1, -1, -1):
+                if i >= array_len:
+                    continue
+                try:
+                    if not np.isnan(timing_indicator[i]) and not np.isnan(anchored_trend[i]) and not np.isnan(emotion_index[i]):
+                        latest_idx = i
+                        break
+                except IndexError as e:
+                    logger.warning(f"{symbol}: 数组访问越界 i={i}, len={array_len}: {e}")
+                    continue
             
             if latest_idx == -1:
                 raise ValueError("未找到有效的信号数据")
             
-            # 构建信号结果
-            timing_value = float(timing_indicator[latest_idx])
-            anchored_value = float(anchored_trend[latest_idx])
-            emotion_value = float(emotion_index[latest_idx])
+            # 安全的数组访问
+            try:
+                timing_value = float(timing_indicator[latest_idx])
+                anchored_value = float(anchored_trend[latest_idx])
+                emotion_value = float(emotion_index[latest_idx])
+            except IndexError as e:
+                raise ValueError(f"访问索引{latest_idx}失败，数组长度{array_len}: {e}")
             
-            # 获取最新价格（从market_data中提取）
+            # 获取最新价格
             latest_price = 0.0
             if market_data and 'close' in market_data:
                 close_prices = market_data['close']
-                if len(close_prices) > latest_idx:
-                    latest_price = float(close_prices[latest_idx])
-                elif len(close_prices) > 0:
-                    latest_price = float(close_prices[-1])  # 取最后一个价格
+                close_len = len(close_prices)
+                try:
+                    if latest_idx < close_len and latest_idx >= 0:
+                        latest_price = float(close_prices[latest_idx])
+                    elif close_len > 0:
+                        latest_price = float(close_prices[-1])
+                    else:
+                        logger.warning(f"{symbol}: 价格数据为空")
+                        latest_price = 0.0
+                except (IndexError, ValueError) as e:
+                    logger.warning(f"{symbol}: 价格提取失败 idx={latest_idx}, close_len={close_len}: {e}")
+                    latest_price = 0.0
             
-            # 获取信号解释（严格按照real_time_signals.py的逻辑）
-            signal_type = self._get_signal_type_like_realtime(timing_value)
+            # 使用原始逻辑获取信号解释
+            signal_type = self._get_signal_type_original_logic(timing_value)
             
-            # 分类趋势和情绪
-            trend_classification = self.tet_framework._classify_trend(anchored_value)
-            emotion_classification = self.tet_framework._classify_emotion(emotion_value)
+            # 计算置信度 - 与real_time_signals.py第383行完全一致
+            confidence = min(abs(timing_value) / 2.0, 1.0) * 100
+            
+            # 生成解释 - 使用与原脚本相同的逻辑
+            explanation = self.generate_explanation_original_logic(timing_value, anchored_value, emotion_value, signal_type)
             
             signal_result = {
                 "symbol": symbol,
@@ -237,9 +307,9 @@ class FastScanner:
                 "emotion_index": emotion_value,
                 "signal_type": signal_type,
                 "signal_strength": abs(timing_value),
-                "trend_classification": trend_classification,
-                "emotion_classification": emotion_classification,
-                "price": latest_price,  # 添加价格信息
+                "confidence": confidence,  # 添加置信度
+                "explanation": explanation,  # 添加解释
+                "price": latest_price,
                 "calculated_at": datetime.now().isoformat(),
                 "data_points": len(timing_indicator)
             }
@@ -249,6 +319,18 @@ class FastScanner:
         except Exception as e:
             logger.error(f"{symbol}: 提取信号失败: {e}")
             return None
+    
+    def generate_explanation_original_logic(self, timing: float, trend: float, emotion: float, signal_type: str) -> str:
+        """生成与real_time_signals.py完全一致的解释"""
+        trend_desc = "uptrend" if trend > 0.3 else "downtrend" if trend < -0.3 else "sideways"
+        emotion_desc = "overbought" if emotion > 0.3 else "oversold" if emotion < -0.3 else "neutral"
+        
+        if signal_type in ['STRONG_BUY', 'BUY']:
+            return f"买入信号: {trend_desc}趋势 + {emotion_desc}情绪 → 时机指标: {timing:.3f}"
+        elif signal_type in ['STRONG_SELL', 'SELL']:
+            return f"卖出信号: {trend_desc}趋势 + {emotion_desc}情绪 → 时机指标: {timing:.3f}"
+        else:
+            return f"持有: 时机指标{timing:.3f}，信号不够强"
     
     async def store_signal_result(self, symbol: str, signal_data: Dict):
         """存储信号结果到Redis"""
@@ -311,9 +393,7 @@ class FastScanner:
         async with self.semaphore:
             tasks = []
             for symbol in symbol_batch:
-                # 为基准符号跳过基准数据
-                bench_data = self.benchmark_data_cache if symbol != self.benchmark_symbol else None
-                task = self.calculate_signal_for_symbol(symbol, bench_data)
+                task = self.calculate_signal_for_symbol(symbol)
                 tasks.append(task)
             
             # 并发计算整个批次
@@ -325,9 +405,6 @@ class FastScanner:
         start_time = time.time()
         logger.info(f"开始并发批量扫描{len(self.symbols)}个交易对...")
         logger.info(f"批次大小: {self.batch_size}, 最大并发批次: {self.max_concurrent_batches}")
-        
-        # 预加载基准数据
-        await self.preload_benchmark_data()
         
         # 将符号分批
         symbol_batches = [
@@ -346,7 +423,7 @@ class FastScanner:
         for batch_result in batch_results:
             if isinstance(batch_result, Exception):
                 logger.error(f"批次处理异常: {batch_result}")
-                results.extend([None] * self.batch_size)  # 添加占位符
+                results.extend([None] * self.batch_size)
             else:
                 results.extend(batch_result)
         
@@ -355,6 +432,9 @@ class FastScanner:
         failed_count = 0
         
         for i, result in enumerate(results):
+            if i >= len(self.symbols):  # 防止索引越界
+                break
+                
             symbol = self.symbols[i]
             
             if isinstance(result, Exception):
@@ -407,7 +487,7 @@ class FastScanner:
                 break
             except Exception as e:
                 logger.error(f"扫描循环出错: {e}")
-                await asyncio.sleep(30)  # 出错后等待30秒再继续
+                await asyncio.sleep(30)
         
         logger.info("快速扫描服务已停止")
     
@@ -424,13 +504,13 @@ async def main():
     """主函数"""
     import argparse
     
-    parser = argparse.ArgumentParser(description='TET快速扫描服务')
+    parser = argparse.ArgumentParser(description='TET快速扫描服务 - 原始逻辑版')
     parser.add_argument('--once', action='store_true', help='只执行一次扫描后退出')
     parser.add_argument('--interval', type=int, default=60, help='扫描间隔（秒）')
     
     args = parser.parse_args()
     
-    logger.info("启动TET快速扫描服务...")
+    logger.info("启动TET快速扫描服务 - 使用原始real_time_signals.py逻辑...")
     
     async with FastScanner() as scanner:
         if args.interval != 60:

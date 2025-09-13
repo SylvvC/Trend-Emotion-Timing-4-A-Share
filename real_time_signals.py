@@ -367,7 +367,7 @@ class RealTimeSignalMonitor:
         
         # Determine signal type
         if timing > self.strong_buy_threshold:
-            if timing > 1.5:
+            if timing > 1.6:
                 signal_type = 'STRONG_BUY'
                 color = Fore.GREEN + Back.BLACK
                 urgency = 'HIGH'
@@ -376,7 +376,7 @@ class RealTimeSignalMonitor:
                 color = Fore.LIGHTGREEN_EX
                 urgency = 'MEDIUM'
         elif timing < self.strong_sell_threshold:
-            if timing < -1.5:
+            if timing < -1.6:
                 signal_type = 'STRONG_SELL'
                 color = Fore.RED + Back.BLACK
                 urgency = 'HIGH'
@@ -493,7 +493,7 @@ class RealTimeSignalMonitor:
         status = "🆕 NEW" if is_new else "   "
         
         print(f"{status} {color}{signal['signal_type']:12}{Style.RESET_ALL} "
-              f"{symbol:12} ${signal['price']:8.4f} "
+              f"{symbol:12} ${signal['price']:8.6f} "
               f"时机:{signal['timing_value']:6.3f} "
               f"信心:{signal['confidence']:5.1f}% "
               f"[{timestamp}]")
@@ -556,7 +556,7 @@ class RealTimeSignalMonitor:
         text_lines = [
             f"## {signal_emoji} **{signal['signal_type']}**",
             f"**交易对:** {symbol}",
-            f"**价格:** ${signal['price']:.4f}",
+            f"**价格:** ${signal['price']:.6f}",
             f"**指标:** {signal['timing_value']:.3f}",
             f"**置信度:** {signal['confidence']:.1f}%",
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
@@ -582,7 +582,7 @@ class RealTimeSignalMonitor:
         text_lines = [
             f"## {signal_emoji} **{signal['signal_type']}**",
             f"**交易对:** {symbol}",
-            f"**价格:** ${signal['price']:.4f}",
+            f"**价格:** ${signal['price']:.6f}",
             f"**指标:** {signal['timing_value']:.3f}",
             f"**置信度:** {signal['confidence']:.1f}%",
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"

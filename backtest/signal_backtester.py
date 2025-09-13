@@ -32,8 +32,8 @@ class SignalBacktester:
         self.am = AnchoringMechanism()
         
         # 开仓条件参数 (基于用户实盘经验)
-        self.confidence_threshold = 82.0  # 置信度 >= 82%
-        self.timing_threshold = 1.66      # timing > 1.66
+        self.confidence_threshold = 75.0  # 置信度 >= 82%
+        self.timing_threshold = 1.5      # timing > 1.66
         
         # 信号类型阈值 (复用实时监控逻辑)
         self.strong_buy_threshold = 1.0

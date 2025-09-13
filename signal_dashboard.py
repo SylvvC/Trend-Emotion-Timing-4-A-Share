@@ -44,6 +44,10 @@ class SignalDashboard:
         self.strong_buy_threshold = 1.0
         self.strong_sell_threshold = -1.0
         
+        # 数据有效性检查参数
+        self.max_data_age_minutes = 10  # 10分钟内的数据才认为有效
+        self.min_fresh_signals = 3      # 至少需要3个有效信号才显示榜单
+        
     async def __aenter__(self):
         self.data_processor = CryptoDataProcessor()
         await self.data_processor.initialize()
@@ -56,6 +60,77 @@ class SignalDashboard:
     def _get_signal_redis_key(self, symbol: str) -> str:
         """获取信号数据Redis键名"""
         return f"tet:signal:{symbol.replace('/', '_')}"
+    
+    async def check_scanner_health(self) -> Dict:
+        """检查扫描服务的健康状态"""
+        try:
+            # 检查最近的扫描活动
+            all_symbols = await self.data_processor.redis_client.zrange(
+                "tet:leaderboard:all", 0, -1
+            )
+            
+            if not all_symbols:
+                return {
+                    "status": "no_data",
+                    "message": "未找到任何信号数据",
+                    "fresh_count": 0,
+                    "total_count": 0
+                }
+            
+            # 检查有效（新鲜）信号数量
+            fresh_signals = 0
+            total_signals = len(all_symbols)
+            oldest_data_minutes = 0
+            
+            for symbol_bytes in all_symbols:
+                symbol = symbol_bytes.decode('utf-8')
+                signal_data = await self.load_signal_data(symbol)
+                
+                if signal_data:
+                    fresh_signals += 1
+                else:
+                    # 获取过期信号的年龄
+                    try:
+                        redis_key = self._get_signal_redis_key(symbol)
+                        cached_data = await self.data_processor.redis_client.get(redis_key)
+                        if cached_data:
+                            data = json.loads(cached_data)
+                            calculated_at = datetime.fromisoformat(data['calculated_at'])
+                            age_minutes = (datetime.now() - calculated_at).total_seconds() / 60
+                            oldest_data_minutes = max(oldest_data_minutes, age_minutes)
+                    except Exception:
+                        pass
+            
+            # 判断健康状态
+            if fresh_signals >= self.min_fresh_signals:
+                status = "healthy"
+                message = f"扫描服务正常运行"
+            elif fresh_signals > 0:
+                status = "degraded"
+                message = f"扫描服务运行异常，仅有{fresh_signals}个有效信号"
+            else:
+                status = "unhealthy"
+                if oldest_data_minutes > 0:
+                    message = f"扫描服务可能已停止，最旧数据已{oldest_data_minutes:.1f}分钟"
+                else:
+                    message = "扫描服务未运行或数据已清空"
+            
+            return {
+                "status": status,
+                "message": message,
+                "fresh_count": fresh_signals,
+                "total_count": total_signals,
+                "oldest_data_minutes": oldest_data_minutes
+            }
+            
+        except Exception as e:
+            logger.error(f"检查扫描服务健康状态失败: {e}")
+            return {
+                "status": "error",
+                "message": f"健康检查失败: {e}",
+                "fresh_count": 0,
+                "total_count": 0
+            }
     
     async def load_all_signals(self) -> List[Dict]:
         """从Redis加载所有交易对的信号数据"""
@@ -97,9 +172,12 @@ class SignalDashboard:
             
             signal_data = json.loads(cached_data)
             
-            # 检查数据是否过期（超过2小时）
+            # 检查数据是否过期（超过设定的分钟数）
             calculated_at = datetime.fromisoformat(signal_data['calculated_at'])
-            if datetime.now() - calculated_at > timedelta(hours=2):
+            age_minutes = (datetime.now() - calculated_at).total_seconds() / 60
+            
+            if age_minutes > self.max_data_age_minutes:
+                logger.debug(f"{symbol}: 数据过期({age_minutes:.1f}分钟)")
                 return None
             
             return signal_data
@@ -111,16 +189,11 @@ class SignalDashboard:
     def convert_to_display_format(self, signal_data: Dict) -> Optional[Dict]:
         """将信号数据转换为real_time_signals.py的显示格式"""
         try:
-            # 调试：打印数据结构（仅第一次）
-            if not hasattr(self, '_debug_printed'):
-                logger.info(f"Redis数据结构示例: {list(signal_data.keys())}")
-                self._debug_printed = True
-            
             timing = signal_data['timing_indicator']
             
             # 使用与real_time_signals.py完全一致的信号分级逻辑
-            if timing > self.strong_buy_threshold:
-                if timing > 1.5:
+            if timing > self.strong_buy_threshold:  # 1.0
+                if timing > 1.6:  # 改为1.6，与原脚本一致
                     signal_type = 'STRONG_BUY'
                     color = Fore.GREEN + Back.BLACK
                     urgency = 'HIGH'
@@ -128,8 +201,8 @@ class SignalDashboard:
                     signal_type = 'BUY'
                     color = Fore.LIGHTGREEN_EX
                     urgency = 'MEDIUM'
-            elif timing < self.strong_sell_threshold:
-                if timing < -1.5:
+            elif timing < self.strong_sell_threshold:  # -1.0
+                if timing < -1.6:  # 改为-1.6，与原脚本一致
                     signal_type = 'STRONG_SELL'
                     color = Fore.RED + Back.BLACK
                     urgency = 'HIGH'
@@ -145,15 +218,15 @@ class SignalDashboard:
             # 计算置信度 - 与real_time_signals.py完全一致
             confidence = min(abs(timing) / 2.0, 1.0) * 100
             
-            # 生成解释
-            trend = signal_data.get('anchored_trend', 0)
-            emotion = signal_data.get('emotion_index', 0)
-            explanation = self.generate_explanation(timing, trend, emotion, signal_type)
+            # 从Redis数据中获取现成的解释（由fast_scanner计算）
+            explanation = signal_data.get('explanation', self.generate_explanation(timing, 
+                signal_data.get('anchored_trend', 0), signal_data.get('emotion_index', 0), signal_type))
             
-            # 现在fast_scanner.py已经存储了price字段
+            # 从Redis数据中获取现成的置信度（由fast_scanner计算）
+            confidence = signal_data.get('confidence', confidence)
+            
             price = signal_data.get('price', 0)
             
-            # 如果价格为None或0，记录警告
             if not price or price == 0:
                 logger.warning(f"价格数据缺失 {signal_data['symbol']}: {price}")
                 price = 0
@@ -162,8 +235,8 @@ class SignalDashboard:
                 'symbol': signal_data['symbol'],
                 'signal_type': signal_type,
                 'timing_value': timing,
-                'trend_value': trend,
-                'emotion_value': emotion,
+                'trend_value': signal_data.get('anchored_trend', 0),
+                'emotion_value': signal_data.get('emotion_index', 0),
                 'confidence': confidence,
                 'urgency': urgency,
                 'color': color,
@@ -192,29 +265,39 @@ class SignalDashboard:
         """打印信号 - 严格按照real_time_signals.py的print_signal格式"""
         color = signal['color']
         
-        # 转换为东八区时间 - 与real_time_signals.py一致
+        # 转换为东八区时间 - 修复时区转换问题
         try:
             # signal['timestamp'] 是字符串格式的时间戳
             if isinstance(signal['timestamp'], str):
-                utc_time = datetime.fromisoformat(signal['timestamp'])
+                # 假设输入的时间戳是本地时间（已经是北京时间）
+                local_time = datetime.fromisoformat(signal['timestamp'])
+                # 如果没有时区信息，认为是本地时间（北京时间）
+                if local_time.tzinfo is None:
+                    beijing_tz = pytz.timezone('Asia/Shanghai') 
+                    beijing_time = beijing_tz.localize(local_time)
+                else:
+                    beijing_tz = pytz.timezone('Asia/Shanghai')
+                    beijing_time = local_time.astimezone(beijing_tz)
             else:
                 utc_time = pd.to_datetime(signal['timestamp'])
-                
-            beijing_tz = pytz.timezone('Asia/Shanghai')
-            if utc_time.tzinfo is None:
-                utc_time = utc_time.replace(tzinfo=pytz.UTC)
-            beijing_time = utc_time.astimezone(beijing_tz)
+                beijing_tz = pytz.timezone('Asia/Shanghai')
+                if utc_time.tzinfo is None:
+                    beijing_time = beijing_tz.localize(utc_time)
+                else:
+                    beijing_time = utc_time.astimezone(beijing_tz)
+                    
             timestamp = beijing_time.strftime('%H:%M:%S')
         except Exception as e:
             logger.warning(f"时间戳转换失败: {signal['timestamp']}, 错误: {e}")
-            timestamp = "??:??:??"
+            # fallback: 直接使用当前时间
+            timestamp = datetime.now().strftime('%H:%M:%S')
         
         # 状态指示符
         status = "🆕 NEW" if is_new else "    "
         
-        # 与real_time_signals.py完全一致的格式
+        # 与real_time_signals.py完全一致的格式，价格精确到6位小数
         print(f"{status} {color}{signal['signal_type']:12}{Style.RESET_ALL} "
-              f"{symbol:12} ${signal['price']:8.4f} "
+              f"{symbol:12} ${signal['price']:8.6f} "
               f"时机:{signal['timing_value']:6.3f} "
               f"信心:{signal['confidence']:5.1f}% "
               f"[{timestamp}]")
@@ -239,11 +322,43 @@ class SignalDashboard:
             print(f"{Fore.CYAN}时间框架: 15m | 回看期: 30天{Style.RESET_ALL}")
             print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
             
+            # 检查扫描服务健康状态
+            health_status = await self.check_scanner_health()
+            
+            # 显示服务状态
+            if health_status["status"] == "healthy":
+                status_color = Fore.GREEN
+                status_icon = "✅"
+            elif health_status["status"] == "degraded":
+                status_color = Fore.YELLOW
+                status_icon = "⚠️"
+            else:
+                status_color = Fore.RED
+                status_icon = "❌"
+            
+            print(f"{status_icon} {status_color}扫描服务状态: {health_status['message']}{Style.RESET_ALL}")
+            print(f"   有效信号: {health_status['fresh_count']}/{health_status['total_count']} (数据有效期: {self.max_data_age_minutes}分钟)")
+            
+            # 如果数据不健康，不显示榜单
+            if health_status["status"] in ["no_data", "unhealthy", "error"]:
+                print(f"\n{Fore.RED}🚫 数据不可靠，暂不显示信号榜单{Style.RESET_ALL}")
+                print("   请检查以下服务是否正常运行:")
+                print("   1. real_time_data_updater.py (数据更新服务)")
+                print("   2. fast_scanner.py (快速扫描服务)")
+                print(f"\n{Fore.CYAN}等待下次扫描... ({self.refresh_interval}秒后刷新){Style.RESET_ALL}")
+                return
+            
+            # 如果服务降级，显示警告但仍显示数据
+            if health_status["status"] == "degraded":
+                print(f"{Fore.YELLOW}⚠️  服务运行异常，显示数据可能不完整{Style.RESET_ALL}")
+            
+            print()  # 空行分隔
+            
             # 加载所有信号数据
             all_signals_list = await self.load_all_signals()
             
             if not all_signals_list:
-                print("⚠️  暂无信号数据，请确保快速扫描服务正在运行")
+                print(f"{Fore.RED}❌ 无法加载信号数据{Style.RESET_ALL}")
                 print(f"\n{Fore.CYAN}等待下次扫描... ({self.refresh_interval}秒后刷新){Style.RESET_ALL}")
                 return
             
@@ -315,7 +430,7 @@ class SignalDashboard:
             
             print(f"数据信息:")
             print(f"  数据点数: {signal_data.get('data_points', 'N/A')}")
-            print(f"  最新价格: ${signal['price']:.4f}")
+            print(f"  最新价格: ${signal['price']:.6f}")
             print(f"  数据时间: {signal['timestamp']}")
             print(f"{Fore.CYAN}{'='*60}{Style.RESET_ALL}")
             
