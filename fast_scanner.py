@@ -16,6 +16,12 @@ import time
 from asyncio import Semaphore
 from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
+# 在现有的import部分后添加
+import requests
+import hmac
+import hashlib
+import base64
+import urllib.parse
 
 # 添加src路径以导入现有模块
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
@@ -31,10 +37,193 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
+
+# 添加通知类（从real_time_signals.py复制）
+class DingTalk:
+    def __init__(self, webhook: str, secret: str = None):
+        self.webhook = webhook
+        self.secret = secret
+        self._last_alert_ts = 0
+
+    def gen_dingtalk_signed_url(self, base_url, access_token, secret):
+        timestamp = str(round(time.time() * 1000))
+        secret_enc = secret.encode('utf-8')
+        string_to_sign = '{}\n{}'.format(timestamp, secret)
+        string_to_sign_enc = string_to_sign.encode('utf-8')
+        hmac_code = hmac.new(secret_enc, string_to_sign_enc, digestmod=hashlib.sha256).digest()
+        sign = urllib.parse.quote_plus(base64.b64encode(hmac_code))
+        signed_url = f"{base_url}?access_token={access_token}&timestamp={timestamp}&sign={sign}"
+        return signed_url
+
+    def send(self, title: str, text_lines: List[str], cooldown: int = 60):
+        if not self.webhook:
+            return
+        now = time.time()
+        if now - self._last_alert_ts < cooldown:
+            return
+        self._last_alert_ts = now
+        
+        content = "\n".join(text_lines)
+        payload = {
+            "msgtype": "markdown",
+            "markdown": {"title": title, "text": content}
+        }
+        
+        try:
+            if self.secret:
+                if "access_token=" in self.webhook:
+                    access_token = self.webhook.split("access_token=")[1].split("&")[0]
+                    base_url = self.webhook.split("?")[0]
+                    signed_url = self.gen_dingtalk_signed_url(base_url, access_token, self.secret)
+                    resp = requests.post(signed_url, json=payload, timeout=3)
+                else:
+                    logger.error("[DingTalk] Invalid webhook format for signing")
+                    return
+            else:
+                resp = requests.post(self.webhook, json=payload, timeout=3)
+            
+            if resp.status_code >= 300:
+                logger.error(f"[DingTalk] HTTP {resp.status_code}: {resp.text}")
+            else:
+                response_data = resp.json()
+                if response_data.get("errcode") != 0:
+                    logger.error(f"[DingTalk] API Error: {response_data}")
+                else:
+                    safe_title = title.encode('ascii', errors='ignore').decode('ascii')
+                    logger.info(f"[DingTalk] Alert sent: {safe_title}")
+                    
+        except Exception as e:
+            logger.error(f"[DingTalk] error: {e}")
+
+class Telegram:
+    def __init__(self, bot_token: str, chat_id: str):
+        self.bot_token = bot_token
+        self.chat_id = chat_id
+        self._last_alert_ts = 0
+        self.api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+
+    def send(self, title: str, text_lines: List[str], cooldown: int = 60):
+        if not self.bot_token or not self.chat_id:
+            logger.warning("[Telegram] Bot token or chat ID not configured")
+            return
+        
+        now = time.time()
+        if now - self._last_alert_ts < cooldown:
+            logger.info(f"[Telegram] Cooldown active, skipping message. Last sent: {now - self._last_alert_ts:.1f}s ago")
+            return
+        self._last_alert_ts = now
+        
+        logger.info(f"[Telegram] Sending message to chat {self.chat_id}")
+        
+        content = "\n".join(text_lines)
+        
+        # 清理可能导致解析错误的字符
+        content = content.replace("**", "").replace("*", "")
+        content = content.replace("## ", "")
+        content = content.replace("---", "──────────")
+        content = content.replace("`", "")
+        content = content.replace("_", " ")
+        content = content.replace("[", "(").replace("]", ")")
+        
+        title_clean = title.replace("**", "").replace("*", "")
+        title_clean = title_clean.replace("`", "").replace("_", " ")
+        
+        final_message = f"{title_clean}\n\n{content}"
+        
+        if len(final_message) > 4096:
+            final_message = final_message[:4090] + "..."
+            logger.warning(f"[Telegram] Message truncated due to length limit")
+        
+        payload = {
+            "chat_id": self.chat_id,
+            "text": final_message,
+            "disable_web_page_preview": True
+        }
+        
+        try:
+            from requests.adapters import HTTPAdapter
+            from urllib3.util.retry import Retry
+            import urllib3
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+            
+            retry_strategy = Retry(
+                total=3,
+                backoff_factor=1,
+                status_forcelist=[429, 500, 502, 503, 504],
+                allowed_methods=["POST"]
+            )
+            
+            session = requests.Session()
+            adapter = HTTPAdapter(max_retries=retry_strategy)
+            session.mount("https://", adapter)
+            
+            configs = [
+                {"verify": True, "timeout": 15},
+                {"verify": False, "timeout": 15},
+                {"verify": True, "timeout": 30},
+            ]
+            
+            resp = None
+            last_error = None
+            
+            for config in configs:
+                try:
+                    resp = session.post(self.api_url, json=payload, **config)
+                    break
+                except Exception as e:
+                    last_error = e
+                    continue
+            
+            if resp is None:
+                raise last_error or Exception("All connection attempts failed")
+            
+            if resp.status_code >= 300:
+                logger.error(f"[Telegram] HTTP {resp.status_code}: {resp.text}")
+                if resp.status_code == 400:
+                    logger.debug(f"[Telegram] Failed payload: {payload}")
+            else:
+                response_data = resp.json()
+                if not response_data.get("ok"):
+                    logger.error(f"[Telegram] API Error: {response_data}")
+                    logger.debug(f"[Telegram] Failed payload: {payload}")
+                else:
+                    safe_title = title.encode('ascii', errors='ignore').decode('ascii')
+                    logger.info(f"[Telegram] Alert sent: {safe_title}")
+                    
+        except Exception as e:
+            logger.error(f"[Telegram] error: {e}")
+            safe_title = title.encode('ascii', errors='ignore').decode('ascii')
+            logger.warning(f"[Telegram] Failed to send alert, logged locally: {safe_title}")
+            
+            if "SSL" in str(e) or "ssl" in str(e).lower():
+                logger.info("[Telegram] SSL错误可能需要代理或网络配置调整")
+
 class FastScanner:
     """快速扫描服务 - 完全复现real_time_signals.py的原始逻辑"""
     
-    def __init__(self):
+    def __init__(self, dingtalk_webhook: str = None, dingtalk_secret: str = None,
+             telegram_bot_token: str = None, telegram_chat_id: str = None):
+        
+
+        # 添加通知配置
+        self.dingtalk = None
+        if dingtalk_webhook:
+            self.dingtalk = DingTalk(dingtalk_webhook, dingtalk_secret)
+            logger.info("DingTalk alerts enabled")
+        
+        self.telegram = None
+        if telegram_bot_token and telegram_chat_id:
+            self.telegram = Telegram(telegram_bot_token, telegram_chat_id)
+            logger.info("Telegram alerts enabled")
+        
+        # 报警阈值 - 与real_time_signals.py一致
+        self.alert_timing_threshold = 1.5     # timing指标阈值
+        self.alert_confidence_threshold = 75  # 置信度阈值
+        
+        # 历史信号缓存，用于检测新信号
+        self.last_signals = {}
+
         self.data_processor = CryptoDataProcessor()
         
         # 使用与real_time_signals.py完全相同的组件
@@ -92,6 +281,94 @@ class FastScanner:
         """获取信号数据Redis键名"""
         return f"tet:signal:{symbol.replace('/', '_')}"
     
+
+    def _meets_alert_criteria(self, signal_data: Dict) -> bool:
+        """检查信号是否满足报警条件"""
+        timing_value = abs(signal_data.get('timing_indicator', 0))
+        confidence = signal_data.get('confidence', 0)
+        
+        # 必须同时满足timing和置信度阈值
+        return (timing_value >= self.alert_timing_threshold and 
+                confidence >= self.alert_confidence_threshold)
+
+    def check_signal_change(self, symbol: str, new_signal: Dict) -> bool:
+        """检查信号是否有变化"""
+        if symbol not in self.last_signals:
+            return True
+        
+        last_signal = self.last_signals[symbol]
+        
+        # 检查信号类型变化
+        if new_signal['signal_type'] != last_signal['signal_type']:
+            return True
+        
+        # 检查timing显著变化 (>0.2)
+        timing_diff = abs(new_signal['timing_indicator'] - last_signal['timing_indicator'])
+        if timing_diff > 0.2:
+            return True
+        
+        return False
+
+    def send_dingtalk_alert(self, symbol: str, signal_data: Dict):
+        """发送钉钉告警 - 仅针对满足阈值条件的信号"""
+        if not self.dingtalk:
+            return
+            
+        # 只有满足报警阈值的信号才发送告警
+        if not self._meets_alert_criteria(signal_data):
+            return
+        
+        # 构建告警内容
+        signal_emoji = "🚀" if signal_data['signal_type'] == 'STRONG_BUY' else "📻"
+        
+        title = f"📊 邪修MACD信号 - {symbol}"
+        
+        text_lines = [
+            f"## {signal_emoji} **{signal_data['signal_type']}**",
+            f"**交易对:** {symbol}",
+            f"**价格:** ${signal_data['price']:.6f}",
+            f"**指标:** {signal_data['timing_indicator']:.3f}",
+            f"**置信度:** {signal_data['confidence']:.1f}%",
+            f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
+        ]
+        
+        # 发送钉钉告警 (60秒冷却时间避免刷屏)
+        self.dingtalk.send(title, text_lines, cooldown=60)
+
+    def send_telegram_alert(self, symbol: str, signal_data: Dict):
+        """发送Telegram告警 - 仅针对满足阈值条件的信号"""
+        if not self.telegram:
+            return
+            
+        # 只有满足报警阈值的信号才发送告警
+        if not self._meets_alert_criteria(signal_data):
+            return
+        
+        # 构建告警内容
+        signal_emoji = "🚀" if signal_data['signal_type'] == 'STRONG_BUY' else "📻"
+        
+        title = f"📊 邪修MACD信号 - {symbol}"
+        
+        text_lines = [
+            f"## {signal_emoji} **{signal_data['signal_type']}**",
+            f"**交易对:** {symbol}",
+            f"**价格:** ${signal_data['price']:.6f}",
+            f"**指标:** {signal_data['timing_indicator']:.3f}",
+            f"**置信度:** {signal_data['confidence']:.1f}%",
+            f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
+        ]
+        
+        # 发送Telegram告警 (60秒冷却时间避免刷屏)
+        self.telegram.send(title, text_lines, cooldown=60)
+
+    def send_notification(self, symbol: str, signal_data: Dict):
+        """发送通知 - 集成钉钉、Telegram告警"""
+        # 发送钉钉告警
+        self.send_dingtalk_alert(symbol, signal_data)
+        
+        # 发送Telegram告警
+        self.send_telegram_alert(symbol, signal_data)
+        
     def _get_signal_type_original_logic(self, timing_value: float) -> str:
         """
         使用与real_time_signals.py完全一致的信号判断逻辑
@@ -102,12 +379,12 @@ class FastScanner:
         
         # 信号判断逻辑（与real_time_signals.py第355-376行完全一致）
         if timing_value > strong_buy_threshold:  # timing > 1.0
-            if timing_value > 1.6:  # 使用1.6，与原脚本一致
+            if timing_value > self.alert_timing_threshold:  # 使用1.6，与原脚本一致
                 return 'STRONG_BUY'
             else:
                 return 'BUY'
         elif timing_value < strong_sell_threshold:  # timing < -1.0
-            if timing_value < -1.6:  # 使用-1.6，与原脚本一致
+            if timing_value < -self.alert_timing_threshold:  # 使用-1.6，与原脚本一致
                 return 'STRONG_SELL'
             else:
                 return 'SELL'
@@ -333,7 +610,7 @@ class FastScanner:
             return f"持有: 时机指标{timing:.3f}，信号不够强"
     
     async def store_signal_result(self, symbol: str, signal_data: Dict):
-        """存储信号结果到Redis"""
+        """存储信号结果到Redis并检查是否需要发送通知"""
         try:
             redis_key = self._get_signal_redis_key(symbol)
             
@@ -344,6 +621,17 @@ class FastScanner:
             
             # 同时更新信号排行榜（按timing_indicator排序）
             await self._update_signal_leaderboard(symbol, signal_data)
+            
+            # 检查是否是新信号并发送通知
+            is_new_signal = self.check_signal_change(symbol, signal_data)
+            if is_new_signal:
+                # 更新历史记录
+                self.last_signals[symbol] = signal_data
+                
+                # 发送通知（仅满足阈值条件的信号）
+                if self._meets_alert_criteria(signal_data):
+                    logger.info(f"{symbol}: 新信号满足报警条件，发送通知")
+                    self.send_notification(symbol, signal_data)
             
         except Exception as e:
             logger.error(f"{symbol}: 存储信号结果失败: {e}")
@@ -507,12 +795,22 @@ async def main():
     parser = argparse.ArgumentParser(description='TET快速扫描服务 - 原始逻辑版')
     parser.add_argument('--once', action='store_true', help='只执行一次扫描后退出')
     parser.add_argument('--interval', type=int, default=60, help='扫描间隔（秒）')
+    # 添加通知参数
+    parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f')
+    parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
+    parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M")
+    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-4820667365")
     
     args = parser.parse_args()
     
     logger.info("启动TET快速扫描服务 - 使用原始real_time_signals.py逻辑...")
     
-    async with FastScanner() as scanner:
+    async with FastScanner(
+        dingtalk_webhook=args.dingtalk_webhook,
+        dingtalk_secret=args.dingtalk_secret,
+        telegram_bot_token=args.telegram_token,
+        telegram_chat_id=args.telegram_chat_id
+    ) as scanner:
         if args.interval != 60:
             scanner.scan_interval = args.interval
             

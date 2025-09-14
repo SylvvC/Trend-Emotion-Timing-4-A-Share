@@ -47,6 +47,11 @@ class SignalDashboard:
         # 数据有效性检查参数
         self.max_data_age_minutes = 10  # 10分钟内的数据才认为有效
         self.min_fresh_signals = 3      # 至少需要3个有效信号才显示榜单
+
+        # 阈值显示配置
+        self.show_threshold_recommendations = True
+        self.threshold_cache = {}  # 缓存阈值数据避免频繁Redis查询
+        self.threshold_cache_ttl = 300  # 缓存5分钟
         
     async def __aenter__(self):
         self.data_processor = CryptoDataProcessor()
@@ -56,7 +61,17 @@ class SignalDashboard:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         if self.data_processor:
             await self.data_processor.cleanup()
-    
+
+    def _get_threshold_rec_key(self, symbol: str) -> str:
+        """获取阈值推荐Redis键"""
+        return f"tet:threshold_rec:{symbol.replace('/', '_')}"
+
+    # 只需要这一个方法就够了
+    async def get_threshold_recommendation(self, symbol: str):
+        rec_key = f"tet:threshold_rec:{symbol.replace('/', '_')}"
+        rec_data = await self.data_processor.redis_client.get(rec_key)
+        return json.loads(rec_data) if rec_data else None
+        
     def _get_signal_redis_key(self, symbol: str) -> str:
         """获取信号数据Redis键名"""
         return f"tet:signal:{symbol.replace('/', '_')}"
@@ -305,7 +320,93 @@ class SignalDashboard:
         # 显示高优先级信号的解释 - 与real_time_signals.py逻辑一致
         if is_new and signal['urgency'] == 'HIGH':
             print(f"     {Fore.CYAN}>>> {signal['explanation']}{Style.RESET_ALL}")
-    
+
+    def _calculate_overall_success_rate(self, threshold_rec: Dict) -> float:
+        """从多时间框架分析中计算总体成功率"""
+        try:
+            timeframe_analysis = threshold_rec.get('timeframe_performance', {})
+            if not timeframe_analysis:
+                return 0.0
+            
+            # 优先使用短期时间框架(15m, 30m)的平均成功率
+            short_term_rates = []
+            for tf_name in ['15m', '30m']:
+                tf_data = timeframe_analysis.get(tf_name, {})
+                success_rate = tf_data.get('combined_success_rate', 0)
+                if success_rate > 0:
+                    short_term_rates.append(success_rate)
+            
+            if short_term_rates:
+                return sum(short_term_rates) / len(short_term_rates)
+            
+            # 如果没有短期数据，使用所有时间框架的平均值
+            all_rates = []
+            for tf_data in timeframe_analysis.values():
+                success_rate = tf_data.get('combined_success_rate', 0)
+                if success_rate > 0:
+                    all_rates.append(success_rate)
+            
+            return sum(all_rates) / len(all_rates) if all_rates else 0.0
+            
+        except Exception as e:
+            logger.error(f"计算总体成功率失败: {e}")
+            return 0.0
+
+    def print_signal_with_threshold(self, symbol: str, signal: Dict, threshold_rec: Optional[Dict], is_new: bool = False):
+        """打印信号（在同一行追加阈值信息）"""
+        color = signal['color']
+        
+        # 转换为东八区时间
+        try:
+            if isinstance(signal['timestamp'], str):
+                local_time = datetime.fromisoformat(signal['timestamp'])
+                if local_time.tzinfo is None:
+                    beijing_tz = pytz.timezone('Asia/Shanghai') 
+                    beijing_time = beijing_tz.localize(local_time)
+                else:
+                    beijing_tz = pytz.timezone('Asia/Shanghai')
+                    beijing_time = local_time.astimezone(beijing_tz)
+            else:
+                utc_time = pd.to_datetime(signal['timestamp'])
+                beijing_tz = pytz.timezone('Asia/Shanghai')
+                if utc_time.tzinfo is None:
+                    beijing_time = beijing_tz.localize(utc_time)
+                else:
+                    beijing_time = utc_time.astimezone(beijing_tz)
+                    
+            timestamp = beijing_time.strftime('%H:%M:%S')
+        except Exception as e:
+            timestamp = datetime.now().strftime('%H:%M:%S')
+        
+        # 状态指示符
+        status = "🆕 NEW" if is_new else "    "
+        
+        # 基础信号显示 - 调整间距
+        base_line = (f"{status} {color}{signal['signal_type']:12}{Style.RESET_ALL} "
+                    f"{symbol:15}  ${signal['price']:10.6f}  "
+                    f"时机:{signal['timing_value']:6.3f}  "
+                    f"信心:{signal['confidence']:5.1f}%  "
+                    f"[{timestamp}]")
+        
+        # 追加阈值信息（如果有的话）
+        threshold_info = ""
+        if self.show_threshold_recommendations and threshold_rec:
+            sample_count = threshold_rec.get('total_signals', 0)
+            if sample_count >= 5:
+                stability_score = threshold_rec.get('stability_score', 0)
+                timing_thresh = threshold_rec['optimal_timing_threshold']
+                conf_thresh = threshold_rec['optimal_confidence_threshold']
+                
+                # 简洁的阈值显示
+                threshold_info = f" | 阈值:T≥{timing_thresh:.1f},C≥{conf_thresh:.0f}% 稳定:{stability_score:.3f}"
+        
+        # 打印完整行
+        print(base_line + threshold_info)
+        
+        # 显示高优先级信号的解释 - 保持原有逻辑
+        if is_new and signal['urgency'] == 'HIGH':
+            print(f"     {Fore.CYAN}>>> {signal['explanation']}{Style.RESET_ALL}")
+        
     def clear_screen(self):
         """清屏"""
         os.system('cls' if os.name == 'nt' else 'clear')
@@ -356,10 +457,8 @@ class SignalDashboard:
             
             # 加载所有信号数据
             all_signals_list = await self.load_all_signals()
-            
             if not all_signals_list:
                 print(f"{Fore.RED}❌ 无法加载信号数据{Style.RESET_ALL}")
-                print(f"\n{Fore.CYAN}等待下次扫描... ({self.refresh_interval}秒后刷新){Style.RESET_ALL}")
                 return
             
             # 转换为字典格式
@@ -378,21 +477,76 @@ class SignalDashboard:
                   f"强卖{signal_counts['STRONG_SELL']}")
             print()
             
-            # 按时机指标排序 - 与real_time_signals.py逻辑完全一致
+            # 按时机指标排序
             valid_signals = [(k, v) for k, v in all_signals.items() if v is not None]
             valid_signals.sort(key=lambda x: x[1]['timing_value'], reverse=True)
             
-            # 显示信号 - 与real_time_signals.py的格式完全一致
             for symbol, signal in valid_signals:
-                self.print_signal(symbol, signal, is_new=False)
+                # 获取阈值推荐
+                threshold_rec = await self.get_threshold_recommendation(symbol) if self.show_threshold_recommendations else None
+                
+                # 显示信号和阈值信息（在同一行）
+                self.print_signal_with_threshold(symbol, signal, threshold_rec, is_new=False)
             
             print(f"\n{Fore.CYAN}等待下次扫描... ({self.refresh_interval}秒后刷新){Style.RESET_ALL}")
             
         except Exception as e:
             logger.error(f"显示面板失败: {e}")
-            print(f"❌ 显示错误: {e}")
-            print(f"\n{Fore.CYAN}等待下次扫描... ({self.refresh_interval}秒后刷新){Style.RESET_ALL}")
-    
+
+    async def show_threshold_analysis_summary(self):
+        """显示阈值分析摘要 - 修复版本"""
+        self.clear_screen()
+        
+        print(f"\n{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}自适应阈值分析摘要{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
+        
+        # 获取所有有推荐的币种
+        symbols_with_rec = []
+        for symbol_bytes in await self.data_processor.redis_client.zrange("tet:leaderboard:all", 0, -1):
+            symbol = symbol_bytes.decode('utf-8')
+            rec = await self.get_threshold_recommendation(symbol)
+            if rec and rec.get('total_signals', 0) >= 5:  # 修复：使用total_signals
+                # 计算成功率
+                success_rate = self._calculate_overall_success_rate(rec)
+                rec['success_rate'] = success_rate  # 添加到记录中
+                symbols_with_rec.append((symbol, rec))
+        
+        # 按稳定性评分排序（因为成功率可能为0）
+        symbols_with_rec.sort(key=lambda x: x[1].get('stability_score', 0), reverse=True)
+        
+        print(f"{'币种':<12} {'推荐阈值':<15} {'成功率':<8} {'稳定性':<8} {'样本数':<6} {'表现等级':<8}")
+        print("-" * 70)
+        
+        for symbol, rec in symbols_with_rec:
+            # 计算表现等级
+            success_rate = rec.get('success_rate', 0)
+            stability_score = rec.get('stability_score', 0)
+            sample_count = rec.get('total_signals', 0)
+            
+            # 综合评级逻辑
+            if stability_score >= 0.7 and success_rate >= 0.8 and sample_count >= 8:
+                grade = "A+"
+                grade_color = Fore.GREEN
+            elif stability_score >= 0.6 and success_rate >= 0.7 and sample_count >= 6:
+                grade = "A"
+                grade_color = Fore.GREEN
+            elif stability_score >= 0.5 and success_rate >= 0.6:
+                grade = "B"
+                grade_color = Fore.YELLOW
+            elif stability_score >= 0.4:
+                grade = "C"
+                grade_color = Fore.YELLOW
+            else:
+                grade = "D"
+                grade_color = Fore.RED
+            
+            print(f"{symbol:<12} T≥{rec['optimal_timing_threshold']:.1f} C≥{rec['optimal_confidence_threshold']:.0f}% "
+                f"{success_rate:>6.0%} {stability_score:>6.3f} {sample_count:>6} {grade_color}{grade:<8}{Style.RESET_ALL}")
+        
+        print(f"\n总计: {len(symbols_with_rec)} 个币种有阈值推荐")
+        print(f"说明: 稳定性评分综合考虑信号频率、短期反应、风险收益等因素")
+        input("\n按Enter返回主界面...")
     async def display_detailed_view(self, symbol: str):
         """显示单个交易对的详细信息"""
         try:
@@ -458,8 +612,8 @@ class SignalDashboard:
     
     async def run_interactive_mode(self):
         """运行交互模式"""
-        print(f"{Fore.GREEN}🎯 TET信号面板 - 交互模式{Style.RESET_ALL}")
-        print("命令: dashboard, detail <symbol>, quit")
+        print(f"{Fore.GREEN}TET信号面板 - 交互模式{Style.RESET_ALL}")
+        print("命令: dashboard, detail <symbol>, threshold, quit")
         
         while True:
             try:
@@ -469,20 +623,22 @@ class SignalDashboard:
                     break
                 elif command == "dashboard" or command == "d":
                     await self.display_dashboard()
+                elif command == "threshold" or command == "t":
+                    await self.show_threshold_analysis_summary()
                 elif command.startswith("detail "):
                     symbol = command.split(" ", 1)[1].upper()
                     if "/" not in symbol:
                         symbol += "/USDT"
                     await self.display_detailed_view(symbol)
                 else:
-                    print("❌ 未知命令。使用: dashboard, detail <symbol>, quit")
+                    print("❌ 未知命令。使用: dashboard, detail <symbol>, threshold, quit")
                     
             except KeyboardInterrupt:
                 break
             except Exception as e:
                 print(f"❌ 命令执行错误: {e}")
         
-        print(f"{Fore.GREEN}👋 交互模式已退出{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}交互模式已退出{Style.RESET_ALL}")
     
     def stop(self):
         """停止面板"""
