@@ -96,7 +96,7 @@ class RealTimeDataUpdater:
             logger.warning("配置文件导入失败，使用默认交易对列表")
         
         # K线数据配置
-        self.timeframe = '15m'  # 15分钟K线
+        self.timeframe = '30m'  # 15分钟K线
         self.data_days = 30     # 保持30天数据
         
         # 错峰更新配置（在symbols初始化后设置）

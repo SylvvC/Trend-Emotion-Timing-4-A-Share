@@ -799,7 +799,7 @@ async def main():
     parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f')
     parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
     parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M")
-    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-4820667365")
+    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-1003072170844") #"-4820667365"
     
     args = parser.parse_args()
     

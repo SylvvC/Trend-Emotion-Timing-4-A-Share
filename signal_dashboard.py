@@ -420,7 +420,7 @@ class SignalDashboard:
             # 头部信息 - 与real_time_signals.py格式完全一致
             print(f"\n{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
             print(f"{Fore.CYAN}实时买卖信号监控 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}{Style.RESET_ALL}")
-            print(f"{Fore.CYAN}时间框架: 15m | 回看期: 30天{Style.RESET_ALL}")
+            print(f"{Fore.CYAN}时间框架: 30m | 回看期: 30天{Style.RESET_ALL}")
             print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
             
             # 检查扫描服务健康状态
