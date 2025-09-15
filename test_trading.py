@@ -1,134 +1,85 @@
 #!/usr/bin/env python3
 """
-合约交易功能测试脚本
+合约交易测试脚本
+用于测试交易功能是否正常工作，只会执行一次开仓操作
 """
 
 import asyncio
-import sys
-import os
+import logging
+from fast_scanner import FastScanner
 
-# Add src directory to path
-sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+# 配置日志
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-from futures_trader import FuturesTrader
+async def test_trading():
+    """执行交易测试"""
 
-async def test_trading_basic():
-    """基础交易功能测试"""
-    print("🧪 开始基础交易功能测试...")
-    
-    # 创建交易器实例（测试网模式，无API密钥）
-    trader = FuturesTrader(
-        api_key=None,  # 无API密钥的测试
-        api_secret=None,
-        leverage=20,
-        position_size_usdt=200.0,
-        testnet=True
-    )
-    
-    # 测试基础功能
-    print(f"✅ 交易器创建成功")
-    print(f"   - 杠杆: {trader.leverage}x")
-    print(f"   - 仓位大小: {trader.position_size_usdt} USDT")
-    print(f"   - 测试网模式: {trader.testnet}")
-    
-    # 测试计算仓位大小
-    test_prices = [50000, 2000, 100, 1.5]
-    print(f"\n📊 仓位大小计算测试:")
-    for price in test_prices:
-        size = trader.calculate_position_size(price)
-        margin = (size * price) / trader.leverage
-        print(f"   价格 ${price:8.2f} -> 数量: {size:10.6f} -> 保证金: ${margin:6.2f}")
-    
-    # 测试持仓摘要
-    summary = trader.get_positions_summary()
-    print(f"\n📋 持仓摘要: {summary}")
-    
-    # 测试模拟信号处理（无实际交易）
-    test_signal = {
-        'signal_type': 'STRONG_BUY',
-        'timing_value': 1.8,
-        'confidence': 85.0,
-        'price': 45000.0,
-        'symbol': 'BTC/USDT'
-    }
-    
-    print(f"\n🔄 模拟信号处理测试:")
-    print(f"   信号: {test_signal}")
-    print(f"   结果: 无API密钥，跳过实际交易")
-    
-    # 清理
-    await trader.cleanup()
-    print(f"\n✅ 基础测试完成")
-
-async def test_with_api_keys():
-    """带API密钥的测试（需要用户提供真实密钥）"""
-    print("\n🔐 API密钥测试...")
-    print("⚠️  这需要真实的API密钥，请确保使用测试网!")
-    
-    # 用户可以在这里输入测试密钥
-    api_key = input("输入测试网API Key (留空跳过): ").strip()
-    if not api_key:
-        print("跳过API测试")
+    # 从config.py加载API密钥
+    try:
+        from config import BN_API_KEY, BN_API_SECRET
+        api_key = BN_API_KEY
+        api_secret = BN_API_SECRET
+        logger.info("✅ 从config.py加载API密钥")
+    except ImportError:
+        logger.error("❌ 无法从config.py加载API密钥")
         return
-    
-    api_secret = input("输入测试网API Secret: ").strip()
-    if not api_secret:
-        print("跳过API测试")
+
+    print("=" * 60)
+    print("           合约交易功能测试")
+    print("=" * 60)
+    print("🧪 测试模式说明:")
+    print("  - 只会执行一次开仓操作")
+    print("  - 选择第一个符合条件的标的")
+    print("  - 降低开仓条件便于测试")
+    print("  - 真实开仓: 20x杠杆, 100U仓位")
+    print("  - 开仓条件: BUY/STRONG_BUY + timing > 1.1")
+    print("=" * 60)
+    print("⚠️ 注意: 这是真实交易，会使用真实资金!")
+    print("=" * 60)
+
+    # 确认测试
+    confirm = input("确认执行测试交易? (输入 'YES' 继续): ")
+    if confirm != 'YES':
+        print("已取消测试")
         return
-    
-    trader = FuturesTrader(
+
+    logger.info("🧪 启动交易测试模式...")
+
+    # 钉钉配置
+    DINGTALK_WEBHOOK = "https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f"
+    DINGTALK_SECRET = "SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de"
+
+    async with FastScanner(
+        dingtalk_webhook=DINGTALK_WEBHOOK,
+        dingtalk_secret=DINGTALK_SECRET,
+        test_trading=True,  # 启用测试交易模式
         api_key=api_key,
-        api_secret=api_secret,
-        leverage=5,  # 较低杠杆用于测试
-        position_size_usdt=10.0,  # 较小仓位用于测试
-        testnet=True
-    )
-    
-    try:
-        # 测试交易所连接
-        print("🔗 测试交易所连接...")
-        success = await trader.initialize_exchange()
-        
-        if success:
-            print("✅ 交易所连接成功")
-            
-            # 获取持仓摘要
-            summary = trader.get_positions_summary()
-            print(f"📋 当前持仓: {summary}")
-            
-            # 测试风险管理检查
-            print("🛡️  测试风险管理...")
-            await trader.check_risk_management()
-            print("✅ 风险管理检查完成")
-            
-        else:
-            print("❌ 交易所连接失败")
-            
-    except Exception as e:
-        print(f"❌ 测试异常: {e}")
-    finally:
-        await trader.cleanup()
+        api_secret=api_secret
+    ) as scanner:
 
-def main():
-    """主测试函数"""
-    print("🚀 TET 合约交易功能测试")
-    print("=" * 50)
-    
-    try:
-        # 运行基础测试
-        asyncio.run(test_trading_basic())
-        
-        # 询问是否进行API测试
-        response = input("\n是否进行API连接测试? (y/N): ").strip().lower()
-        if response in ['y', 'yes']:
-            asyncio.run(test_with_api_keys())
-        
-        print("\n🎉 所有测试完成!")
-        
-    except KeyboardInterrupt:
-        print("\n⚠️  测试被用户中断")
-    except Exception as e:
-        print(f"\n❌ 测试失败: {e}")
+        try:
+            logger.info("📊 开始扫描寻找可测试的标的...")
+
+            # 执行单次扫描
+            result = await scanner.run_single_scan()
+
+            if scanner.test_trade_executed:
+                logger.info("🎉 测试交易已执行完成!")
+                logger.info("📱 请检查钉钉群聊是否收到开仓通知")
+                logger.info("📋 查看 active_positions.json 确认持仓")
+            else:
+                logger.warning("⚠️ 未找到符合测试条件的标的")
+                logger.info("ℹ️ 测试条件: BUY/STRONG_BUY 信号且 timing > 1.1 (不依赖通知条件)")
+                logger.info("💡 建议: 等待市场信号或降低测试条件")
+
+            logger.info(f"扫描结果: {result['successful_count']}/{result['total_symbols']} 成功")
+
+        except Exception as e:
+            logger.error(f"测试过程异常: {e}")
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(test_trading())

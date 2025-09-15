@@ -1,57 +1,65 @@
-# TET 自动合约交易功能说明
+# TET 自动合约交易功能指南
 
-## 概述
+## 🎯 功能概述
 
-本系统新增了自动合约交易功能，可以在触发买入信号警告时自动执行合约交易。该功能设计为保守稳健的交易策略，仅执行做多操作。
+fast_scanner现已集成完整的自动化合约交易功能：
+
+- ✅ **智能开仓**: 信号触发时自动开多仓
+- ✅ **挂单优化**: 优先使用限价单减少手续费
+- ✅ **风险控制**: 自动止损(3%)止盈(8%)
+- ✅ **钉钉通知**: 开仓/平仓实时推送
+- ✅ **容错处理**: 完善的异常处理机制
 
 ## 核心特性
 
 ### 交易参数
-- **杠杆倍数**: 默认20倍（可调整）
-- **仓位大小**: 默认200 USDT（可调整）
-- **实际保证金**: 10 USDT（200 USDT ÷ 20倍杠杆）
-- **交易方向**: 仅做多（Long Only）
-- **执行方式**: 市价单开仓
+- **杠杆倍数**: 20倍
+- **仓位大小**: 100 USDT
+- **实际保证金**: 5 USDT (100÷20)
+- **交易方向**: 仅做多 (Long Only)
+- **执行方式**: 限价单优先，市价单兜底
 
-### 触发条件
-只有在满足以下条件时才会执行自动交易：
+### 开仓触发条件
+同时满足以下条件才会自动开仓：
 1. **信号类型**: STRONG_BUY 或 BUY
-2. **时机指标**: timing_value >= 1.6
-3. **置信度**: confidence >= 80%
-4. **持仓限制**: 最多同时持有5个仓位
+2. **信号强度**: timing_indicator > 1.0
+3. **价格验证**: 信号价格与市价偏差 < 5%
+4. **持仓限制**: 未超过最大持仓数(5个)
 
-### 风险管理
-- **止损**: 5%（入场价格的5%下跌时止损）
-- **止盈**: 15%（入场价格的15%上涨时止盈）
-- **最大持仓**: 5个币种同时持仓
-- **重复开仓保护**: 已有持仓的币种不会重复开仓
+### 智能风控
+- **自动止损**: 价格下跌3%自动平仓
+- **自动止盈**: 价格上涨8%自动平仓
+- **持仓上限**: 最多同时5个仓位
+- **价格保护**: 偏差过大拒绝开仓
+- **重复保护**: 同币种不重复开仓
 
-## 启动方式
+## 🚀 快速启动
 
-### 1. 基础监控（不启用交易）
+### 1. 仅信号监控（推荐新手）
 ```bash
-python start_monitor.py
+python fast_scanner.py
 ```
 
-### 2. 启用自动交易（测试网）
+### 2. 启用自动交易（使用config.py配置）
 ```bash
-python start_monitor.py \
-  --enable-trading \
-  --api-key "your_api_key" \
-  --api-secret "your_api_secret" \
-  --leverage 20 \
-  --position-size 200 \
-  --testnet
+python fast_scanner.py --enable-trading
 ```
 
-### 3. 生产环境交易（真实资金）
+### 3. 手动指定API密钥
 ```bash
-python start_monitor.py \
-  --enable-trading \
+python fast_scanner.py --enable-trading \
   --api-key "your_api_key" \
-  --api-secret "your_api_secret" \
-  --leverage 20 \
-  --position-size 200
+  --api-secret "your_api_secret"
+```
+
+### 4. 使用示例脚本（推荐）
+```bash
+python trading_example.py
+```
+
+### 5. 自定义扫描间隔
+```bash
+python fast_scanner.py --enable-trading --interval 30
 ```
 
 ## 参数说明

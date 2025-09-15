@@ -3,7 +3,7 @@
 合约交易模块 - 自动执行买卖信号的合约交易
 """
 
-import ccxt
+import ccxt.async_support as ccxt
 import asyncio
 import logging
 import time
@@ -11,15 +11,107 @@ from typing import Dict, Optional, List
 from decimal import Decimal, ROUND_DOWN
 import json
 from datetime import datetime
+import requests
+import hmac
+import hashlib
+import base64
+import urllib.parse
 
 logger = logging.getLogger(__name__)
+
+class DingTalkNotifier:
+    """钉钉通知类"""
+
+    def __init__(self, webhook: str = None, secret: str = None):
+        self.webhook = webhook
+        self.secret = secret
+
+    def gen_dingtalk_signed_url(self, base_url, access_token, secret):
+        timestamp = str(round(time.time() * 1000))
+        secret_enc = secret.encode('utf-8')
+        string_to_sign = '{}\n{}'.format(timestamp, secret)
+        string_to_sign_enc = string_to_sign.encode('utf-8')
+        hmac_code = hmac.new(secret_enc, string_to_sign_enc, digestmod=hashlib.sha256).digest()
+        sign = urllib.parse.quote_plus(base64.b64encode(hmac_code))
+        signed_url = f"{base_url}?access_token={access_token}&timestamp={timestamp}&sign={sign}"
+        return signed_url
+
+    def send_trading_notification(self, action: str, symbol: str, details: Dict):
+        """发送交易通知"""
+        if not self.webhook:
+            return
+
+        try:
+            # 构建通知内容
+            if action == "open_position":
+                title = f"🚀 开仓通知 - {symbol}"
+                text_lines = [
+                    f"## 🚀 **合约开仓成功**",
+                    f"**交易对:** {symbol}",
+                    f"**方向:** {'做多' if details.get('side') == 'long' else '做空'}",
+                    f"**开仓价:** ${details.get('entry_price', 0):.6f}",
+                    f"**数量:** {details.get('size', 0)}",
+                    f"**杠杆:** {details.get('leverage', 0)}x",
+                    f"**仓位价值:** ${details.get('position_value', 0):.2f}",
+                    f"**止损价:** ${details.get('stop_loss_price', 0):.6f}",
+                    f"**止盈价:** ${details.get('take_profit_price', 0):.6f}",
+                    f"**信号强度:** {details.get('signal_strength', 0):.3f}",
+                    f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
+                ]
+            elif action == "close_position":
+                title = f"📈 平仓通知 - {symbol}"
+                pnl_emoji = "💰" if details.get('pnl_usdt', 0) > 0 else "💸"
+                text_lines = [
+                    f"## {pnl_emoji} **合约平仓完成**",
+                    f"**交易对:** {symbol}",
+                    f"**入场价:** ${details.get('entry_price', 0):.6f}",
+                    f"**出场价:** ${details.get('exit_price', 0):.6f}",
+                    f"**盈亏:** {details.get('pnl_pct', 0):.2f}% ({details.get('pnl_usdt', 0):.2f}U)",
+                    f"**原因:** {details.get('reason', 'unknown')}",
+                    f"**持仓时长:** {details.get('duration', 'unknown')}",
+                    f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
+                ]
+            else:
+                return
+
+            content = "\n".join(text_lines)
+            payload = {
+                "msgtype": "markdown",
+                "markdown": {"title": title, "text": content}
+            }
+
+            # 发送通知
+            if self.secret:
+                if "access_token=" in self.webhook:
+                    access_token = self.webhook.split("access_token=")[1].split("&")[0]
+                    base_url = self.webhook.split("?")[0]
+                    signed_url = self.gen_dingtalk_signed_url(base_url, access_token, self.secret)
+                    resp = requests.post(signed_url, json=payload, timeout=5)
+                else:
+                    logger.error("[DingTalk] Invalid webhook format for signing")
+                    return
+            else:
+                resp = requests.post(self.webhook, json=payload, timeout=5)
+
+            if resp.status_code >= 300:
+                logger.error(f"[DingTalk] HTTP {resp.status_code}: {resp.text}")
+            else:
+                response_data = resp.json()
+                if response_data.get("errcode") != 0:
+                    logger.error(f"[DingTalk] API Error: {response_data}")
+                else:
+                    logger.info(f"[DingTalk] 交易通知发送成功: {action} {symbol}")
+
+        except Exception as e:
+            logger.error(f"[DingTalk] 发送通知失败: {e}")
 
 class FuturesTrader:
     """合约交易类 - 负责执行自动化合约交易"""
     
-    def __init__(self, api_key: str = None, api_secret: str = None, 
-                 leverage: int = 20, position_size_usdt: float = 200.0,
-                 testnet: bool = True):
+    def __init__(self, api_key: str = None, api_secret: str = None,
+                 leverage: int = 20, position_size_usdt: float = 100.0,
+                 testnet: bool = False, dingtalk_webhook: str = None,
+                 dingtalk_secret: str = None):
         """
         初始化合约交易器
         
@@ -41,31 +133,62 @@ class FuturesTrader:
         self.trading_enabled = False
         self.exchange = None
         
-        # 风控参数
+        # 风控参数 - 生产环境设置
         self.max_positions = 5  # 最大同时持仓数量
-        self.stop_loss_pct = 0.05  # 止损百分比 5%
-        self.take_profit_pct = 0.15  # 止盈百分比 15%
-        
+        self.stop_loss_pct = 0.03  # 止损百分比 3%
+        self.take_profit_pct = 0.08  # 止盈百分比 8%
+
+        # 挂单设置
+        self.use_limit_orders = True  # 优先使用挂单减少手续费
+        self.price_offset_pct = 0.001  # 挂单价格偏移 0.1%
+
+        # 钉钉通知
+        self.dingtalk = DingTalkNotifier(dingtalk_webhook, dingtalk_secret)
+
         logger.info(f"合约交易器初始化: 杠杆{leverage}x, 仓位{position_size_usdt}USDT, 测试网: {testnet}")
+        if dingtalk_webhook:
+            logger.info("✅ 钉钉交易通知已启用")
     
     async def test_network_connectivity(self):
         """测试网络连接"""
         import aiohttp
         import asyncio
-        
+
         logger.info("🔍 开始网络连接诊断...")
-        
+
+        # 尝试导入代理设置
+        try:
+            from config import HTTP_PROXY, HTTPS_PROXY
+            proxy_url = HTTP_PROXY
+            logger.info(f"🌐 使用代理: {proxy_url}")
+        except ImportError:
+            proxy_url = None
+            logger.info("🌐 未配置代理")
+
         # 测试URL列表
         test_urls = [
             "https://api.binance.com/api/v3/ping",
-            "https://fapi.binance.com/fapi/v1/ping", 
+            "https://fapi.binance.com/fapi/v1/ping",
             "https://testnet.binancefuture.com/fapi/v1/ping"
         ]
-        
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+
+        # 配置连接器
+        connector = aiohttp.TCPConnector(ssl=False)
+        timeout = aiohttp.ClientTimeout(total=10)
+
+        async with aiohttp.ClientSession(
+            connector=connector,
+            timeout=timeout,
+            trust_env=True  # 使用环境变量代理
+        ) as session:
             for url in test_urls:
                 try:
-                    async with session.get(url) as response:
+                    # 为每个请求使用代理
+                    request_kwargs = {}
+                    if proxy_url:
+                        request_kwargs['proxy'] = proxy_url
+
+                    async with session.get(url, **request_kwargs) as response:
                         if response.status == 200:
                             logger.info(f"✅ {url} - 连接正常")
                         else:
@@ -86,40 +209,45 @@ class FuturesTrader:
         
         try:
             logger.info("正在初始化Binance合约交易连接...")
-            
+
+            # 导入代理设置
+            try:
+                from config import HTTP_PROXY
+                proxy_url = HTTP_PROXY
+                logger.info(f"🌐 使用代理: {proxy_url}")
+            except ImportError:
+                proxy_url = None
+
             # 配置选项
             exchange_config = {
                 'apiKey': self.api_key,
                 'secret': self.api_secret,
                 'sandbox': self.testnet,
                 'enableRateLimit': True,
-                'timeout': 15000,  # 减少超时时间
+                'timeout': 30000,
                 'options': {
                     'defaultType': 'future',
                 },
             }
+
+            # 添加代理配置
+            if proxy_url:
+                exchange_config['aiohttp_proxy'] = proxy_url
             
-            # 如果是测试网，使用不同的URL
             if self.testnet:
-                exchange_config['urls'] = {
-                    'api': {
-                        'public': 'https://testnet.binancefuture.com/fapi/v1',
-                        'private': 'https://testnet.binancefuture.com/fapi/v1',
-                    }
-                }
                 logger.info("🧪 使用币安测试网")
             else:
-                logger.info("🌐 使用币安生产环境")
+                logger.info("🌐 使用币安合约生产环境")
             
             # 创建交易所实例
             self.exchange = ccxt.binance(exchange_config)
             
             logger.info("正在验证API连接...")
             
-            # 尝试多种连接方式
+            # 尝试多种连接方式 - 仅测试基本连接
             connection_methods = [
                 ("服务器时间", self.exchange.fetch_time),
-                ("账户余额", self.exchange.fetch_balance),
+                ("合约账户信息", self.exchange.fapiPrivateGetAccount),
             ]
             
             success_count = 0
@@ -130,11 +258,20 @@ class FuturesTrader:
                     logger.info(f"✅ {method_name} - 成功")
                     success_count += 1
                     
-                    # 如果是余额信息，显示详情
-                    if method_name == "账户余额" and isinstance(result, dict):
-                        usdt_balance = result.get('USDT', {}).get('free', 0)
-                        logger.info(f"   USDT余额: {usdt_balance:.2f}")
-                        
+                    # 如果是账户信息，显示详情
+                    if method_name == "合约账户信息" and isinstance(result, dict):
+                        # 查找USDT余额
+                        usdt_balance = 0
+                        if 'assets' in result:
+                            for asset in result['assets']:
+                                if asset.get('asset') == 'USDT':
+                                    usdt_balance = float(asset.get('walletBalance', 0))
+                                    break
+                        elif 'totalWalletBalance' in result:
+                            usdt_balance = float(result.get('totalWalletBalance', 0))
+
+                        logger.info(f"   合约USDT余额: {usdt_balance:.2f}")
+
                         required_margin = self.position_size_usdt / self.leverage
                         if usdt_balance < required_margin:
                             logger.warning(f"⚠️  余额不足，建议至少: {required_margin:.2f} USDT")
@@ -228,32 +365,101 @@ class FuturesTrader:
         if not self.trading_enabled:
             logger.warning("交易功能未启用，跳过开仓")
             return False
-        
+
         # 检查是否已有持仓
         if symbol in self.active_positions:
             logger.info(f"已有 {symbol} 持仓，跳过开仓")
             return False
-        
+
         # 检查最大持仓数量
         if len(self.active_positions) >= self.max_positions:
             logger.warning(f"已达到最大持仓数量 {self.max_positions}，跳过开仓")
+            return False
+
+        # 🔒 实盘安全检查：获取当前市场价格并对比
+        try:
+            ticker = await self.exchange.fetch_ticker(symbol)
+            current_price = ticker['last']
+            price_diff_pct = abs(price - current_price) / current_price * 100
+
+            if price_diff_pct > 5:  # 如果价格偏差超过5%，拒绝交易
+                logger.error(f"🚨 价格偏差过大！信号价格: {price}, 市场价格: {current_price}, "
+                          f"偏差: {price_diff_pct:.2f}%，拒绝开仓")
+                return False
+
+            logger.info(f"✅ 价格检查通过，信号价格: {price}, 市场价格: {current_price}, "
+                       f"偏差: {price_diff_pct:.2f}%")
+
+            # 使用市场价格而非信号价格
+            price = current_price
+
+        except Exception as e:
+            logger.error(f"❌ 获取市场价格失败: {e}，拒绝开仓")
             return False
         
         try:
             # 设置杠杆
             await self.set_leverage(symbol, self.leverage)
-            
+
             # 计算仓位大小
             quantity = self.calculate_position_size(price)
-            
+
             logger.info(f"准备开多仓: {symbol}, 价格: {price}, 数量: {quantity}")
-            
-            # 执行开仓（市价单）
-            order = await self.exchange.create_market_buy_order(
-                symbol=symbol,
-                amount=quantity,
-                params={'type': 'future'}
-            )
+            logger.info(f"💰 预计使用保证金: {self.position_size_usdt / self.leverage:.2f} USDT")
+            logger.info(f"⚠️ 这是实盘交易！将使用真实资金")
+
+            # 优先使用挂单开仓（减少手续费）
+            order = None
+            order_success = False
+
+            if self.use_limit_orders:
+                try:
+                    # 计算挂单价格（稍微低于市价）
+                    limit_price = price * (1 - self.price_offset_pct)
+
+                    logger.info(f"尝试挂单开仓: {symbol}, 挂单价: {limit_price:.6f}")
+
+                    # 执行限价单
+                    order = await self.exchange.create_limit_buy_order(
+                        symbol=symbol,
+                        amount=quantity,
+                        price=limit_price,
+                        params={'type': 'future'}
+                    )
+
+                    # 等待挂单成交（最多等待30秒）
+                    for i in range(6):  # 30秒/5秒 = 6次
+                        await asyncio.sleep(5)
+                        order_status = await self.exchange.fetch_order(order['id'], symbol)
+
+                        if order_status['status'] == 'closed':
+                            order = order_status
+                            order_success = True
+                            logger.info(f"✅ 挂单成交: {symbol}")
+                            break
+                        elif order_status['status'] == 'canceled':
+                            logger.warning(f"⚠️ 挂单被取消: {symbol}")
+                            break
+
+                    # 如果挂单未成交，取消后改用市价单
+                    if not order_success and order['status'] == 'open':
+                        logger.warning(f"⚠️ 挂单超时未成交，取消后改用市价单: {symbol}")
+                        try:
+                            await self.exchange.cancel_order(order['id'], symbol)
+                        except Exception as cancel_error:
+                            logger.error(f"取消挂单失败: {cancel_error}")
+
+                except Exception as limit_error:
+                    logger.warning(f"⚠️ 挂单失败，改用市价单: {limit_error}")
+
+            # 如果挂单失败或未成交，使用市价单
+            if not order_success:
+                logger.info(f"执行市价开仓: {symbol}")
+                order = await self.exchange.create_market_buy_order(
+                    symbol=symbol,
+                    amount=quantity,
+                    params={'type': 'future'}
+                )
             
             if order['status'] == 'closed':
                 # 记录持仓信息
@@ -277,7 +483,21 @@ class FuturesTrader:
                 
                 logger.info(f"开多仓成功: {symbol}, 入场价: {order.get('average', price):.4f}, "
                           f"数量: {quantity}, 订单ID: {order['id']}")
-                
+
+                # 发送钉钉开仓通知
+                position_value = quantity * price
+                signal_strength = signal_info.get('timing_indicator', 0)
+                self.dingtalk.send_trading_notification("open_position", symbol, {
+                    'side': 'long',
+                    'entry_price': order.get('average', price),
+                    'size': quantity,
+                    'leverage': self.leverage,
+                    'position_value': position_value,
+                    'stop_loss_price': price * (1 - self.stop_loss_pct),
+                    'take_profit_price': price * (1 + self.take_profit_pct),
+                    'signal_strength': signal_strength
+                })
+
                 return True
             else:
                 logger.error(f"开仓失败: {symbol}, 订单状态: {order['status']}")
@@ -313,11 +533,26 @@ class FuturesTrader:
                 logger.info(f"平仓成功: {symbol}, 入场: {entry_price:.4f}, "
                           f"出场: {exit_price:.4f}, 盈亏: {pnl_pct:.2f}% ({pnl_usdt:.2f}USDT), "
                           f"原因: {reason}")
-                
+
+                # 计算持仓时长
+                open_time = datetime.fromisoformat(position.get('open_time', datetime.now().isoformat()))
+                duration = datetime.now() - open_time
+                duration_str = f"{duration.seconds // 3600}h {(duration.seconds % 3600) // 60}m"
+
+                # 发送钉钉平仓通知
+                self.dingtalk.send_trading_notification("close_position", symbol, {
+                    'entry_price': entry_price,
+                    'exit_price': exit_price,
+                    'pnl_pct': pnl_pct,
+                    'pnl_usdt': pnl_usdt,
+                    'reason': reason,
+                    'duration': duration_str
+                })
+
                 # 移除持仓记录
                 del self.active_positions[symbol]
                 self.save_positions()
-                
+
                 return True
             else:
                 logger.error(f"平仓失败: {symbol}, 订单状态: {order['status']}")
@@ -414,7 +649,10 @@ class FuturesTrader:
         """清理资源"""
         if self.exchange:
             try:
-                await self.exchange.close()
-                logger.info("交易所连接已关闭")
+                if hasattr(self.exchange, 'close'):
+                    await self.exchange.close()
+                    logger.info("交易所连接已关闭")
+                else:
+                    logger.info("交易所连接无需手动关闭")
             except Exception as e:
                 logger.error(f"关闭交易所连接失败: {e}")

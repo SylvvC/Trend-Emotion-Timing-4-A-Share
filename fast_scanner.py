@@ -29,6 +29,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 from data_processor import CryptoDataProcessor
 from technical_indicators import TechnicalIndicators  # 直接使用原始组件
 from anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
+from futures_trader import FuturesTrader  # 添加合约交易器
 
 # 配置日志
 logging.basicConfig(
@@ -203,7 +204,9 @@ class FastScanner:
     """快速扫描服务 - 完全复现real_time_signals.py的原始逻辑"""
     
     def __init__(self, dingtalk_webhook: str = None, dingtalk_secret: str = None,
-             telegram_bot_token: str = None, telegram_chat_id: str = None):
+             telegram_bot_token: str = None, telegram_chat_id: str = None,
+             enable_trading: bool = False, api_key: str = None, api_secret: str = None,
+             test_trading: bool = False):
         
 
         # 添加通知配置
@@ -218,11 +221,34 @@ class FastScanner:
             logger.info("Telegram alerts enabled")
         
         # 报警阈值 - 与real_time_signals.py一致
-        self.alert_timing_threshold = 1.5     # timing指标阈值
+        self.alert_timing_threshold = 1.53     # timing指标阈值
         self.alert_confidence_threshold = 75  # 置信度阈值
         
         # 历史信号缓存，用于检测新信号
         self.last_signals = {}
+
+        # 合约交易功能
+        self.enable_trading = enable_trading
+        self.test_trading = test_trading
+        self.test_trade_executed = False  # 测试交易执行标志
+        self.futures_trader = None
+
+        if (enable_trading or test_trading) and api_key and api_secret:
+            self.futures_trader = FuturesTrader(
+                api_key=api_key,
+                api_secret=api_secret,
+                leverage=20,  # 20倍杠杆
+                position_size_usdt=100.0,  # 5U开仓，100U总仓位
+                testnet=False,  # 实盘交易
+                dingtalk_webhook=dingtalk_webhook,  # 钉钉通知开仓
+                dingtalk_secret=dingtalk_secret
+            )
+            if test_trading:
+                logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
+            else:
+                logger.info("✅ 合约交易功能已启用 - 20x杠杆，100U仓位")
+        else:
+            logger.info("ℹ️ 合约交易功能未启用")
 
         self.data_processor = CryptoDataProcessor()
         
@@ -266,10 +292,15 @@ class FastScanner:
         
     async def __aenter__(self):
         await self.data_processor.initialize()
+        # 初始化合约交易器
+        if self.futures_trader:
+            await self.futures_trader.initialize_exchange()
         return self
     
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.data_processor.cleanup()
+        if self.futures_trader:
+            await self.futures_trader.cleanup()
         if self.thread_pool:
             self.thread_pool.shutdown(wait=True)
     
@@ -627,11 +658,19 @@ class FastScanner:
             if is_new_signal:
                 # 更新历史记录
                 self.last_signals[symbol] = signal_data
-                
+
+                # 测试交易模式：直接检查交易条件，不依赖通知条件
+                if self.test_trading:
+                    await self._check_and_execute_trade(symbol, signal_data)
+
                 # 发送通知（仅满足阈值条件的信号）
                 if self._meets_alert_criteria(signal_data):
                     logger.info(f"{symbol}: 新信号满足报警条件，发送通知")
                     self.send_notification(symbol, signal_data)
+
+                    # 正常交易模式：检查是否需要开仓
+                    if not self.test_trading:  # 避免重复检查
+                        await self._check_and_execute_trade(symbol, signal_data)
             
         except Exception as e:
             logger.error(f"{symbol}: 存储信号结果失败: {e}")
@@ -666,7 +705,62 @@ class FastScanner:
             
         except Exception as e:
             logger.error(f"更新排行榜失败: {e}")
-    
+
+    async def _check_and_execute_trade(self, symbol: str, signal_data: Dict):
+        """检查信号并执行交易"""
+        if not (self.enable_trading or self.test_trading) or not self.futures_trader:
+            return
+
+        if not self.futures_trader.trading_enabled:
+            logger.warning(f"{symbol}: 合约交易器未启用，跳过开仓")
+            return
+
+        try:
+            signal_type = signal_data.get('signal_type', '')
+            timing_value = signal_data.get('timing_indicator', 0)
+            price = signal_data.get('price', 0)
+
+            # 测试交易模式：只执行一次，选择第一个符合条件的标的
+            if self.test_trading:
+                if self.test_trade_executed:
+                    return  # 已经执行过测试交易，跳过
+
+                # 测试模式：大幅降低开仓条件便于测试，只需要有任何买入信号即可
+                if signal_type in ['BUY', 'STRONG_BUY'] and timing_value > 1.1:
+                    logger.info(f"🧪 [测试模式] {symbol}: 执行测试开仓 - {signal_type}, timing: {timing_value:.3f}")
+
+                    # 执行测试开仓
+                    success = await self.futures_trader.handle_trading_signal(symbol, signal_data)
+
+                    if success:
+                        logger.info(f"✅ [测试模式] {symbol}: 测试开仓成功")
+                        self.test_trade_executed = True  # 标记已执行
+                        logger.info("🎉 测试交易完成，程序将继续运行但不会再开仓")
+                    else:
+                        logger.warning(f"⚠️ [测试模式] {symbol}: 测试开仓失败")
+                    return
+                else:
+                    logger.debug(f"🧪 [测试模式] {symbol}: 不满足测试条件 - {signal_type}, timing: {timing_value:.3f} (需要BUY/STRONG_BUY + timing > 0.5)")
+
+            # 正常交易模式
+            if self.enable_trading:
+                # 正常开仓条件：STRONG_BUY信号，且timing_value > 1.53
+                if signal_type in ['STRONG_BUY'] and timing_value > 1.53:
+                    logger.info(f"🚀 {symbol}: 满足开仓条件 - {signal_type}, timing: {timing_value:.3f}")
+
+                    # 执行开仓
+                    success = await self.futures_trader.handle_trading_signal(symbol, signal_data)
+
+                    if success:
+                        logger.info(f"✅ {symbol}: 开仓成功")
+                    else:
+                        logger.warning(f"⚠️ {symbol}: 开仓失败或跳过")
+                else:
+                    logger.debug(f"{symbol}: 不满足开仓条件 - {signal_type}, timing: {timing_value:.3f}")
+
+        except Exception as e:
+            logger.error(f"{symbol}: 检查开仓异常: {e}")
+
     async def preload_benchmark_data(self):
         """预加载基准数据并缓存"""
         if self.benchmark_symbol in self.symbols:
@@ -800,16 +894,44 @@ async def main():
     parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
     parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M")
     parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-1003072170844") #"-4820667365"
+
+    # 交易参数
+    parser.add_argument('--enable-trading', action='store_true', help='启用合约交易功能')
+    parser.add_argument('--test-trading', action='store_true', help='启用测试交易模式（只开仓一次）')
+    parser.add_argument('--api-key', type=str, help='币安API密钥')
+    parser.add_argument('--api-secret', type=str, help='币安API密文')
     
     args = parser.parse_args()
-    
+
+    # 尝试从配置文件加载API密钥
+    api_key = args.api_key
+    api_secret = args.api_secret
+    if not api_key or not api_secret:
+        try:
+            from config import BN_API_KEY, BN_API_SECRET
+            api_key = api_key or BN_API_KEY
+            api_secret = api_secret or BN_API_SECRET
+            logger.info("✅ 从config.py加载API密钥")
+        except ImportError:
+            if args.enable_trading or args.test_trading:
+                logger.error("❌ 启用交易但未提供API密钥，请使用 --api-key 和 --api-secret 参数")
+                return
+
     logger.info("启动TET快速扫描服务 - 使用原始real_time_signals.py逻辑...")
-    
+    if args.test_trading:
+        logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓（降低条件）")
+    elif args.enable_trading:
+        logger.info("🚀 合约交易功能已启用 - 20x杠杆，100U仓位")
+
     async with FastScanner(
         dingtalk_webhook=args.dingtalk_webhook,
         dingtalk_secret=args.dingtalk_secret,
         telegram_bot_token=args.telegram_token,
-        telegram_chat_id=args.telegram_chat_id
+        telegram_chat_id=args.telegram_chat_id,
+        enable_trading=args.enable_trading,
+        api_key=api_key,
+        api_secret=api_secret,
+        test_trading=args.test_trading
     ) as scanner:
         if args.interval != 60:
             scanner.scan_interval = args.interval
