@@ -206,7 +206,8 @@ class FastScanner:
     def __init__(self, dingtalk_webhook: str = None, dingtalk_secret: str = None,
              telegram_bot_token: str = None, telegram_chat_id: str = None,
              enable_trading: bool = False, api_key: str = None, api_secret: str = None,
-             test_trading: bool = False):
+             test_trading: bool = False, max_positions: int = None,
+             stop_loss_pct: float = None, take_profit_pct: float = None):
         
 
         # 添加通知配置
@@ -233,6 +234,11 @@ class FastScanner:
         self.test_trade_executed = False  # 测试交易执行标志
         self.futures_trader = None
 
+        # 交易风控参数 (如果未提供则使用默认值)
+        self.max_positions = max_positions if max_positions is not None else 5
+        self.stop_loss_pct = stop_loss_pct if stop_loss_pct is not None else 0.03  # 3%
+        self.take_profit_pct = take_profit_pct if take_profit_pct is not None else 0.08  # 8%
+
         if (enable_trading or test_trading) and api_key and api_secret:
             self.futures_trader = FuturesTrader(
                 api_key=api_key,
@@ -241,12 +247,16 @@ class FastScanner:
                 position_size_usdt=100.0,  # 5U开仓，100U总仓位
                 testnet=False,  # 实盘交易
                 dingtalk_webhook=dingtalk_webhook,  # 钉钉通知开仓
-                dingtalk_secret=dingtalk_secret
+                dingtalk_secret=dingtalk_secret,
+                max_positions=self.max_positions,  # 传递最大持仓数
+                stop_loss_pct=self.stop_loss_pct,  # 传递止损百分比
+                take_profit_pct=self.take_profit_pct  # 传递止盈百分比
             )
             if test_trading:
                 logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
             else:
-                logger.info("✅ 合约交易功能已启用 - 20x杠杆，100U仓位")
+                logger.info(f"✅ 合约交易功能已启用 - 20x杠杆，100U仓位")
+                logger.info(f"   风控设置: 最大{self.max_positions}个持仓, 止损{self.stop_loss_pct*100:.1f}%, 止盈{self.take_profit_pct*100:.1f}%")
         else:
             logger.info("ℹ️ 合约交易功能未启用")
 
@@ -900,6 +910,11 @@ async def main():
     parser.add_argument('--test-trading', action='store_true', help='启用测试交易模式（只开仓一次）')
     parser.add_argument('--api-key', type=str, help='币安API密钥')
     parser.add_argument('--api-secret', type=str, help='币安API密文')
+
+    # 风控参数
+    parser.add_argument('--max-positions', type=int, default=5, help='最大同时持仓数量 (默认: 5)')
+    parser.add_argument('--stop-loss', type=float, default=3.0, help='止损百分比 (默认: 3.0%)')
+    parser.add_argument('--take-profit', type=float, default=8.0, help='止盈百分比 (默认: 8.0%)')
     
     args = parser.parse_args()
 
@@ -923,6 +938,14 @@ async def main():
     elif args.enable_trading:
         logger.info("🚀 合约交易功能已启用 - 20x杠杆，100U仓位")
 
+    # 如果启用了交易，显示风控参数
+    if args.enable_trading or args.test_trading:
+        logger.info(f"📊 风控配置: 最大持仓{args.max_positions}个, 止损{args.stop_loss}%, 止盈{args.take_profit}%")
+
+    # 转换风控参数为小数形式
+    stop_loss_pct = args.stop_loss / 100.0 if args.stop_loss else None
+    take_profit_pct = args.take_profit / 100.0 if args.take_profit else None
+
     async with FastScanner(
         dingtalk_webhook=args.dingtalk_webhook,
         dingtalk_secret=args.dingtalk_secret,
@@ -931,7 +954,10 @@ async def main():
         enable_trading=args.enable_trading,
         api_key=api_key,
         api_secret=api_secret,
-        test_trading=args.test_trading
+        test_trading=args.test_trading,
+        max_positions=args.max_positions,
+        stop_loss_pct=stop_loss_pct,
+        take_profit_pct=take_profit_pct
     ) as scanner:
         if args.interval != 60:
             scanner.scan_interval = args.interval

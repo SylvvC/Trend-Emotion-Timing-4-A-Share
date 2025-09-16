@@ -111,7 +111,8 @@ class FuturesTrader:
     def __init__(self, api_key: str = None, api_secret: str = None,
                  leverage: int = 20, position_size_usdt: float = 100.0,
                  testnet: bool = False, dingtalk_webhook: str = None,
-                 dingtalk_secret: str = None):
+                 dingtalk_secret: str = None, max_positions: int = None,
+                 stop_loss_pct: float = None, take_profit_pct: float = None):
         """
         初始化合约交易器
         
@@ -133,10 +134,10 @@ class FuturesTrader:
         self.trading_enabled = False
         self.exchange = None
         
-        # 风控参数 - 生产环境设置
-        self.max_positions = 5  # 最大同时持仓数量
-        self.stop_loss_pct = 0.03  # 止损百分比 3%
-        self.take_profit_pct = 0.08  # 止盈百分比 8%
+        # 风控参数 - 可配置，如果未提供则使用默认值
+        self.max_positions = max_positions if max_positions is not None else 5  # 最大同时持仓数量
+        self.stop_loss_pct = stop_loss_pct if stop_loss_pct is not None else 0.03  # 止损百分比 3%
+        self.take_profit_pct = take_profit_pct if take_profit_pct is not None else 0.08  # 止盈百分比 8%
 
         # 挂单设置
         self.use_limit_orders = True  # 优先使用挂单减少手续费
@@ -146,6 +147,7 @@ class FuturesTrader:
         self.dingtalk = DingTalkNotifier(dingtalk_webhook, dingtalk_secret)
 
         logger.info(f"合约交易器初始化: 杠杆{leverage}x, 仓位{position_size_usdt}USDT, 测试网: {testnet}")
+        logger.info(f"风控参数: 最大持仓{self.max_positions}个, 止损{self.stop_loss_pct*100:.1f}%, 止盈{self.take_profit_pct*100:.1f}%")
         if dingtalk_webhook:
             logger.info("✅ 钉钉交易通知已启用")
     

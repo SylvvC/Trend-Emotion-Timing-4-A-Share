@@ -9,6 +9,8 @@ fast_scanner现已集成完整的自动化合约交易功能：
 - ✅ **风险控制**: 自动止损(3%)止盈(8%)
 - ✅ **钉钉通知**: 开仓/平仓实时推送
 - ✅ **容错处理**: 完善的异常处理机制
+- ✨ **NEW: 可配置风控**: 自定义持仓数量、止损止盈比例
+- ✨ **NEW: 测试交易模式**: 安全的单次开仓测试功能
 
 ## 核心特性
 
@@ -26,10 +28,10 @@ fast_scanner现已集成完整的自动化合约交易功能：
 3. **价格验证**: 信号价格与市价偏差 < 5%
 4. **持仓限制**: 未超过最大持仓数(5个)
 
-### 智能风控
-- **自动止损**: 价格下跌3%自动平仓
-- **自动止盈**: 价格上涨8%自动平仓
-- **持仓上限**: 最多同时5个仓位
+### 智能风控（现可配置）
+- **自动止损**: 价格下跌3%自动平仓（可配置）
+- **自动止盈**: 价格上涨8%自动平仓（可配置）
+- **持仓上限**: 最多同时5个仓位（可配置）
 - **价格保护**: 偏差过大拒绝开仓
 - **重复保护**: 同币种不重复开仓
 
@@ -62,16 +64,39 @@ python trading_example.py
 python fast_scanner.py --enable-trading --interval 30
 ```
 
+### 6. 自定义风控参数
+```bash
+python fast_scanner.py --enable-trading \
+  --max-positions 3 \
+  --stop-loss 2.5 \
+  --take-profit 10.0
+```
+
 ## 参数说明
 
+### 基础参数
 | 参数 | 说明 | 默认值 | 示例 |
 |------|------|--------|------|
 | `--enable-trading` | 启用自动交易 | False | `--enable-trading` |
+| `--test-trading` | 启用测试交易模式 | False | `--test-trading` |
 | `--api-key` | 交易所API密钥 | None | `--api-key "your_key"` |
 | `--api-secret` | 交易所API密文 | None | `--api-secret "your_secret"` |
-| `--leverage` | 杠杆倍数 | 20 | `--leverage 10` |
-| `--position-size` | 仓位大小(USDT) | 200.0 | `--position-size 100` |
-| `--testnet` | 使用测试网 | True | `--testnet` |
+| `--interval` | 扫描间隔(秒) | 60 | `--interval 30` |
+
+### 风控参数（NEW✨）
+| 参数 | 说明 | 默认值 | 示例 |
+|------|------|--------|------|
+| `--max-positions` | 最大同时持仓数量 | 5 | `--max-positions 3` |
+| `--stop-loss` | 止损百分比 | 3.0% | `--stop-loss 2.5` |
+| `--take-profit` | 止盈百分比 | 8.0% | `--take-profit 10.0` |
+
+### 通知参数
+| 参数 | 说明 | 默认值 | 示例 |
+|------|------|--------|------|
+| `--dingtalk-webhook` | 钉钉机器人URL | 已配置 | `--dingtalk-webhook "your_url"` |
+| `--dingtalk-secret` | 钉钉机器人密钥 | 已配置 | `--dingtalk-secret "your_secret"` |
+| `--telegram-token` | Telegram机器人Token | 已配置 | `--telegram-token "your_token"` |
+| `--telegram-chat-id` | Telegram聊天ID | 已配置 | `--telegram-chat-id "your_id"` |
 
 ## 安全须知
 
@@ -129,31 +154,58 @@ A: 查看 `active_positions.json` 文件或程序启动时的日志输出
 ### Q: 能否只卖出不买入？
 A: 当前版本仅支持做多策略，不支持做空
 
+### Q: 如何自定义风控参数？ ✨
+A: 使用以下参数自定义风控设置：
+- `--max-positions 3`: 最多同时3个持仓
+- `--stop-loss 2.5`: 2.5%止损
+- `--take-profit 10.0`: 10%止盈
+
+### Q: 测试交易模式是什么？ ✨
+A: 使用 `--test-trading` 启用测试模式，该模式会：
+- 只执行一次开仓操作
+- 使用较低的开仓条件便于测试
+- 适合验证交易功能是否正常
+
 ## 示例场景
 
-### 场景1: 保守测试
+### 场景1: 保守测试（NEW✨）
 ```bash
-# 小仓位测试网交易
-python start_monitor.py \
-  --enable-trading \
+# 小仓位、低风险测试
+python fast_scanner.py --test-trading \
   --api-key "test_key" \
   --api-secret "test_secret" \
-  --leverage 5 \
-  --position-size 50 \
-  --testnet
+  --max-positions 1 \
+  --stop-loss 1.5 \
+  --take-profit 5.0
 ```
 
-### 场景2: 正常生产
+### 场景2: 中等风险配置
 ```bash
-# 正常参数生产交易
-python start_monitor.py \
-  --enable-trading \
-  --api-key "prod_key" \
-  --api-secret "prod_secret" \
-  --leverage 20 \
-  --position-size 200 \
-  --symbols default \
-  --timeframe 30m
+# 中等风险参数
+python fast_scanner.py --enable-trading \
+  --api-key "your_key" \
+  --api-secret "your_secret" \
+  --max-positions 3 \
+  --stop-loss 2.5 \
+  --take-profit 6.0
+```
+
+### 场景3: 激进交易配置
+```bash
+# 高风险高回报设置
+python fast_scanner.py --enable-trading \
+  --api-key "your_key" \
+  --api-secret "your_secret" \
+  --max-positions 5 \
+  --stop-loss 4.0 \
+  --take-profit 12.0 \
+  --interval 30
+```
+
+### 场景4: 默认配置快速启动
+```bash
+# 使用所有默认风控参数
+python fast_scanner.py --enable-trading
 ```
 
 ## 支持的交易所
