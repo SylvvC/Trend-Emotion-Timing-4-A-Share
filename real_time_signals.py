@@ -540,16 +540,35 @@ class RealTimeSignalMonitor:
             timing_value = signal.get('timing_value', 0)
             timeframe = self.timeframe
 
+            # 验证timing_value是否为有效的数值
+            if not isinstance(timing_value, (int, float)) or np.isnan(timing_value) or np.isinf(timing_value):
+                logger.warning(f"Invalid timing_value for {symbol}: {timing_value}, skipping leaderboard update")
+                return
+
+            # 确保timing_value是Python float类型
+            timing_value = float(timing_value)
+
+            # 验证并清理其他数值字段
+            def safe_float(value, default=0.0):
+                """安全转换为float，处理NaN和inf"""
+                try:
+                    val = float(value) if value is not None else default
+                    if np.isnan(val) or np.isinf(val):
+                        return default
+                    return val
+                except (ValueError, TypeError):
+                    return default
+
             # 存储信号详情数据（1小时过期）
             signal_key = f"tet:signal:{timeframe}:{symbol.replace('/', '_')}"
             signal_detail = {
                 'symbol': symbol,
                 'signal_type': signal.get('signal_type', 'UNKNOWN'),
                 'timing_indicator': timing_value,
-                'anchored_trend': signal.get('trend_value', 0),
-                'emotion_index': signal.get('emotion_value', 0),
-                'confidence': signal.get('confidence', 0),
-                'price': signal.get('price', 0),
+                'anchored_trend': safe_float(signal.get('trend_value', 0)),
+                'emotion_index': safe_float(signal.get('emotion_value', 0)),
+                'confidence': safe_float(signal.get('confidence', 0)),
+                'price': safe_float(signal.get('price', 0)),
                 'explanation': signal.get('explanation', ''),
                 'calculated_at': datetime.now().isoformat(),
                 'timeframe': timeframe
