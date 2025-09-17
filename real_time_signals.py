@@ -272,10 +272,13 @@ class RealTimeSignalMonitor:
         
         self.ti = TechnicalIndicators()
         self.am = AnchoringMechanism()
-        
+
         # Signal storage
         self.signal_history = {}
         self.last_signals = {}
+
+        # Redis client for leaderboard (will be initialized when needed)
+        self.redis_client = None
         
         # Alert thresholds (基于实盘经验)
         self.strong_buy_threshold = 1.0
@@ -310,10 +313,8 @@ class RealTimeSignalMonitor:
             processor = CryptoDataProcessor()
             await processor.initialize()
             
-            # Fetch recent data
-            data = await processor.fetch_historical_data(
-                symbol, self.lookback_days, self.timeframe
-            )
+            # Fetch recent data with caching
+            data = await self._fetch_cached_data(processor, symbol, self.lookback_days, self.timeframe)
             
             if data.empty or len(data) < 50:
                 logger.warning(f"Insufficient data for {symbol}")
@@ -455,16 +456,141 @@ class RealTimeSignalMonitor:
         confidence = signal.get('confidence', 0)
         
         # 必须同时满足timing和置信度阈值
-        return (timing_value >= self.alert_timing_threshold and 
+        return (timing_value >= self.alert_timing_threshold and
                 confidence >= self.alert_confidence_threshold)
-    
-    def save_signal(self, symbol: str, signal: Dict):
+
+    async def _fetch_cached_data(self, processor, symbol: str, days: int, timeframe: str):
+        """获取缓存的K线数据，如果没有则从API获取并缓存"""
+        try:
+            # 构建Redis键名
+            cache_key = f"tet:kline:{timeframe}:{symbol.replace('/', '_')}"
+            timestamp_key = f"tet:timestamp:{timeframe}:{symbol.replace('/', '_')}"
+
+            # 检查缓存
+            cached_data = await processor.redis_client.get(cache_key)
+            if cached_data:
+                try:
+                    data_info = json.loads(cached_data)
+                    last_update = datetime.fromisoformat(data_info['last_update'])
+
+                    # 如果数据在5分钟内更新过，使用缓存
+                    if (datetime.now() - last_update).total_seconds() < 300:
+                        from io import StringIO
+                        df = pd.read_json(StringIO(data_info['ohlcv_data']), orient='index')
+                        df.index = pd.to_datetime(df.index)
+                        logger.info(f"{symbol}: 使用缓存数据 (更新时间: {last_update.strftime('%H:%M:%S')})")
+                        return df
+                except Exception as e:
+                    logger.debug(f"{symbol}: 缓存数据解析失败: {e}")
+
+            # 缓存过期或不存在，从API获取新数据
+            logger.info(f"{symbol}: 从API获取新数据...")
+            data = await processor.fetch_historical_data(symbol, days, timeframe)
+
+            if not data.empty:
+                # 缓存数据（30分钟过期）
+                await self._cache_kline_data(processor, symbol, data, timeframe)
+
+            return data
+
+        except Exception as e:
+            logger.error(f"获取缓存数据失败 {symbol}: {e}")
+            # 降级到直接API调用
+            return await processor.fetch_historical_data(symbol, days, timeframe)
+
+    async def _cache_kline_data(self, processor, symbol: str, data: pd.DataFrame, timeframe: str):
+        """缓存K线数据到Redis"""
+        try:
+            cache_key = f"tet:kline:{timeframe}:{symbol.replace('/', '_')}"
+            timestamp_key = f"tet:timestamp:{timeframe}:{symbol.replace('/', '_')}"
+
+            # 确保DataFrame索引唯一
+            if data.index.duplicated().any():
+                data = data[~data.index.duplicated(keep='last')]
+
+            now = datetime.now()
+            data_info = {
+                "ohlcv_data": data.to_json(orient='index', date_format='iso'),
+                "last_update": now.isoformat(),
+                "data_start": data.index[0].isoformat(),
+                "data_end": data.index[-1].isoformat(),
+                "candle_count": len(data),
+                "timeframe": timeframe
+            }
+
+            # 存储数据（30分钟过期）
+            await processor.redis_client.setex(cache_key, 1800, json.dumps(data_info))
+            await processor.redis_client.setex(timestamp_key, 1800, now.isoformat())
+
+            logger.debug(f"{symbol}: K线数据已缓存 ({len(data)}条记录)")
+
+        except Exception as e:
+            logger.error(f"缓存K线数据失败 {symbol}: {e}")
+
+    async def _update_signal_leaderboard(self, symbol: str, signal: Dict):
+        """更新信号排行榜 - 支持多时间框架"""
+        try:
+            # 需要一个Redis客户端连接
+            if not hasattr(self, 'redis_client') or not self.redis_client:
+                # 初始化Redis连接
+                import redis.asyncio as redis
+                from config import signal_db
+                self.redis_client = await redis.from_url(signal_db)
+
+            timing_value = signal.get('timing_value', 0)
+            timeframe = self.timeframe
+
+            # 存储信号详情数据（1小时过期）
+            signal_key = f"tet:signal:{timeframe}:{symbol.replace('/', '_')}"
+            signal_detail = {
+                'symbol': symbol,
+                'signal_type': signal.get('signal_type', 'UNKNOWN'),
+                'timing_indicator': timing_value,
+                'anchored_trend': signal.get('trend_value', 0),
+                'emotion_index': signal.get('emotion_value', 0),
+                'confidence': signal.get('confidence', 0),
+                'price': signal.get('price', 0),
+                'explanation': signal.get('explanation', ''),
+                'calculated_at': datetime.now().isoformat(),
+                'timeframe': timeframe
+            }
+            await self.redis_client.setex(signal_key, 3600, json.dumps(signal_detail))
+
+            # 买入信号排行榜（timing_indicator > 1.0）
+            if timing_value > 1.0:
+                await self.redis_client.zadd(
+                    f"tet:leaderboard:{timeframe}:buy",
+                    {symbol: timing_value}
+                )
+
+            # 卖出信号排行榜（timing_indicator < -1.0）
+            if timing_value < -1.0:
+                await self.redis_client.zadd(
+                    f"tet:leaderboard:{timeframe}:sell",
+                    {symbol: abs(timing_value)}
+                )
+
+            # 全部信号列表（按绝对值排序）
+            await self.redis_client.zadd(
+                f"tet:leaderboard:{timeframe}:all",
+                {symbol: abs(timing_value)}
+            )
+
+            # 设置排行榜过期时间（1小时）
+            await self.redis_client.expire(f"tet:leaderboard:{timeframe}:buy", 3600)
+            await self.redis_client.expire(f"tet:leaderboard:{timeframe}:sell", 3600)
+            await self.redis_client.expire(f"tet:leaderboard:{timeframe}:all", 3600)
+
+        except Exception as e:
+            logger.error(f"更新排行榜失败: {e}")
+
+    async def save_signal(self, symbol: str, signal: Dict):
         """Save signal to history and update last signal"""
-        
+
         # Update history
         if symbol not in self.signal_history:
             self.signal_history[symbol] = []
-        
+
         signal_record = {
             'timestamp': datetime.now().isoformat(),
             'signal_type': signal['signal_type'],
@@ -472,16 +598,19 @@ class RealTimeSignalMonitor:
             'confidence': signal['confidence'],
             'price': signal['price']
         }
-        
+
         self.signal_history[symbol].append(signal_record)
-        
+
         # Keep only last 100 signals per symbol
         if len(self.signal_history[symbol]) > 100:
             self.signal_history[symbol] = self.signal_history[symbol][-100:]
-        
+
         # Update last signal
         self.last_signals[symbol] = signal
-        
+
+        # Update leaderboard
+        await self._update_signal_leaderboard(symbol, signal)
+
         # Save to file
         with open('signal_history.json', 'w') as f:
             json.dump(self.signal_history, f, indent=2, default=str)
@@ -510,39 +639,39 @@ class RealTimeSignalMonitor:
         if is_new and signal['urgency'] == 'HIGH':
             print(f"     {Fore.CYAN}>>> {signal['explanation']}{Style.RESET_ALL}")
     
-    def print_summary(self, all_signals: Dict):
+    async def print_summary(self, all_signals: Dict):
         """Print summary of all current signals"""
-        
+
         # Clear screen (optional)
         # os.system('cls' if os.name == 'nt' else 'clear')
-        
+
         print(f"\n{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
         print(f"{Fore.CYAN}实时买卖信号监控 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}{Style.RESET_ALL}")
         print(f"{Fore.CYAN}时间框架: {self.timeframe} | 回看期: {self.lookback_days}天{Style.RESET_ALL}")
         print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
-        
+
         # Count signals
         signal_counts = {'STRONG_BUY': 0, 'BUY': 0, 'HOLD': 0, 'SELL': 0, 'STRONG_SELL': 0}
         for signal in all_signals.values():
             if signal:
                 signal_counts[signal['signal_type']] += 1
-        
+
         print(f"信号统计: 强买{signal_counts['STRONG_BUY']} | "
               f"买{signal_counts['BUY']} | "
               f"持有{signal_counts['HOLD']} | "
               f"卖{signal_counts['SELL']} | "
               f"强卖{signal_counts['STRONG_SELL']}")
         print()
-        
+
         # Print signals sorted by timing value
         valid_signals = [(k, v) for k, v in all_signals.items() if v is not None]
         valid_signals.sort(key=lambda x: x[1]['timing_value'], reverse=True)
-        
+
         for symbol, signal in valid_signals:
             is_new = self.check_signal_change(symbol, signal)
             self.print_signal(symbol, signal, is_new)
             if is_new:
-                self.save_signal(symbol, signal)
+                await self.save_signal(symbol, signal)
                 # Send notification for signals meeting alert thresholds
                 if self._meets_alert_criteria(signal):
                     self.send_notification(symbol, signal)
@@ -670,7 +799,7 @@ class RealTimeSignalMonitor:
                     all_signals[symbol] = signal
                 
                 # Display results
-                self.print_summary(all_signals)
+                await self.print_summary(all_signals)
                 
                 # Wait before next scan
                 print(f"\n{Fore.CYAN}等待下次扫描... ({self.scan_interval}秒后刷新){Style.RESET_ALL}")
@@ -686,31 +815,64 @@ class RealTimeSignalMonitor:
         
         # Final cleanup - close any remaining connections
         print(f"{Fore.CYAN}正在清理资源...{Style.RESET_ALL}")
+        await self.cleanup()
         await asyncio.sleep(1.0)  # Give time for final cleanup
+
+    async def cleanup(self):
+        """清理资源，包括Redis连接"""
+        try:
+            if self.redis_client:
+                await self.redis_client.close()
+                logger.info("Redis connection closed")
+        except Exception as e:
+            logger.warning(f"Error closing Redis connection: {e}")
 
 async def main():
     """Main function"""
-    
-    # Default symbols to monitor (major cryptos)
-    default_symbols = [
-        'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT',
-        'DOGE/USDT', 'MATIC/USDT', 'SOL/USDT', 'DOT/USDT', 'AVAX/USDT',
-        'LINK/USDT', 'UNI/USDT', 'LTC/USDT', 'ALGO/USDT', 'VET/USDT'
-    ]
-    
+    import argparse
+
+    parser = argparse.ArgumentParser(description='TET实时信号监控服务')
+    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 1h, 4h, 1d)')
+    parser.add_argument('--lookback-days', type=int, default=30, help='历史数据天数')
+    parser.add_argument('--scan-interval', type=int, default=60, help='扫描间隔（秒）')
+
+    args = parser.parse_args()
+
+    # Import symbols from config file
+    try:
+        # Add src directory to path for config import
+        src_path = os.path.join(os.path.dirname(__file__), 'src')
+        if src_path not in sys.path:
+            sys.path.append(src_path)
+
+        from config import DEFAULT_SYMBOLS
+        default_symbols = DEFAULT_SYMBOLS
+        logger.info(f"✅ 已从config.py加载 {len(default_symbols)} 个交易对")
+    except ImportError as e:
+        # Fallback to hardcoded symbols if config import fails
+        default_symbols = [
+            'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT',
+            'DOGE/USDT', 'MATIC/USDT', 'SOL/USDT', 'DOT/USDT', 'AVAX/USDT',
+            'LINK/USDT', 'UNI/USDT', 'LTC/USDT', 'ALGO/USDT', 'VET/USDT'
+        ]
+        logger.warning(f"⚠️ 无法从config.py导入交易对列表: {e}，使用默认列表")
+
     print(f"{Fore.GREEN}启动实时买卖信号监控器{Style.RESET_ALL}")
     print(f"监控币种: {', '.join(default_symbols)}")
-    print(f"时间框架: 15分钟")
-    print(f"历史数据: 30天")
-    print(f"扫描间隔: 30秒")
+    print(f"时间框架: {args.timeframe}")
+    print(f"历史数据: {args.lookback_days}天")
+    print(f"扫描间隔: {args.scan_interval}秒")
     print("\n按 Ctrl+C 退出\n")
-    
+
     # Create monitor
     monitor = RealTimeSignalMonitor(
         symbols=default_symbols,
-        timeframe='15m',
-        lookback_days=30
+        timeframe=args.timeframe,
+        lookback_days=args.lookback_days
     )
+
+    # Apply scan interval
+    monitor.scan_interval = args.scan_interval
     
     try:
         await monitor.monitor_symbols()

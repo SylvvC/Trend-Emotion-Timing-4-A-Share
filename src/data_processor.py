@@ -297,16 +297,17 @@ class CryptoDataProcessor:
         
         return processed_data
     
-    async def store_indicators_to_redis(self, symbol: str, indicators: Dict):
+    async def store_indicators_to_redis(self, symbol: str, indicators: Dict, timeframe: str = '1d'):
         """
-        Store calculated indicators to Redis for caching
-        
+        Store calculated indicators to Redis for caching with timeframe support
+
         Args:
             symbol: Trading symbol
             indicators: Dictionary of calculated indicators
+            timeframe: Data timeframe for cache key
         """
         try:
-            key = f"tet_indicators:{symbol}"
+            key = f"tet_indicators:{timeframe}:{symbol}"
             
             # Convert numpy arrays to lists for JSON serialization
             serializable_indicators = {}
@@ -333,18 +334,19 @@ class CryptoDataProcessor:
         except Exception as e:
             logger.error(f"Failed to store indicators for {symbol}: {e}")
     
-    async def load_indicators_from_redis(self, symbol: str) -> Optional[Dict]:
+    async def load_indicators_from_redis(self, symbol: str, timeframe: str = '1d') -> Optional[Dict]:
         """
-        Load cached indicators from Redis
-        
+        Load cached indicators from Redis with timeframe support
+
         Args:
             symbol: Trading symbol
-            
+            timeframe: Data timeframe for cache key
+
         Returns:
             Dictionary of indicators or None if not cached
         """
         try:
-            key = f"tet_indicators:{symbol}"
+            key = f"tet_indicators:{timeframe}:{symbol}"
             cached_data = await self.redis_client.get(key)
             
             if cached_data:
@@ -448,11 +450,11 @@ async def test_data_processor():
                 processed = processor.process_market_data(data)
                 logger.info(f"{symbol} processed data keys: {processed.keys()}")
                 
-                # Test Redis storage
-                await processor.store_indicators_to_redis(symbol, processed)
-                
-                # Test Redis loading
-                loaded_data = await processor.load_indicators_from_redis(symbol)
+                # Test Redis storage with timeframe
+                await processor.store_indicators_to_redis(symbol, processed, "1d")
+
+                # Test Redis loading with timeframe
+                loaded_data = await processor.load_indicators_from_redis(symbol, "1d")
                 if loaded_data:
                     logger.info(f"Successfully loaded cached data for {symbol}")
 

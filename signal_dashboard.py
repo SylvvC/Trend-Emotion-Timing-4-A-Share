@@ -34,16 +34,17 @@ logger = logging.getLogger(__name__)
 
 class SignalDashboard:
     """信号展示面板 - 纯显示，严格按照real_time_signals.py的显示格式"""
-    
-    def __init__(self):
+
+    def __init__(self, timeframe: str = "15m"):
         self.data_processor = None
         self.refresh_interval = 10
         self.is_running = False
-        
+        self.timeframe = timeframe  # 支持多时间框架
+
         # 信号阈值 - 与real_time_signals.py一致
         self.strong_buy_threshold = 1.0
         self.strong_sell_threshold = -1.0
-        
+
         # 数据有效性检查参数
         self.max_data_age_minutes = 10  # 10分钟内的数据才认为有效
         self.min_fresh_signals = 3      # 至少需要3个有效信号才显示榜单
@@ -72,16 +73,17 @@ class SignalDashboard:
         rec_data = await self.data_processor.redis_client.get(rec_key)
         return json.loads(rec_data) if rec_data else None
         
-    def _get_signal_redis_key(self, symbol: str) -> str:
-        """获取信号数据Redis键名"""
-        return f"tet:signal:{symbol.replace('/', '_')}"
+    def _get_signal_redis_key(self, symbol: str, timeframe: str = None) -> str:
+        """获取信号数据Redis键名，包含时间框架信息"""
+        tf = timeframe or self.timeframe
+        return f"tet:signal:{tf}:{symbol.replace('/', '_')}"
     
     async def check_scanner_health(self) -> Dict:
         """检查扫描服务的健康状态"""
         try:
             # 检查最近的扫描活动
             all_symbols = await self.data_processor.redis_client.zrange(
-                "tet:leaderboard:all", 0, -1
+                f"tet:leaderboard:{self.timeframe}:all", 0, -1
             )
             
             if not all_symbols:
@@ -152,7 +154,7 @@ class SignalDashboard:
         try:
             # 从排行榜获取所有符号
             all_symbols = await self.data_processor.redis_client.zrange(
-                "tet:leaderboard:all", 0, -1
+                f"tet:leaderboard:{self.timeframe}:all", 0, -1
             )
             
             if not all_symbols:
@@ -417,10 +419,10 @@ class SignalDashboard:
             # 清屏
             self.clear_screen()
             
-            # 头部信息 - 与real_time_signals.py格式完全一致
+            # 头部信息 - 与real_time_signals.py格式完全一致，显示当前时间框架
             print(f"\n{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
             print(f"{Fore.CYAN}实时买卖信号监控 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}{Style.RESET_ALL}")
-            print(f"{Fore.CYAN}时间框架: 1h | 回看期: 30天{Style.RESET_ALL}")
+            print(f"{Fore.CYAN}时间框架: {self.timeframe} | 回看期: 30天{Style.RESET_ALL}")
             print(f"{Fore.CYAN}{'='*80}{Style.RESET_ALL}")
             
             # 检查扫描服务健康状态
@@ -503,7 +505,7 @@ class SignalDashboard:
         
         # 获取所有有推荐的币种
         symbols_with_rec = []
-        for symbol_bytes in await self.data_processor.redis_client.zrange("tet:leaderboard:all", 0, -1):
+        for symbol_bytes in await self.data_processor.redis_client.zrange(f"tet:leaderboard:{self.timeframe}:all", 0, -1):
             symbol = symbol_bytes.decode('utf-8')
             rec = await self.get_threshold_recommendation(symbol)
             if rec and rec.get('total_signals', 0) >= 5:  # 修复：使用total_signals
@@ -649,18 +651,20 @@ async def main():
     import argparse
     
     parser = argparse.ArgumentParser(description='TET信号展示面板 - 纯显示模式')
-    parser.add_argument('--mode', choices=['dashboard', 'interactive', 'detail'], 
+    parser.add_argument('--mode', choices=['dashboard', 'interactive', 'detail'],
                        default='dashboard', help='运行模式')
     parser.add_argument('--symbol', type=str, help='查看详情的交易对（仅用于detail模式）')
     parser.add_argument('--interval', type=int, default=10, help='刷新间隔（秒）')
+    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
     
     args = parser.parse_args()
     
     print(f"{Fore.GREEN}🚀 启动TET信号展示面板...{Style.RESET_ALL}")
     print(f"纯显示模式 - 数据由快速扫描服务提供")
     print(f"显示格式严格遵照 real_time_signals.py")
-    
-    async with SignalDashboard() as dashboard:
+    print(f"时间框架: {args.timeframe}")
+
+    async with SignalDashboard(timeframe=args.timeframe) as dashboard:
         if args.interval != 10:
             dashboard.refresh_interval = args.interval
         

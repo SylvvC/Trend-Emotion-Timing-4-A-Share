@@ -194,8 +194,8 @@ class TrendEmotionTimingFramework:
         else:
             return "NEUTRAL"
     
-    async def analyze_symbol(self, symbol: str, days: int = 365, 
-                           benchmark_symbol: str = "BTC/USDT") -> Dict:
+    async def analyze_symbol(self, symbol: str, days: int = 365,
+                           benchmark_symbol: str = "BTC/USDT", timeframe: str = "1d") -> Dict:
         """
         Perform complete TET analysis for a single symbol
         
@@ -203,7 +203,8 @@ class TrendEmotionTimingFramework:
             symbol: Trading symbol to analyze
             days: Number of days of historical data
             benchmark_symbol: Benchmark symbol for ratio analysis
-            
+            timeframe: Data timeframe for analysis
+
         Returns:
             Dictionary with complete analysis results
         """
@@ -211,7 +212,7 @@ class TrendEmotionTimingFramework:
             # Fetch market data
             logger.info(f"Analyzing {symbol} with {days} days of data...")
             
-            symbol_data = await self.data_processor.fetch_historical_data(symbol, days)
+            symbol_data = await self.data_processor.fetch_historical_data(symbol, days, timeframe)
             
             if symbol_data.empty:
                 logger.warning(f"No data available for {symbol}")
@@ -219,7 +220,7 @@ class TrendEmotionTimingFramework:
             
             # Fetch benchmark data if symbol is not the benchmark
             if symbol != benchmark_symbol:
-                benchmark_data = await self.data_processor.get_benchmark_data(benchmark_symbol, days)
+                benchmark_data = await self.data_processor.get_benchmark_data(benchmark_symbol, days, timeframe)
                 
                 # Align data
                 symbol_data, benchmark_data = self.data_processor.align_data_with_benchmark(
@@ -251,8 +252,8 @@ class TrendEmotionTimingFramework:
             # Calculate summary statistics
             indicators['summary'] = self._calculate_summary_stats(indicators)
             
-            # Cache results
-            await self.data_processor.store_indicators_to_redis(symbol, indicators)
+            # Cache results with timeframe
+            await self.data_processor.store_indicators_to_redis(symbol, indicators, timeframe)
             
             logger.info(f"Analysis completed for {symbol}")
             return indicators

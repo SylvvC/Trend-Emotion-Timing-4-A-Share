@@ -96,7 +96,7 @@ class RealTimeDataUpdater:
             logger.warning("配置文件导入失败，使用默认交易对列表")
         
         # K线数据配置
-        self.timeframe = '1h'  # 15分钟K线
+        self.timeframe = '15m'  # 15分钟K线
         self.data_days = 30     # 保持30天数据
         
         # 错峰更新配置（在symbols初始化后设置）
@@ -216,13 +216,15 @@ class RealTimeDataUpdater:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         pass
     
-    def _get_redis_key(self, symbol: str) -> str:
-        """获取Redis键名"""
-        return f"tet:kline:{symbol.replace('/', '_')}"
+    def _get_redis_key(self, symbol: str, timeframe: str = None) -> str:
+        """获取Redis键名，包含时间框架信息"""
+        tf = timeframe or self.timeframe
+        return f"tet:kline:{tf}:{symbol.replace('/', '_')}"
     
-    def _get_timestamp_key(self, symbol: str) -> str:
-        """获取时间戳键名"""
-        return f"tet:timestamp:{symbol.replace('/', '_')}"
+    def _get_timestamp_key(self, symbol: str, timeframe: str = None) -> str:
+        """获取时间戳键名，包含时间框架信息"""
+        tf = timeframe or self.timeframe
+        return f"tet:timestamp:{tf}:{symbol.replace('/', '_')}"
         
     def _get_system_status_key(self) -> str:
         """获取系统状态键名"""
@@ -625,11 +627,12 @@ async def main():
     parser.add_argument('--interval', type=int, default=2, help='更新间隔（秒）')
     parser.add_argument('--concurrent', type=int, default=15, help='并发请求数')
     parser.add_argument('--max-age', type=int, default=180, help='数据最大延迟（秒）')
+    parser.add_argument('--timeframe', type=str, default='15m', help='K线时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
     
     args = parser.parse_args()
     
     logger.info("启动TET实时数据更新服务...")
-    logger.info(f"配置: 间隔{args.interval}秒, 并发{args.concurrent}, 最大延迟{args.max_age}秒")
+    logger.info(f"配置: 间隔{args.interval}秒, 并发{args.concurrent}, 最大延迟{args.max_age}秒, 时间框架{args.timeframe}")
 
     async with RealTimeDataUpdater() as updater:
 
@@ -641,6 +644,8 @@ async def main():
             updater.semaphore = Semaphore(args.concurrent)
         if args.max_age != 540:
             updater.max_data_age = args.max_age
+        if args.timeframe != '15m':
+            updater.timeframe = args.timeframe
 
         # 启动前进行健康检查
         health = await updater.performance_health_check()

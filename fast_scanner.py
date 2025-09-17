@@ -216,7 +216,8 @@ class FastScanner:
              telegram_bot_token: str = None, telegram_chat_id: str = None,
              enable_trading: bool = False, api_key: str = None, api_secret: str = None,
              test_trading: bool = False, max_positions: int = None,
-             stop_loss_pct: float = None, take_profit_pct: float = None):
+             stop_loss_pct: float = None, take_profit_pct: float = None,
+             timeframe: str = "15m"):
         
 
         # 添加通知配置
@@ -236,6 +237,9 @@ class FastScanner:
         
         # 历史信号缓存，用于检测新信号
         self.last_signals = {}
+
+        # 时间框架配置
+        self.timeframe = timeframe
 
         # 合约交易功能
         self.enable_trading = enable_trading
@@ -323,13 +327,15 @@ class FastScanner:
         if self.thread_pool:
             self.thread_pool.shutdown(wait=True)
     
-    def _get_kline_redis_key(self, symbol: str) -> str:
-        """获取K线数据Redis键名"""
-        return f"tet:kline:{symbol.replace('/', '_')}"
-    
-    def _get_signal_redis_key(self, symbol: str) -> str:
-        """获取信号数据Redis键名"""
-        return f"tet:signal:{symbol.replace('/', '_')}"
+    def _get_kline_redis_key(self, symbol: str, timeframe: str = None) -> str:
+        """获取K线数据Redis键名，包含时间框架"""
+        tf = timeframe or self.timeframe
+        return f"tet:kline:{tf}:{symbol.replace('/', '_')}"
+
+    def _get_signal_redis_key(self, symbol: str, timeframe: str = None) -> str:
+        """获取信号数据Redis键名，包含时间框架"""
+        tf = timeframe or self.timeframe
+        return f"tet:signal:{tf}:{symbol.replace('/', '_')}"
     
 
     def _meets_alert_criteria(self, signal_data: Dict) -> bool:
@@ -670,7 +676,7 @@ class FastScanner:
             )
             
             # 同时更新信号排行榜（按timing_indicator排序）
-            await self._update_signal_leaderboard(symbol, signal_data)
+            await self._update_signal_leaderboard(symbol, signal_data, self.timeframe)
             
             # 检查是否是新信号并发送通知
             is_new_signal = self.check_signal_change(symbol, signal_data)
@@ -694,34 +700,36 @@ class FastScanner:
         except Exception as e:
             logger.error(f"{symbol}: 存储信号结果失败: {e}")
     
-    async def _update_signal_leaderboard(self, symbol: str, signal_data: Dict):
-        """更新信号排行榜"""
+    async def _update_signal_leaderboard(self, symbol: str, signal_data: Dict, timeframe: str = None):
+        """更新信号排行榜 - 支持多时间框架"""
         try:
+            tf = timeframe or self.timeframe
+
             # 买入信号排行榜（timing_indicator > 1.0）
             if signal_data['timing_indicator'] > 1.0:
                 await self.data_processor.redis_client.zadd(
-                    "tet:leaderboard:buy",
+                    f"tet:leaderboard:{tf}:buy",
                     {symbol: signal_data['timing_indicator']}
                 )
-            
+
             # 卖出信号排行榜（timing_indicator < -1.0）
             if signal_data['timing_indicator'] < -1.0:
                 await self.data_processor.redis_client.zadd(
-                    "tet:leaderboard:sell",
+                    f"tet:leaderboard:{tf}:sell",
                     {symbol: abs(signal_data['timing_indicator'])}
                 )
-            
+
             # 全部信号列表（按绝对值排序）
             await self.data_processor.redis_client.zadd(
-                "tet:leaderboard:all",
+                f"tet:leaderboard:{tf}:all",
                 {symbol: abs(signal_data['timing_indicator'])}
             )
-            
+
             # 设置排行榜过期时间（1小时）
-            await self.data_processor.redis_client.expire("tet:leaderboard:buy", 3600)
-            await self.data_processor.redis_client.expire("tet:leaderboard:sell", 3600)
-            await self.data_processor.redis_client.expire("tet:leaderboard:all", 3600)
-            
+            await self.data_processor.redis_client.expire(f"tet:leaderboard:{tf}:buy", 3600)
+            await self.data_processor.redis_client.expire(f"tet:leaderboard:{tf}:sell", 3600)
+            await self.data_processor.redis_client.expire(f"tet:leaderboard:{tf}:all", 3600)
+
         except Exception as e:
             logger.error(f"更新排行榜失败: {e}")
 
@@ -908,6 +916,7 @@ async def main():
     parser = argparse.ArgumentParser(description='TET快速扫描服务 - 原始逻辑版')
     parser.add_argument('--once', action='store_true', help='只执行一次扫描后退出')
     parser.add_argument('--interval', type=int, default=60, help='扫描间隔（秒）')
+    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
     # 添加通知参数
     parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f')
     parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
@@ -966,7 +975,8 @@ async def main():
         test_trading=args.test_trading,
         max_positions=args.max_positions,
         stop_loss_pct=stop_loss_pct,
-        take_profit_pct=take_profit_pct
+        take_profit_pct=take_profit_pct,
+        timeframe=args.timeframe
     ) as scanner:
         if args.interval != 60:
             scanner.scan_interval = args.interval
