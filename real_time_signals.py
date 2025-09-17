@@ -64,7 +64,7 @@ class DingTalk:
     def __init__(self, webhook: str, secret: str = None):
         self.webhook = webhook
         self.secret = secret
-        self._last_alert_ts = 0
+        self._last_alert_ts = {}  # 按交易对分别记录上次告警时间戳
 
     def gen_dingtalk_signed_url(self, base_url, access_token, secret):
         timestamp = str(round(time.time() * 1000))
@@ -76,13 +76,18 @@ class DingTalk:
         signed_url = f"{base_url}?access_token={access_token}&timestamp={timestamp}&sign={sign}"
         return signed_url
 
-    def send(self, title: str, text_lines: List[str], cooldown: int = 60):
+    def send(self, title: str, text_lines: List[str], cooldown: int = 60, symbol: str = None):
         if not self.webhook:
             return
+
+        # 使用symbol作为key，如果没有symbol就用全局key
+        key = symbol if symbol else 'global'
         now = time.time()
-        if now - self._last_alert_ts < cooldown:
+
+        if key in self._last_alert_ts and now - self._last_alert_ts[key] < cooldown:
             return
-        self._last_alert_ts = now
+
+        self._last_alert_ts[key] = now
         
         content = "\n".join(text_lines)
         payload = {
@@ -122,19 +127,23 @@ class Telegram:
     def __init__(self, bot_token: str, chat_id: str):
         self.bot_token = bot_token
         self.chat_id = chat_id
-        self._last_alert_ts = 0
+        self._last_alert_ts = {}  # 按交易对分别记录上次告警时间戳
         self.api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
 
-    def send(self, title: str, text_lines: List[str], cooldown: int = 60):
+    def send(self, title: str, text_lines: List[str], cooldown: int = 60, symbol: str = None):
         if not self.bot_token or not self.chat_id:
             logger.warning("[Telegram] Bot token or chat ID not configured")
             return
-        
+
+        # 使用symbol作为key，如果没有symbol就用全局key
+        key = symbol if symbol else 'global'
         now = time.time()
-        if now - self._last_alert_ts < cooldown:
-            logger.info(f"[Telegram] Cooldown active, skipping message. Last sent: {now - self._last_alert_ts:.1f}s ago")
+
+        if key in self._last_alert_ts and now - self._last_alert_ts[key] < cooldown:
+            logger.info(f"[Telegram] Cooldown active for {key}, skipping message. Last sent: {now - self._last_alert_ts[key]:.1f}s ago")
             return
-        self._last_alert_ts = now
+
+        self._last_alert_ts[key] = now
         
         logger.info(f"[Telegram] Sending message to chat {self.chat_id}")
         
@@ -562,8 +571,8 @@ class RealTimeSignalMonitor:
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
-        # 发送钉钉告警 (60秒冷却时间避免刷屏)
-        self.dingtalk.send(title, text_lines, cooldown=60)
+        # 发送钉钉告警 (60秒冷却时间避免刷屏，按交易对分别计时)
+        self.dingtalk.send(title, text_lines, cooldown=60, symbol=symbol)
         
     def send_telegram_alert(self, symbol: str, signal: Dict):
         """发送Telegram告警 - 仅针对满足阈值条件的信号"""
@@ -588,8 +597,8 @@ class RealTimeSignalMonitor:
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
-        # 发送Telegram告警 (60秒冷却时间避免刷屏)
-        self.telegram.send(title, text_lines, cooldown=60)
+        # 发送Telegram告警 (60秒冷却时间避免刷屏，按交易对分别计时)
+        self.telegram.send(title, text_lines, cooldown=60, symbol=symbol)
         
     def send_notification(self, symbol: str, signal: Dict):
         """发送通知 - 集成钉钉、Telegram告警和系统通知"""

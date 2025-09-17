@@ -33,7 +33,7 @@ def main():
     parser.add_argument('--telegram-token', type=str, default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M",
                        help='Telegram机器人Token')
     # default="-4820667365",
-    parser.add_argument('--telegram-chat-id', type=str, default="-4820667365",
+    parser.add_argument('--telegram-chat-id', type=str, default="-1003072170844",
                        help='Telegram聊天ID:516247713')
     
     args = parser.parse_args()
