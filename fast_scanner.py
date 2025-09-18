@@ -360,7 +360,7 @@ class FastScanner:
         
         # 检查timing显著变化 (>0.2)
         timing_diff = abs(new_signal['timing_indicator'] - last_signal['timing_indicator'])
-        if timing_diff > 0.1:
+        if timing_diff > 0.05:
             return True
         
         return False
