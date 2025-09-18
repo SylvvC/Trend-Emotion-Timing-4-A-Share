@@ -217,7 +217,8 @@ class FastScanner:
              enable_trading: bool = False, api_key: str = None, api_secret: str = None,
              test_trading: bool = False, max_positions: int = None,
              stop_loss_pct: float = None, take_profit_pct: float = None,
-             timeframe: str = "15m"):
+             timeframe: str = "15m", enable_martingale: bool = False,
+             martingale_max_levels: int = 3, martingale_multiplier: float = 2.0):
         
 
         # 添加通知配置
@@ -257,13 +258,16 @@ class FastScanner:
                 api_key=api_key,
                 api_secret=api_secret,
                 leverage=20,  # 20倍杠杆
-                position_size_usdt=100.0,  # 5U开仓，100U总仓位
+                position_size_usdt=100.0,  # 100U总仓位
                 testnet=False,  # 实盘交易
                 dingtalk_webhook=dingtalk_webhook,  # 钉钉通知开仓
                 dingtalk_secret=dingtalk_secret,
                 max_positions=self.max_positions,  # 传递最大持仓数
                 stop_loss_pct=self.stop_loss_pct,  # 传递止损百分比
-                take_profit_pct=self.take_profit_pct  # 传递止盈百分比
+                take_profit_pct=self.take_profit_pct,  # 传递止盈百分比
+                enable_martingale=enable_martingale,  # 马丁格尔开关
+                martingale_max_levels=martingale_max_levels,  # 马丁最大层数
+                martingale_multiplier=martingale_multiplier  # 马丁递增倍率
             )
             if test_trading:
                 logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
@@ -935,6 +939,11 @@ async def main():
     parser.add_argument('--max-positions', type=int, default=5, help='最大同时持仓数量 (默认: 5)')
     parser.add_argument('--stop-loss', type=float, default=3.0, help='止损百分比 (默认: 3.0%)')
     parser.add_argument('--take-profit', type=float, default=8.0, help='止盈百分比 (默认: 8.0%)')
+
+    # 马丁格尔参数
+    parser.add_argument('--enable-martingale', action='store_true', help='启用马丁格尔策略')
+    parser.add_argument('--martingale-levels', type=int, default=3, help='马丁最大层数 (默认: 3, 总共4次开仓)')
+    parser.add_argument('--martingale-multiplier', type=float, default=2.0, help='马丁递增倍率 (默认: 2.0)')
     
     args = parser.parse_args()
 
@@ -961,6 +970,8 @@ async def main():
     # 如果启用了交易，显示风控参数
     if args.enable_trading or args.test_trading:
         logger.info(f"📊 风控配置: 最大持仓{args.max_positions}个, 止损{args.stop_loss}%, 止盈{args.take_profit}%")
+        if args.enable_martingale:
+            logger.info(f"🔄 马丁配置: 启用马丁格尔策略, 最大{args.martingale_levels}层, 倍率{args.martingale_multiplier}x")
 
     # 转换风控参数为小数形式
     stop_loss_pct = args.stop_loss / 100.0 if args.stop_loss else None
@@ -978,7 +989,10 @@ async def main():
         max_positions=args.max_positions,
         stop_loss_pct=stop_loss_pct,
         take_profit_pct=take_profit_pct,
-        timeframe=args.timeframe
+        timeframe=args.timeframe,
+        enable_martingale=args.enable_martingale,
+        martingale_max_levels=args.martingale_levels,
+        martingale_multiplier=args.martingale_multiplier
     ) as scanner:
         if args.interval != 60:
             scanner.scan_interval = args.interval

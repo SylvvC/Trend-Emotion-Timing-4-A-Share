@@ -58,6 +58,17 @@ class DingTalkNotifier:
                     f"**信号强度:** {details.get('signal_strength', 0):.3f}",
                     f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
                 ]
+            elif action == "martingale_add":
+                title = f"🔄 马丁加仓通知 - {symbol}"
+                text_lines = [
+                    f"## 🔄 **马丁格尔加仓**",
+                    f"**交易对:** {symbol}",
+                    f"**层级:** 第{details.get('level', 1)}层",
+                    f"**加仓价:** ${details.get('add_price', 0):.6f}",
+                    f"**加仓量:** {details.get('add_size', 0):.6f}",
+                    f"**累计投入:** ${details.get('total_invested', 0):.2f}",
+                    f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
+                ]
             elif action == "close_position":
                 title = f"📈 平仓通知 - {symbol}"
                 pnl_emoji = "💰" if details.get('pnl_usdt', 0) > 0 else "💸"
@@ -112,16 +123,26 @@ class FuturesTrader:
                  leverage: int = 20, position_size_usdt: float = 100.0,
                  testnet: bool = False, dingtalk_webhook: str = None,
                  dingtalk_secret: str = None, max_positions: int = None,
-                 stop_loss_pct: float = None, take_profit_pct: float = None):
+                 stop_loss_pct: float = None, take_profit_pct: float = None,
+                 enable_martingale: bool = False, martingale_max_levels: int = 3,
+                 martingale_multiplier: float = 2.0):
         """
         初始化合约交易器
-        
+
         Args:
             api_key: 交易所API密钥
             api_secret: 交易所API密文
             leverage: 杠杆倍数，默认20倍
-            position_size_usdt: 仓位大小(USDT)，默认200U
-            testnet: 是否使用测试网，默认True
+            position_size_usdt: 仓位大小(USDT)，默认100U
+            testnet: 是否使用测试网，默认False
+            dingtalk_webhook: 钉钉机器人webhook
+            dingtalk_secret: 钉钉机器人密钥
+            max_positions: 最大持仓数量
+            stop_loss_pct: 止损百分比
+            take_profit_pct: 止盈百分比
+            enable_martingale: 是否启用马丁格尔策略
+            martingale_max_levels: 马丁最大层数（默认3层，总共4次开仓）
+            martingale_multiplier: 马丁递增倍率（默认2.0）
         """
         self.api_key = api_key
         self.api_secret = api_secret
@@ -138,6 +159,11 @@ class FuturesTrader:
         self.max_positions = max_positions if max_positions is not None else 5  # 最大同时持仓数量
         self.stop_loss_pct = stop_loss_pct if stop_loss_pct is not None else 0.03  # 止损百分比 3%
         self.take_profit_pct = take_profit_pct if take_profit_pct is not None else 0.08  # 止盈百分比 8%
+
+        # 马丁格尔策略参数
+        self.enable_martingale = enable_martingale
+        self.martingale_max_levels = martingale_max_levels
+        self.martingale_multiplier = martingale_multiplier
 
         # 挂单设置
         self.use_limit_orders = True  # 优先使用挂单减少手续费
@@ -484,6 +510,28 @@ class FuturesTrader:
                     'stop_loss_price': self._safe_float(entry_price * (1 - self.stop_loss_pct)),
                     'take_profit_price': self._safe_float(entry_price * (1 + self.take_profit_pct))
                 }
+
+                # 如果启用马丁格尔策略，初始化马丁字段
+                if self.enable_martingale:
+                    position_value = self._safe_float(quantity * entry_price)
+                    position_info.update({
+                        'is_martingale': True,
+                        'martingale_level': 1,
+                        'martingale_history': [{
+                            'level': 1,
+                            'size': self._safe_float(quantity),
+                            'price': entry_price,
+                            'time': datetime.now().isoformat(),
+                            'order_id': str(order.get('id', '')),
+                            'invested_usdt': position_value
+                        }],
+                        'base_position_size': self.position_size_usdt,
+                        'total_invested_usdt': position_value
+                    })
+                else:
+                    position_info.update({
+                        'is_martingale': False
+                    })
                 
                 self.active_positions[symbol] = position_info
                 
@@ -810,25 +858,235 @@ class FuturesTrader:
         """处理交易信号"""
         if not self.trading_enabled:
             return False
-        
+
         signal_type = signal.get('signal_type')
-        
+
         # 只处理买入信号（做多）
         if signal_type in ['STRONG_BUY', 'BUY']:
             price = signal.get('price', 0)
             timing_value = signal.get('timing_value', 0)
             confidence = signal.get('confidence', 0)
-            
+
             # 记录交易信号
             logger.info(f"收到交易信号: {symbol} {signal_type}, "
                        f"价格: {price}, 时机值: {timing_value:.3f}, 置信度: {confidence:.1f}%")
-            
-            # 开多仓
-            success = await self.open_long_position(symbol, price, signal)
-            return success
-        
+
+            # 检查是否已有持仓
+            if symbol not in self.active_positions:
+                # 正常开仓
+                success = await self.open_long_position(symbol, price, signal)
+                return success
+            else:
+                # 如果启用马丁策略且已有持仓，尝试马丁加仓
+                if self.enable_martingale:
+                    success = await self.handle_martingale_signal(symbol, signal)
+                    return success
+                else:
+                    # 原逻辑：已有持仓时跳过
+                    logger.info(f"已有 {symbol} 持仓，跳过开仓")
+                    return False
+
         return False
-    
+
+    # ==================== 马丁格尔策略方法 ====================
+
+    async def handle_martingale_signal(self, symbol: str, signal: Dict) -> bool:
+        """处理马丁格尔信号"""
+        try:
+            position = self.active_positions.get(symbol)
+            if not position:
+                logger.error(f"马丁加仓失败: {symbol} 没有活跃持仓")
+                return False
+
+            # 检查是否可以加仓
+            if not self.can_add_martingale_level(symbol):
+                logger.info(f"马丁加仓跳过: {symbol} 已达到最大层数或不满足条件")
+                return False
+
+            # 执行马丁加仓
+            success = await self.add_martingale_position(symbol, signal)
+            return success
+
+        except Exception as e:
+            logger.error(f"马丁信号处理失败: {symbol} - {e}")
+            return False
+
+    def can_add_martingale_level(self, symbol: str) -> bool:
+        """检查是否可以加仓"""
+        try:
+            position = self.active_positions.get(symbol)
+            if not position:
+                return False
+
+            # 检查是否是马丁持仓
+            if not position.get('is_martingale', False):
+                logger.info(f"{symbol}: 非马丁持仓，无法加仓")
+                return False
+
+            # 检查当前层级
+            current_level = position.get('martingale_level', 0)
+            max_level = self.martingale_max_levels + 1  # +1 因为包含初始层级
+
+            if current_level >= max_level:
+                logger.info(f"{symbol}: 已达到最大马丁层数 {max_level}")
+                return False
+
+            return True
+
+        except Exception as e:
+            logger.error(f"检查马丁加仓条件失败: {symbol} - {e}")
+            return False
+
+    def get_next_martingale_size(self, symbol: str) -> float:
+        """计算下次马丁加仓数量"""
+        try:
+            position = self.active_positions.get(symbol)
+            if not position:
+                return 0.0
+
+            base_size = position.get('base_position_size', self.position_size_usdt)
+            current_level = position.get('martingale_level', 1)
+
+            # 计算下一层级的仓位大小：base_size * multiplier^level
+            next_level = current_level + 1
+            next_size_usdt = base_size * (self.martingale_multiplier ** (next_level - 1))
+
+            logger.debug(f"{symbol}: 计算马丁仓位 - 当前层级:{current_level}, 下层级:{next_level}, 下次仓位:{next_size_usdt}U")
+            return self._safe_float(next_size_usdt)
+
+        except Exception as e:
+            logger.error(f"计算马丁仓位失败: {symbol} - {e}")
+            return 0.0
+
+    async def add_martingale_position(self, symbol: str, signal: Dict) -> bool:
+        """马丁加仓"""
+        try:
+            position = self.active_positions.get(symbol)
+            if not position:
+                logger.error(f"马丁加仓失败: {symbol} 没有活跃持仓")
+                return False
+
+            # 获取当前市场价格
+            ticker = await self.exchange.fetch_ticker(symbol)
+            current_price = self._safe_float(ticker.get('last', 0))
+            signal_price = self._safe_float(signal.get('price', 0))
+
+            # 价格安全检查
+            if current_price <= 0:
+                logger.error(f"马丁加仓失败: {symbol} 获取到无效价格")
+                return False
+
+            price_diff_pct = abs(signal_price - current_price) / current_price * 100
+            if price_diff_pct > 5:
+                logger.warning(f"{symbol}: 马丁加仓价格偏差过大 {price_diff_pct:.2f}%，使用市场价格")
+
+            # 使用市场价格
+            price = current_price
+
+            # 计算加仓数量
+            next_size_usdt = self.get_next_martingale_size(symbol)
+            if next_size_usdt <= 0:
+                logger.error(f"马丁加仓失败: {symbol} 计算仓位大小失败")
+                return False
+
+            quantity = self._safe_float(next_size_usdt / price)
+            if quantity <= 0:
+                logger.error(f"马丁加仓失败: {symbol} 计算数量失败")
+                return False
+
+            logger.info(f"🔄 执行马丁加仓: {symbol}, 价格: {price:.6f}, 数量: {quantity:.6f}, 金额: {next_size_usdt:.2f}U")
+
+            # 执行市价加仓订单
+            order = await self.exchange.create_market_buy_order(
+                symbol=symbol,
+                amount=quantity,
+                params={'type': 'future'}
+            )
+
+            if order['status'] == 'closed':
+                # 更新持仓信息
+                actual_price = self._safe_float(order.get('average', price), price)
+                actual_quantity = self._safe_float(order.get('filled', quantity), quantity)
+                actual_value = self._safe_float(actual_quantity * actual_price)
+
+                # 更新马丁持仓
+                await self.update_martingale_position(symbol, {
+                    'level': position['martingale_level'] + 1,
+                    'size': actual_quantity,
+                    'price': actual_price,
+                    'time': datetime.now().isoformat(),
+                    'order_id': str(order.get('id', '')),
+                    'invested_usdt': actual_value
+                })
+
+                logger.info(f"✅ 马丁加仓成功: {symbol}, 层级: {position['martingale_level'] + 1}, "
+                          f"加仓价格: {actual_price:.6f}, 加仓数量: {actual_quantity:.6f}")
+
+                # 发送马丁加仓通知
+                if hasattr(self, 'dingtalk') and self.dingtalk:
+                    self.dingtalk.send_trading_notification("martingale_add", symbol, {
+                        'level': position['martingale_level'] + 1,
+                        'add_price': actual_price,
+                        'add_size': actual_quantity,
+                        'total_invested': position.get('total_invested_usdt', 0) + actual_value
+                    })
+
+                return True
+            else:
+                logger.error(f"马丁加仓订单失败: {symbol}, 订单状态: {order.get('status')}")
+                return False
+
+        except Exception as e:
+            logger.error(f"马丁加仓异常: {symbol} - {e}")
+            return False
+
+    async def update_martingale_position(self, symbol: str, new_trade: Dict):
+        """更新马丁持仓信息"""
+        try:
+            position = self.active_positions.get(symbol)
+            if not position:
+                logger.error(f"更新马丁持仓失败: {symbol} 没有活跃持仓")
+                return
+
+            # 添加新的交易记录
+            history = position.get('martingale_history', [])
+            history.append(new_trade)
+
+            # 计算新的总量和平均成本
+            total_size = sum(self._safe_float(trade.get('size', 0)) for trade in history)
+            total_cost = sum(self._safe_float(trade.get('size', 0)) * self._safe_float(trade.get('price', 0)) for trade in history)
+            average_price = self._safe_float(total_cost / total_size) if total_size > 0 else 0
+            total_invested = sum(self._safe_float(trade.get('invested_usdt', 0)) for trade in history)
+
+            # 更新持仓信息
+            position.update({
+                'martingale_level': new_trade['level'],
+                'martingale_history': history,
+                'size': total_size,
+                'entry_price': average_price,
+                'total_invested_usdt': total_invested,
+                'order_id': new_trade['order_id']  # 更新为最新订单ID
+            })
+
+            # 重新计算止损止盈 - 基于新的平均成本
+            new_stop_loss = self._safe_float(average_price * (1 - self.stop_loss_pct))
+            new_take_profit = self._safe_float(average_price * (1 + self.take_profit_pct))
+
+            position.update({
+                'stop_loss_price': new_stop_loss,
+                'take_profit_price': new_take_profit
+            })
+
+            logger.info(f"📊 {symbol} 马丁持仓更新: 层级{new_trade['level']}, "
+                       f"总量{total_size:.6f}, 平均成本{average_price:.6f}, "
+                       f"新止损{new_stop_loss:.6f}, 新止盈{new_take_profit:.6f}")
+
+            # 保存到Redis
+            await self.save_positions()
+
+        except Exception as e:
+            logger.error(f"更新马丁持仓失败: {symbol} - {e}")
+
     def get_positions_summary(self) -> Dict:
         """获取持仓摘要"""
         if not self.active_positions:
