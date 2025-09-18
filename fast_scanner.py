@@ -385,6 +385,7 @@ class FastScanner:
             f"**价格:** ${signal_data['price']:.6f}",
             f"**指标:** {signal_data['timing_indicator']:.3f}",
             f"**置信度:** {signal_data['confidence']:.1f}%",
+            f"**时间框架:** {self.timeframe}",
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
@@ -411,6 +412,7 @@ class FastScanner:
             f"**价格:** ${signal_data['price']:.6f}",
             f"**指标:** {signal_data['timing_indicator']:.3f}",
             f"**置信度:** {signal_data['confidence']:.1f}%",
+            f"**时间框架:** {self.timeframe}",
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         

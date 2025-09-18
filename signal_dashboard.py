@@ -317,7 +317,7 @@ class SignalDashboard:
               f"{symbol:12} ${signal['price']:8.6f} "
               f"时机:{signal['timing_value']:6.3f} "
               f"信心:{signal['confidence']:5.1f}% "
-              f"[{timestamp}]")
+              f"[{self.timeframe}] [{timestamp}]")
         
         # 显示高优先级信号的解释 - 与real_time_signals.py逻辑一致
         if is_new and signal['urgency'] == 'HIGH':
@@ -388,7 +388,7 @@ class SignalDashboard:
                     f"{symbol:15}  ${signal['price']:10.6f}  "
                     f"时机:{signal['timing_value']:6.3f}  "
                     f"信心:{signal['confidence']:5.1f}%  "
-                    f"[{timestamp}]")
+                    f"[{self.timeframe}] [{timestamp}]")
         
         # 追加阈值信息（如果有的话）
         threshold_info = ""

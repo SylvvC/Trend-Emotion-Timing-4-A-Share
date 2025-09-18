@@ -285,8 +285,8 @@ class RealTimeSignalMonitor:
         self.strong_sell_threshold = -1.0
         
         # 实际报警阈值 (更严格的标准)
-        self.alert_timing_threshold = 1.6     # timing指标阈值
-        self.alert_confidence_threshold = 80  # 置信度阈值
+        self.alert_timing_threshold = 1.5     # timing指标阈值
+        self.alert_confidence_threshold = 75  # 置信度阈值
         
         # Initialize DingTalk alerter
         self.dingtalk = None
@@ -698,7 +698,7 @@ class RealTimeSignalMonitor:
               f"{symbol:12} ${signal['price']:8.6f} "
               f"时机:{signal['timing_value']:6.3f} "
               f"信心:{signal['confidence']:5.1f}% "
-              f"[{timestamp}]")
+              f"[{self.timeframe}] [{timestamp}]")
         
         if is_new and signal['urgency'] == 'HIGH':
             print(f"     {Fore.CYAN}>>> {signal['explanation']}{Style.RESET_ALL}")
@@ -754,13 +754,14 @@ class RealTimeSignalMonitor:
         signal_color = "绿色" if signal['signal_type'] == 'STRONG_BUY' else "红色"
         
         title = f"🔔 邪修MACD信号 - {symbol}"
-        
+
         text_lines = [
             f"## {signal_emoji} **{signal['signal_type']}**",
             f"**交易对:** {symbol}",
             f"**价格:** ${signal['price']:.6f}",
             f"**指标:** {signal['timing_value']:.3f}",
             f"**置信度:** {signal['confidence']:.1f}%",
+            f"**时间框架:** {self.timeframe}",
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
@@ -780,13 +781,14 @@ class RealTimeSignalMonitor:
         signal_emoji = "🚀" if signal['signal_type'] == 'STRONG_BUY' else "🔻"
         
         title = f"🔔 邪修MACD信号 - {symbol}"
-        
+
         text_lines = [
             f"## {signal_emoji} **{signal['signal_type']}**",
             f"**交易对:** {symbol}",
             f"**价格:** ${signal['price']:.6f}",
             f"**指标:** {signal['timing_value']:.3f}",
             f"**置信度:** {signal['confidence']:.1f}%",
+            f"**时间框架:** {self.timeframe}",
             f"**时间:** {datetime.now().strftime('%H:%M:%S')}"
         ]
         
