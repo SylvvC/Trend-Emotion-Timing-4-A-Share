@@ -106,9 +106,15 @@ Analysis Applications:
 ### Redis Database Structure
 - Database 0: Open Interest data
 - Database 1: Liquidation data
-- Database 2: Signal storage
+- Database 2: Signal storage, signal history, position management
 - Database 3: Order book data
 - Database 4: Ticker data
+
+#### Key Redis Data Types
+- `tet:signal_history:{timeframe}`: Signal history for integrated monitoring
+- `tet:futures:active_positions`: Active trading positions
+- `tet:signal:{timeframe}:{symbol}`: Individual signal data
+- `tet:leaderboard:{timeframe}:{type}`: Signal rankings (buy/sell/all)
 
 ### Testing Strategy
 - `quick_test.py`: Fast functionality validation
@@ -124,7 +130,8 @@ Analysis Applications:
 
 ### Data Caching
 - Redis is used for intelligent caching to avoid redundant API calls
-- Signal history is stored in `signal_history.json` for analysis
+- Signal history is stored in Redis for both monitoring architectures
+- Position management history is stored in Redis for futures trading
 - Logs are written to `tet_analyzer.log` and `tet_signals.log`
 
 ### Visualization Control
@@ -133,10 +140,21 @@ Analysis Applications:
 - Charts include trend-emotion scatter plots and time series analysis
 
 ### Real-Time Architecture
-The monitoring system uses a three-service architecture:
-1. **Data Updater**: Background data fetching service
-2. **Fast Scanner**: Rapid signal scanning across symbols
-3. **Dashboard**: Real-time signal display panel
+The project includes two distinct monitoring architectures:
+
+#### Integrated Monitoring (Single Process)
+- **real_time_signals.py**: Comprehensive all-in-one monitoring with data fetching, signal calculation, and display
+- **start_monitor.py**: Enhanced launcher for the integrated monitoring system
+- Features: Built-in caching, direct API calls, unified signal processing
+
+#### Decoupled Monitoring (Three-Service Architecture)
+1. **real_time_data_updater.py**: Background data fetching and Redis caching service
+2. **fast_scanner.py**: Rapid signal scanning reading from Redis cache
+3. **signal_dashboard.py**: Real-time signal display panel reading from Redis
+
+Each architecture serves different use cases:
+- **Integrated**: Simpler deployment, self-contained, good for development/testing
+- **Decoupled**: Better scalability, fault isolation, production-ready with service separation
 
 ### Backtest System
 Enhanced backtest (`tet_backtest_enhanced.py`) features:

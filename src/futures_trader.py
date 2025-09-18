@@ -292,6 +292,10 @@ class FuturesTrader:
                     logger.warning(f"⚠️  市场数据加载失败: {market_error}")
                 
                 logger.info("🎉 合约交易器初始化成功")
+
+                # 加载持仓信息
+                await self.load_positions()
+
                 self.trading_enabled = True
                 return True
             else:
@@ -464,24 +468,27 @@ class FuturesTrader:
                 )
             
             if order['status'] == 'closed':
-                # 记录持仓信息
+                # 安全获取订单价格
+                entry_price = self._safe_float(order.get('average', price), price)
+
+                # 记录持仓信息 - 使用安全的数值转换
                 position_info = {
-                    'symbol': symbol,
+                    'symbol': str(symbol),
                     'side': 'long',
-                    'size': quantity,
-                    'entry_price': order.get('average', price),
-                    'leverage': self.leverage,
+                    'size': self._safe_float(quantity),
+                    'entry_price': entry_price,
+                    'leverage': self._safe_int(self.leverage),
                     'open_time': datetime.now().isoformat(),
-                    'signal_info': signal_info,
-                    'order_id': order['id'],
-                    'stop_loss_price': price * (1 - self.stop_loss_pct),
-                    'take_profit_price': price * (1 + self.take_profit_pct)
+                    'signal_info': signal_info if isinstance(signal_info, dict) else {},
+                    'order_id': str(order.get('id', '')),
+                    'stop_loss_price': self._safe_float(entry_price * (1 - self.stop_loss_pct)),
+                    'take_profit_price': self._safe_float(entry_price * (1 + self.take_profit_pct))
                 }
                 
                 self.active_positions[symbol] = position_info
                 
                 # 保存持仓记录
-                self.save_positions()
+                await self.save_positions()
                 
                 logger.info(f"开多仓成功: {symbol}, 入场价: {order.get('average', price):.4f}, "
                           f"数量: {quantity}, 订单ID: {order['id']}")
@@ -553,7 +560,7 @@ class FuturesTrader:
 
                 # 移除持仓记录
                 del self.active_positions[symbol]
-                self.save_positions()
+                await self.save_positions()
 
                 return True
             else:
@@ -565,53 +572,239 @@ class FuturesTrader:
             return False
     
     async def check_risk_management(self):
-        """风险管理检查"""
+        """风险管理检查 - 增强数据安全性"""
         if not self.trading_enabled or not self.active_positions:
             return
-        
+
         try:
             for symbol, position in list(self.active_positions.items()):
-                # 获取当前价格
-                ticker = await self.exchange.fetch_ticker(symbol)
-                current_price = ticker['last']
-                
-                entry_price = position['entry_price']
-                stop_loss_price = position['stop_loss_price']
-                take_profit_price = position['take_profit_price']
-                
-                # 检查止损
-                if current_price <= stop_loss_price:
-                    logger.warning(f"触发止损: {symbol}, 当前价格: {current_price}, 止损价: {stop_loss_price}")
-                    await self.close_position(symbol, "止损")
-                    continue
-                
-                # 检查止盈
-                if current_price >= take_profit_price:
-                    logger.info(f"触发止盈: {symbol}, 当前价格: {current_price}, 止盈价: {take_profit_price}")
-                    await self.close_position(symbol, "止盈")
+                try:
+                    # 获取当前价格
+                    ticker = await self.exchange.fetch_ticker(symbol)
+                    current_price = self._safe_float(ticker.get('last', 0))
+
+                    if current_price <= 0:
+                        logger.warning(f"获取到无效价格: {symbol}, 价格: {current_price}, 跳过风险检查")
+                        continue
+
+                    # 安全获取持仓信息
+                    entry_price = self._safe_float(position.get('entry_price', 0))
+                    stop_loss_price = self._safe_float(position.get('stop_loss_price', 0))
+                    take_profit_price = self._safe_float(position.get('take_profit_price', 0))
+
+                    # 验证价格数据的合理性
+                    if entry_price <= 0 or stop_loss_price <= 0 or take_profit_price <= 0:
+                        logger.error(f"持仓价格数据异常: {symbol}, 入场:{entry_price}, 止损:{stop_loss_price}, 止盈:{take_profit_price}")
+                        continue
+
+                    # 检查价格逻辑合理性（止损价应小于入场价，止盈价应大于入场价）
+                    if stop_loss_price >= entry_price or take_profit_price <= entry_price:
+                        logger.error(f"价格逻辑异常: {symbol}, 入场:{entry_price}, 止损:{stop_loss_price}, 止盈:{take_profit_price}")
+                        continue
+
+                    # 检查止损
+                    if current_price <= stop_loss_price:
+                        logger.warning(f"触发止损: {symbol}, 当前价格: {current_price:.6f}, 止损价: {stop_loss_price:.6f}")
+                        await self.close_position(symbol, "止损")
+                        continue
+
+                    # 检查止盈
+                    if current_price >= take_profit_price:
+                        logger.info(f"触发止盈: {symbol}, 当前价格: {current_price:.6f}, 止盈价: {take_profit_price:.6f}")
+                        await self.close_position(symbol, "止盈")
+                        continue
+
+                except Exception as position_error:
+                    logger.error(f"检查持仓风险失败: {symbol} - {position_error}")
                     continue
                 
         except Exception as e:
             logger.error(f"风险管理检查异常: {e}")
     
-    def save_positions(self):
-        """保存持仓记录到文件"""
+    async def save_positions(self):
+        """保存持仓信息到Redis - 增强数据安全性"""
         try:
-            with open('active_positions.json', 'w', encoding='utf-8') as f:
-                json.dump(self.active_positions, f, indent=2, ensure_ascii=False, default=str)
+            if not hasattr(self, 'redis_client') or not self.redis_client:
+                # 初始化Redis连接
+                import redis.asyncio as redis
+                from config import signal_db
+                self.redis_client = await redis.from_url(signal_db)
+
+            # 验证和清理持仓数据
+            sanitized_positions = {}
+            for symbol, position in self.active_positions.items():
+                try:
+                    # 验证必要字段存在且为有效数值
+                    sanitized_position = {
+                        'symbol': str(symbol),
+                        'side': str(position.get('side', 'long')),
+                        'size': self._safe_float(position.get('size', 0)),
+                        'entry_price': self._safe_float(position.get('entry_price', 0)),
+                        'leverage': self._safe_int(position.get('leverage', self.leverage)),
+                        'open_time': str(position.get('open_time', datetime.now().isoformat())),
+                        'signal_info': position.get('signal_info', {}),
+                        'order_id': str(position.get('order_id', '')),
+                        'stop_loss_price': self._safe_float(position.get('stop_loss_price', 0)),
+                        'take_profit_price': self._safe_float(position.get('take_profit_price', 0))
+                    }
+
+                    # 验证关键数值的合理性
+                    if (sanitized_position['size'] > 0 and
+                        sanitized_position['entry_price'] > 0 and
+                        sanitized_position['stop_loss_price'] > 0 and
+                        sanitized_position['take_profit_price'] > 0):
+                        sanitized_positions[symbol] = sanitized_position
+                    else:
+                        logger.error(f"持仓数据验证失败，跳过保存: {symbol} - 包含无效数值")
+
+                except Exception as pos_error:
+                    logger.error(f"处理持仓数据失败: {symbol} - {pos_error}")
+                    continue
+
+            # 保存验证后的持仓到Redis (7天过期)
+            positions_key = "tet:futures:active_positions"
+            positions_data = {
+                'positions': sanitized_positions,
+                'saved_at': datetime.now().isoformat(),
+                'version': '1.0'
+            }
+
+            await self.redis_client.setex(
+                positions_key, 604800, json.dumps(positions_data, ensure_ascii=False, indent=2)
+            )
+
+            logger.debug(f"持仓信息已安全保存到Redis，共{len(sanitized_positions)}个持仓")
+
         except Exception as e:
-            logger.error(f"保存持仓记录失败: {e}")
-    
-    def load_positions(self):
-        """从文件加载持仓记录"""
+            logger.error(f"保存持仓信息到Redis失败: {e}")
+            # 安全失败：不中断程序，但记录错误
+
+    async def load_positions(self):
+        """从Redis安全加载持仓信息 - 增强数据验证"""
         try:
-            with open('active_positions.json', 'r', encoding='utf-8') as f:
-                self.active_positions = json.load(f)
-            logger.info(f"加载了 {len(self.active_positions)} 个持仓记录")
-        except FileNotFoundError:
-            logger.info("未找到持仓记录文件，从空开始")
+            if not hasattr(self, 'redis_client') or not self.redis_client:
+                # 初始化Redis连接
+                import redis.asyncio as redis
+                from config import signal_db
+                self.redis_client = await redis.from_url(signal_db)
+
+            # 从Redis加载活跃持仓
+            positions_key = "tet:futures:active_positions"
+            cached_data = await self.redis_client.get(positions_key)
+
+            if cached_data:
+                try:
+                    # 解析JSON数据
+                    data = json.loads(cached_data)
+
+                    # 兼容旧格式和新格式
+                    if isinstance(data, dict) and 'positions' in data:
+                        # 新格式：包含版本和时间戳
+                        positions_data = data['positions']
+                        saved_at = data.get('saved_at', 'unknown')
+                        logger.info(f"加载持仓数据版本: {data.get('version', 'unknown')}, 保存时间: {saved_at}")
+                    else:
+                        # 旧格式：直接是持仓字典
+                        positions_data = data
+                        logger.info("检测到旧格式持仓数据")
+
+                    # 验证和重建持仓数据
+                    validated_positions = {}
+                    for symbol, position in positions_data.items():
+                        try:
+                            # 验证关键字段
+                            validated_position = {
+                                'symbol': str(symbol),
+                                'side': str(position.get('side', 'long')),
+                                'size': self._safe_float(position.get('size', 0)),
+                                'entry_price': self._safe_float(position.get('entry_price', 0)),
+                                'leverage': self._safe_int(position.get('leverage', self.leverage)),
+                                'open_time': str(position.get('open_time', datetime.now().isoformat())),
+                                'signal_info': position.get('signal_info', {}),
+                                'order_id': str(position.get('order_id', '')),
+                                'stop_loss_price': self._safe_float(position.get('stop_loss_price', 0)),
+                                'take_profit_price': self._safe_float(position.get('take_profit_price', 0))
+                            }
+
+                            # 验证数值合理性
+                            if (validated_position['size'] > 0 and
+                                validated_position['entry_price'] > 0 and
+                                validated_position['stop_loss_price'] > 0 and
+                                validated_position['take_profit_price'] > 0):
+                                validated_positions[symbol] = validated_position
+                                logger.debug(f"验证持仓数据成功: {symbol}")
+                            else:
+                                logger.warning(f"持仓数据验证失败，跳过加载: {symbol} - 包含无效数值")
+
+                        except Exception as pos_error:
+                            logger.error(f"验证持仓数据失败: {symbol} - {pos_error}")
+                            continue
+
+                    self.active_positions = validated_positions
+                    logger.info(f"从Redis安全加载持仓信息成功，当前有{len(self.active_positions)}个有效持仓")
+
+                except json.JSONDecodeError as json_error:
+                    logger.error(f"持仓数据JSON解析失败: {json_error}")
+                    self.active_positions = {}
+                except Exception as parse_error:
+                    logger.error(f"持仓数据解析失败: {parse_error}")
+                    self.active_positions = {}
+            else:
+                logger.info("Redis中未找到持仓信息，使用空持仓")
+                self.active_positions = {}
+
         except Exception as e:
-            logger.error(f"加载持仓记录失败: {e}")
+            logger.error(f"从Redis加载持仓信息失败: {e}")
+            self.active_positions = {}
+            # 安全失败：确保有一个空的持仓字典
+
+    def _safe_float(self, value, default=0.0):
+        """安全转换为浮点数，处理异常值"""
+        try:
+            if value is None:
+                return default
+
+            # 转换为浮点数
+            result = float(value)
+
+            # 检查是否为有效数值
+            if not (result == result):  # 检查NaN
+                logger.warning(f"检测到NaN值，使用默认值: {default}")
+                return default
+
+            if result == float('inf') or result == float('-inf'):
+                logger.warning(f"检测到无穷大值，使用默认值: {default}")
+                return default
+
+            # 检查是否为合理范围（避免极端值）
+            if abs(result) > 1e10:  # 100亿，防止极端大数值
+                logger.warning(f"检测到极端数值: {result}，使用默认值: {default}")
+                return default
+
+            return result
+
+        except (ValueError, TypeError, OverflowError) as e:
+            logger.warning(f"数值转换失败: {value} -> {e}，使用默认值: {default}")
+            return default
+
+    def _safe_int(self, value, default=1):
+        """安全转换为整数，处理异常值"""
+        try:
+            if value is None:
+                return default
+
+            result = int(float(value))  # 先转float再转int，处理字符串数字
+
+            # 检查合理范围
+            if result <= 0 or result > 1000:  # 杠杆倍数合理范围
+                logger.warning(f"检测到不合理整数值: {result}，使用默认值: {default}")
+                return default
+
+            return result
+
+        except (ValueError, TypeError, OverflowError) as e:
+            logger.warning(f"整数转换失败: {value} -> {e}，使用默认值: {default}")
+            return default
     
     async def handle_trading_signal(self, symbol: str, signal: Dict) -> bool:
         """处理交易信号"""
@@ -658,3 +851,11 @@ class FuturesTrader:
                     logger.info("交易所连接无需手动关闭")
             except Exception as e:
                 logger.error(f"关闭交易所连接失败: {e}")
+
+        # 关闭Redis连接
+        if hasattr(self, 'redis_client') and self.redis_client:
+            try:
+                await self.redis_client.close()
+                logger.info("Redis连接已关闭")
+            except Exception as e:
+                logger.error(f"关闭Redis连接失败: {e}")

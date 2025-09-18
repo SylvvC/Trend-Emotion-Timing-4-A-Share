@@ -604,7 +604,7 @@ class RealTimeSignalMonitor:
             logger.error(f"更新排行榜失败: {e}")
 
     async def save_signal(self, symbol: str, signal: Dict):
-        """Save signal to history and update last signal"""
+        """Save signal to Redis history and update last signal"""
 
         # Update history
         if symbol not in self.signal_history:
@@ -630,10 +630,55 @@ class RealTimeSignalMonitor:
         # Update leaderboard
         await self._update_signal_leaderboard(symbol, signal)
 
-        # Save to file
-        with open('signal_history.json', 'w') as f:
-            json.dump(self.signal_history, f, indent=2, default=str)
-    
+        # Save to Redis instead of file
+        await self._save_signal_history_to_redis()
+
+    async def _save_signal_history_to_redis(self):
+        """Save signal history to Redis"""
+        try:
+            # 需要一个Redis客户端连接
+            if not hasattr(self, 'redis_client') or not self.redis_client:
+                # 初始化Redis连接
+                import redis.asyncio as redis
+                from config import signal_db
+                self.redis_client = await redis.from_url(signal_db)
+
+            # 保存信号历史到Redis (24小时过期)
+            history_key = f"tet:signal_history:{self.timeframe}"
+            await self.redis_client.setex(
+                history_key, 86400, json.dumps(self.signal_history, default=str)
+            )
+
+            logger.debug("信号历史已保存到Redis")
+
+        except Exception as e:
+            logger.error(f"保存信号历史到Redis失败: {e}")
+
+    async def _load_signal_history_from_redis(self):
+        """Load signal history from Redis on startup"""
+        try:
+            # 需要一个Redis客户端连接
+            if not hasattr(self, 'redis_client') or not self.redis_client:
+                # 初始化Redis连接
+                import redis.asyncio as redis
+                from config import signal_db
+                self.redis_client = await redis.from_url(signal_db)
+
+            # 从Redis加载信号历史
+            history_key = f"tet:signal_history:{self.timeframe}"
+            cached_history = await self.redis_client.get(history_key)
+
+            if cached_history:
+                self.signal_history = json.loads(cached_history)
+                logger.info(f"从Redis加载信号历史成功，包含{len(self.signal_history)}个交易对的历史记录")
+            else:
+                logger.info("Redis中未找到信号历史记录，使用空历史")
+                self.signal_history = {}
+
+        except Exception as e:
+            logger.error(f"从Redis加载信号历史失败: {e}")
+            self.signal_history = {}
+
     def print_signal(self, symbol: str, signal: Dict, is_new: bool = False):
         """Print formatted signal to console"""
         
@@ -777,7 +822,10 @@ class RealTimeSignalMonitor:
     
     async def monitor_symbols(self):
         """Monitor all symbols for signals"""
-        
+
+        # Load signal history from Redis on startup
+        await self._load_signal_history_from_redis()
+
         while True:
             try:
                 print(f"\n{Fore.YELLOW}正在扫描 {len(self.symbols)} 个交易对...{Style.RESET_ALL}")
