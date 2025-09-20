@@ -22,7 +22,7 @@ ticker_url = "wss://stream.binance.com:9443/ws/!ticker@arr"
 depth_url = "wss://stream.binance.com:9443/ws/{symbol}@depth@1000ms"
 depth_snapshot_url = "https://api.binance.com/api/v3/depth?symbol={symbol}&limit={limit}"
 
-"""
+
 ticker_db = 'redis://localhost:6388/4'
 liq_db = 'redis://localhost:6388/1'
 ob_db = 'redis://localhost:6388/3'
@@ -35,7 +35,7 @@ liq_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/1'
 ob_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/3'
 oi_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/0'
 signal_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/2'
-
+"""
 DEFAULT_SYMBOLS = [
     "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", 
     "ADA/USDT", "SOL/USDT", "DOGE/USDT", "DOT/USDT", 

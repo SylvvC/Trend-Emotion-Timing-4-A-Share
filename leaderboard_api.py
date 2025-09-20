@@ -19,6 +19,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import statistics
+import numpy as np
 
 # 添加src路径以导入配置
 import sys
@@ -116,7 +118,11 @@ async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe:
                 "confidence": signal_info.get("confidence", 0),
                 "price": signal_info.get("price", 0),
                 "explanation": signal_info.get("explanation", ""),
-                "updated_at": signal_info.get("calculated_at", "")
+                "updated_at": signal_info.get("calculated_at", ""),
+                # 添加TET框架的核心指标
+                "anchored_trend": signal_info.get("anchored_trend", 0),
+                "emotion_index": signal_info.get("emotion_index", 0),
+                "timing_indicator": signal_info.get("timing_indicator", 0)
             })
 
         return leaderboard
@@ -124,6 +130,288 @@ async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe:
     except Exception as e:
         logger.error(f"获取榜单数据失败: {e}")
         return []
+
+async def get_volatility_ranking_data(limit: int = 50) -> List[Dict]:
+    """
+    从Redis获取波动率排行榜数据
+
+    Returns:
+        波动率排行榜数据列表
+    """
+    try:
+        # 从volatility_monitor.py的Redis键获取数据
+        ranking_key = "tet:volatility:ranking"
+        raw_data = await redis_client.zrevrange(
+            ranking_key, 0, limit - 1, withscores=True
+        )
+
+        volatility_ranking = []
+        for i, (symbol, score) in enumerate(raw_data):
+            symbol_str = symbol.decode('utf-8') if isinstance(symbol, bytes) else str(symbol)
+
+            # 获取详细的波动性数据
+            volatility_key = f"tet:volatility:{symbol_str.replace('/', '_')}"
+            volatility_data = await redis_client.get(volatility_key)
+
+            volatility_info = {}
+            if volatility_data:
+                try:
+                    volatility_info = json.loads(volatility_data)
+                except json.JSONDecodeError:
+                    pass
+
+            volatility_ranking.append({
+                "rank": i + 1,
+                "symbol": symbol_str,
+                "score": float(score),
+                "level": volatility_info.get("volatility_score", {}).get("overall_level", "UNKNOWN"),
+                "atr_24h_pct": volatility_info.get("atr_24h_pct", 0),
+                "io_24h": volatility_info.get("io_24h", 0),
+                "turnover_24h_raw": volatility_info.get("turnover_24h_raw", 0),
+                "current_price": volatility_info.get("current_price", 0),
+                "timeframe_minutes": volatility_info.get("timeframe_minutes", 0),
+                "calculated_at": volatility_info.get("calculated_at", "")
+            })
+
+        return volatility_ranking
+
+    except Exception as e:
+        logger.error(f"获取波动率排行榜数据失败: {e}")
+        return []
+
+async def get_market_overview_data(timeframes: List[str] = None) -> Dict:
+    """
+    获取市场概览数据（趋势强度和情绪指数）
+
+    Args:
+        timeframes: 时间框架列表
+
+    Returns:
+        市场概览数据字典
+    """
+    try:
+        if not timeframes:
+            timeframes = ["15m", "1h", "4h", "1d"]
+
+        market_overview = {
+            "timeframes": {},
+            "summary": {
+                "total_symbols": 0,
+                "avg_trend_strength": 0,
+                "avg_emotion_index": 0,
+                "market_sentiment": "NEUTRAL"
+            },
+            "updated_at": datetime.now().isoformat()
+        }
+
+        all_trend_strengths = []
+        all_emotion_indices = []
+        total_symbols = 0
+
+        for timeframe in timeframes:
+            # 获取该时间框架下的所有信号数据
+            pattern = f"tet:signal:{timeframe}:*"
+            signal_keys = await redis_client.keys(pattern)
+
+            timeframe_data = {
+                "symbols_count": len(signal_keys),
+                "trend_strengths": [],
+                "emotion_indices": [],
+                "buy_signals": 0,
+                "sell_signals": 0,
+                "neutral_signals": 0
+            }
+
+            for key in signal_keys:
+                signal_data = await redis_client.get(key)
+                if signal_data:
+                    try:
+                        signal_info = json.loads(signal_data)
+
+                        # 提取趋势强度和情绪指数
+                        # 注意：Redis中存储的字段名是 anchored_trend，不是 trend_strength
+                        anchored_trend = signal_info.get("anchored_trend", 0)
+                        emotion_index = signal_info.get("emotion_index", 0)
+                        signal_type = signal_info.get("signal_type", "NEUTRAL")
+
+                        # 调试信息：记录原始值
+                        logger.debug(f"Signal data for {key.decode('utf-8') if isinstance(key, bytes) else key}: "
+                                   f"anchored_trend={anchored_trend}, emotion_index={emotion_index}, "
+                                   f"type_trend={type(anchored_trend)}, type_emotion={type(emotion_index)}")
+
+                        # 处理趋势强度和情绪指数数据
+                        try:
+                            # 处理anchored_trend（锚定趋势）
+                            if anchored_trend is not None:
+                                trend_val = float(anchored_trend)
+                                # 所有有效的数值都应该被统计（包括负值和小数值）
+                                if not (np.isnan(trend_val) or np.isinf(trend_val)):
+                                    # 对于趋势强度统计，使用绝对值
+                                    trend_strength = abs(trend_val)
+                                    timeframe_data["trend_strengths"].append(trend_strength)
+                                    all_trend_strengths.append(trend_strength)
+
+                                    # 同时保存原始的锚定趋势值（保持正负号）
+                                    if "anchored_trends" not in timeframe_data:
+                                        timeframe_data["anchored_trends"] = []
+                                    timeframe_data["anchored_trends"].append(trend_val)
+
+                            # 处理emotion_index（情绪指数）
+                            if emotion_index is not None:
+                                emotion_val = float(emotion_index)
+                                # 情绪指数保持原值（正负都有意义）
+                                if not (np.isnan(emotion_val) or np.isinf(emotion_val)):
+                                    timeframe_data["emotion_indices"].append(emotion_val)
+                                    all_emotion_indices.append(emotion_val)
+
+                        except (ValueError, TypeError) as e:
+                            logger.warning(f"Error processing values for {key}: {e}")
+
+                        # 统计信号类型
+                        if "BUY" in signal_type:
+                            timeframe_data["buy_signals"] += 1
+                        elif "SELL" in signal_type:
+                            timeframe_data["sell_signals"] += 1
+                        else:
+                            timeframe_data["neutral_signals"] += 1
+
+                    except json.JSONDecodeError:
+                        continue
+
+            # 计算该时间框架的平均值
+            if timeframe_data["trend_strengths"]:
+                timeframe_data["avg_trend_strength"] = statistics.mean(timeframe_data["trend_strengths"])
+            else:
+                timeframe_data["avg_trend_strength"] = 0
+
+            # 计算平均锚定趋势（保持方向性）
+            if "anchored_trends" in timeframe_data and timeframe_data["anchored_trends"]:
+                timeframe_data["avg_anchored_trend"] = statistics.mean(timeframe_data["anchored_trends"])
+            else:
+                timeframe_data["avg_anchored_trend"] = 0
+
+            if timeframe_data["emotion_indices"]:
+                timeframe_data["avg_emotion_index"] = statistics.mean(timeframe_data["emotion_indices"])
+            else:
+                timeframe_data["avg_emotion_index"] = 0
+
+            market_overview["timeframes"][timeframe] = timeframe_data
+            total_symbols += len(signal_keys)
+
+        # 计算总体市场指标
+        market_overview["summary"]["total_symbols"] = total_symbols
+
+        if all_trend_strengths:
+            market_overview["summary"]["avg_trend_strength"] = statistics.mean(all_trend_strengths)
+
+        if all_emotion_indices:
+            market_overview["summary"]["avg_emotion_index"] = statistics.mean(all_emotion_indices)
+
+        # 判断市场情绪和趋势方向
+        avg_emotion = market_overview["summary"]["avg_emotion_index"]
+        avg_trend = market_overview["summary"]["avg_trend_strength"]
+
+        # 计算整体市场的平均锚定趋势（保持方向性）
+        all_anchored_trends = []
+        for timeframe, data in market_overview["timeframes"].items():
+            if "anchored_trends" in data and data["anchored_trends"]:
+                all_anchored_trends.extend(data["anchored_trends"])
+
+        avg_anchored_trend = statistics.mean(all_anchored_trends) if all_anchored_trends else 0
+        market_overview["summary"]["avg_anchored_trend"] = avg_anchored_trend
+
+        # 基于TET框架的市场分析
+        # 情绪指数分析（按论文标准）
+        if avg_emotion > 0.5:
+            sentiment = "EXTREME_GREED"
+            sentiment_desc = "市场极度贪婪（超买），均值回归压力大，谨慎追高"
+            emotion_signal = "超买警告"
+        elif avg_emotion > 0.2:
+            sentiment = "GREED"
+            sentiment_desc = "市场贪婪情绪，短期存在回调风险"
+            emotion_signal = "偏超买"
+        elif avg_emotion > -0.2:
+            sentiment = "NEUTRAL"
+            sentiment_desc = "情绪中性，适合评估趋势信号"
+            emotion_signal = "情绪平衡"
+        elif avg_emotion > -0.5:
+            sentiment = "FEAR"
+            sentiment_desc = "市场恐慌情绪，可能出现超卖反弹"
+            emotion_signal = "偏超卖"
+        else:
+            sentiment = "EXTREME_FEAR"
+            sentiment_desc = "市场极度恐慌（超卖），潜在反弹机会"
+            emotion_signal = "超卖机会"
+
+        # 锚定趋势分析（基于有方向性的锚定趋势值）
+        if avg_anchored_trend > 0.5:
+            trend_status = "STRONG_UPTREND"
+            trend_desc = "强上升趋势，动量效应明显"
+            trend_signal = "趋势向上"
+        elif avg_anchored_trend > 0.2:
+            trend_status = "MODERATE_UPTREND"
+            trend_desc = "中等上升趋势"
+            trend_signal = "偏多头"
+        elif avg_anchored_trend > -0.2:
+            trend_status = "SIDEWAYS"
+            trend_desc = "震荡整理，无明确方向"
+            trend_signal = "震荡市"
+        elif avg_anchored_trend > -0.5:
+            trend_status = "MODERATE_DOWNTREND"
+            trend_desc = "中等下降趋势"
+            trend_signal = "偏空头"
+        else:
+            trend_status = "STRONG_DOWNTREND"
+            trend_desc = "强下降趋势，下跌动量强劲"
+            trend_signal = "趋势向下"
+
+        # 基于TET理论的时机分析
+        # 计算理论时机指标: Timing = Anchored_Trend - Emotion_Index
+        theoretical_timing = avg_anchored_trend - avg_emotion
+
+        timing_analysis = ""
+        if theoretical_timing > 1.0:
+            timing_analysis = f"买入信号 (Timing={theoretical_timing:.2f}) - 上升趋势+超卖，理想买入时机"
+        elif theoretical_timing < -1.0:
+            timing_analysis = f"卖出信号 (Timing={theoretical_timing:.2f}) - 下降趋势+超买，理想卖出时机"
+        elif abs(avg_emotion) > 0.5:
+            if avg_emotion > 0.5:
+                timing_analysis = f"极度超买 (Emotion={avg_emotion:.2f}) - 等待情绪冷却，观察锚定趋势变化"
+            else:
+                timing_analysis = f"极度超卖 (Emotion={avg_emotion:.2f}) - 关注反弹机会，等待锚定确认"
+        elif abs(avg_anchored_trend) > 0.5:
+            if avg_anchored_trend > 0.5:
+                timing_analysis = f"强上升趋势 (Trend={avg_anchored_trend:.2f}) - 情绪中性，趋势延续概率高"
+            else:
+                timing_analysis = f"强下降趋势 (Trend={avg_anchored_trend:.2f}) - 情绪中性，下跌可能延续"
+        else:
+            timing_analysis = f"震荡市场 (Timing={theoretical_timing:.2f}) - 趋势和情绪都较温和，建议观望"
+
+        # 保存理论时机指标
+        market_overview["summary"]["theoretical_timing"] = theoretical_timing
+
+        market_overview["summary"]["market_sentiment"] = sentiment
+        market_overview["summary"]["sentiment_description"] = sentiment_desc
+        market_overview["summary"]["emotion_signal"] = emotion_signal
+        market_overview["summary"]["trend_status"] = trend_status
+        market_overview["summary"]["trend_description"] = trend_desc
+        market_overview["summary"]["trend_signal"] = trend_signal
+        market_overview["summary"]["timing_analysis"] = timing_analysis
+
+        return market_overview
+
+    except Exception as e:
+        logger.error(f"获取市场概览数据失败: {e}")
+        return {
+            "timeframes": {},
+            "summary": {
+                "total_symbols": 0,
+                "avg_trend_strength": 0,
+                "avg_emotion_index": 0,
+                "market_sentiment": "UNKNOWN"
+            },
+            "updated_at": datetime.now().isoformat()
+        }
 
 @app.get("/")
 async def root():
@@ -143,6 +431,8 @@ async def root():
             "可用时间框架": "/leaderboard/timeframes",
             "榜单统计": "/leaderboard/stats",
             "清除榜单": "/leaderboard/clear?timeframe=15m",
+            "波动率榜单": "/leaderboard/volatility",
+            "市场概览": "/leaderboard/market-overview",
             "HTML页面": "/leaderboard/html?refresh=30",
             "API文档": "/docs"
         },
@@ -150,6 +440,8 @@ async def root():
             "获取15分钟买入榜单": "/leaderboard/buy?timeframe=15m&limit=20",
             "获取1小时全部榜单": "/leaderboard/all?timeframe=1h&limit=50",
             "清除4小时榜单": "/leaderboard/clear?timeframe=4h",
+            "获取波动率榜单": "/leaderboard/volatility?limit=20",
+            "获取市场概览": "/leaderboard/market-overview",
             "30秒自动刷新页面": "/leaderboard/html?refresh=30",
             "10秒自动刷新页面": "/leaderboard/html?refresh=10"
         }
@@ -382,6 +674,64 @@ async def get_leaderboard_stats():
         logger.error(f"获取榜单统计失败: {e}")
         raise HTTPException(status_code=500, detail=f"获取榜单统计失败: {str(e)}")
 
+@app.get("/leaderboard/volatility")
+async def get_volatility_leaderboard(
+    limit: int = Query(50, ge=1, le=100, description="返回记录数限制 (1-100)")
+):
+    """
+    获取波动率排行榜
+
+    Args:
+        limit: 返回记录数限制 (1-100)
+
+    Returns:
+        波动率排行榜
+    """
+    try:
+        volatility_ranking = await get_volatility_ranking_data(limit)
+
+        return {
+            "success": True,
+            "type": "volatility",
+            "count": len(volatility_ranking),
+            "limit": limit,
+            "data": volatility_ranking,
+            "updated_at": datetime.now().isoformat()
+        }
+
+    except Exception as e:
+        logger.error(f"获取波动率榜单失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取波动率榜单失败: {str(e)}")
+
+@app.get("/leaderboard/market-overview")
+async def get_market_overview(
+    timeframes: str = Query("15m,1h,4h,1d", description="时间框架列表，用逗号分隔")
+):
+    """
+    获取市场概览（趋势强度和情绪指数）
+
+    Args:
+        timeframes: 时间框架列表，用逗号分隔
+
+    Returns:
+        市场概览数据
+    """
+    try:
+        timeframes_list = [tf.strip() for tf in timeframes.split(",") if tf.strip()]
+        market_data = await get_market_overview_data(timeframes_list)
+
+        return {
+            "success": True,
+            "type": "market_overview",
+            "timeframes_requested": timeframes_list,
+            "data": market_data,
+            "updated_at": datetime.now().isoformat()
+        }
+
+    except Exception as e:
+        logger.error(f"获取市场概览失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取市场概览失败: {str(e)}")
+
 @app.get("/leaderboard/html", response_class=HTMLResponse)
 async def get_leaderboard_html(
     refresh: int = Query(30, ge=5, le=300, description="自动刷新间隔(秒, 5-300)")
@@ -407,11 +757,17 @@ async def get_leaderboard_html(
                 "all": all_data
             }
 
+        # 获取波动率排行榜数据
+        volatility_data = await get_volatility_ranking_data(20)
+
+        # 获取市场概览数据
+        market_overview = await get_market_overview_data(available_timeframes)
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
         <head>
-            <title>TET多时间框架信号榜单 - 自动刷新</title>
+            <title>TET综合分析仪表板 - 自动刷新</title>
             <meta charset="utf-8">
             <style>
                 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -597,6 +953,21 @@ async def get_leaderboard_html(
                     font-weight: 600;
                     color: #2d3748;
                 }}
+                .tet-timing {{
+                    font-weight: 700;
+                    background: linear-gradient(45deg, #f57f17, #ff9800);
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                    background-clip: text;
+                }}
+                .tet-trend {{
+                    color: #1565c0;
+                    font-weight: 600;
+                }}
+                .tet-emotion {{
+                    color: #e65100;
+                    font-weight: 600;
+                }}
                 .no-data {{
                     text-align: center;
                     color: #718096;
@@ -625,7 +996,7 @@ async def get_leaderboard_html(
         </head>
         <body>
             <div class="container">
-                <h1>🚀 TET多时间框架信号榜单 📊</h1>
+                <h1>🚀 TET综合分析仪表板 📊</h1>
 
                 <div class="control-panel">
                     <span class="status-indicator status-active" id="statusIndicator"></span>
@@ -645,6 +1016,137 @@ async def get_leaderboard_html(
 
                     <button id="pauseBtn" onclick="toggleRefresh()" class="refresh-btn">⏸️ 暂停</button>
                     <button onclick="location.reload()" class="refresh-btn">🔄 立即刷新</button>
+                </div>
+
+                <!-- 市场概览区域 -->
+                <div class="signal-section">
+                    <h2 class="signal-section-title all">🌍 市场概览（趋势强度 & 情绪指数）</h2>
+                    <div style="padding: 24px;">
+                        <!-- 整体市场概览 -->
+                        <div style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: center;">
+                            <h3 style="margin: 0 0 15px 0; color: #1565c0;">📊 整体市场状态</h3>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                                <div>
+                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">监控标的</p>
+                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #1565c0;">{market_overview['summary']['total_symbols']}</p>
+                                </div>
+                                <div>
+                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">锚定趋势</p>
+                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #1565c0;">{market_overview['summary'].get('avg_anchored_trend', 0):.3f}</p>
+                                </div>
+                                <div>
+                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">情绪指数</p>
+                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #e65100;">{market_overview['summary']['avg_emotion_index']:.3f}</p>
+                                </div>
+                                <div>
+                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">时机指标</p>
+                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #f57f17;">{market_overview['summary'].get('theoretical_timing', 0):.3f}</p>
+                                </div>
+                            </div>
+                            <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #1565c0; font-weight: 500;">
+                                {market_overview['summary'].get('timing_analysis', '分析中...')}
+                            </p>
+                        </div>
+
+                        <!-- 不同周期数据表格 -->
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>时间框架</th>
+                                    <th>标的数量</th>
+                                    <th>锚定趋势</th>
+                                    <th>情绪指数</th>
+                                    <th>买入信号</th>
+                                    <th>卖出信号</th>
+                                    <th>中性信号</th>
+                                </tr>
+                            </thead>
+                            <tbody>"""
+
+        for timeframe, data in market_overview['timeframes'].items():
+            timeframe_display = {
+                "15m": "15分钟", "30m": "30分钟", "1h": "1小时",
+                "2h": "2小时", "4h": "4小时", "1d": "日线"
+            }.get(timeframe, timeframe.upper())
+
+            # 计算该时间框架的平均锚定趋势
+            avg_anchored = data.get('avg_anchored_trend', 0)
+
+            html_content += f"""
+                                <tr>
+                                    <td><strong>{timeframe_display}</strong></td>
+                                    <td>{data['symbols_count']}</td>
+                                    <td class="tet-trend">{avg_anchored:.3f}</td>
+                                    <td class="tet-emotion">{data['avg_emotion_index']:.3f}</td>
+                                    <td class="buy">{data['buy_signals']}</td>
+                                    <td class="sell">{data['sell_signals']}</td>
+                                    <td>{data['neutral_signals']}</td>
+                                </tr>
+            """
+
+        html_content += """
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+
+                <!-- 波动率排行榜区域 -->
+                <div class="signal-section">
+                    <h2 class="signal-section-title all">📈 波动率排行榜（TOP 20）</h2>
+                    <div style="padding: 24px;">
+        """
+
+        if volatility_data:
+            html_content += """
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>交易对</th>
+                                    <th>波动等级</th>
+                                    <th>波动评分</th>
+                                    <th>ATR 24h%</th>
+                                    <th>IO 24h%</th>
+                                    <th>换手率</th>
+                                    <th>当前价格</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            """
+
+            for item in volatility_data[:20]:
+                turnover_display = f"{item['turnover_24h_raw']:.2f}x" if item['turnover_24h_raw'] > 0 else "N/A"
+                level_color = {
+                    'EXTREME': 'color: #c62828; font-weight: 700;',
+                    'HIGH': 'color: #f57c00; font-weight: 600;',
+                    'MEDIUM': 'color: #fbc02d; font-weight: 500;',
+                    'LOW': 'color: #388e3c; font-weight: 400;',
+                    'MINIMAL': 'color: #757575; font-weight: 300;'
+                }.get(item['level'], '')
+
+                html_content += f"""
+                                <tr>
+                                    <td class="rank">#{item['rank']}</td>
+                                    <td><strong>{item['symbol']}</strong></td>
+                                    <td style="{level_color}">{item['level']}</td>
+                                    <td class="score">{item['score']:.1f}</td>
+                                    <td>{item['atr_24h_pct']:.2f}%</td>
+                                    <td>{item['io_24h']:+.2f}%</td>
+                                    <td>{turnover_display}</td>
+                                    <td>${item['current_price']:.6f}</td>
+                                </tr>
+                """
+
+            html_content += """
+                            </tbody>
+                        </table>
+            """
+        else:
+            html_content += '<div class="no-data">暂无波动率数据</div>'
+
+        html_content += """
+                    </div>
                 </div>
         """
 
@@ -702,9 +1204,10 @@ async def get_leaderboard_html(
                                     <tr>
                                         <th>排名</th>
                                         <th>交易对</th>
-                                        <th>信号强度</th>
+                                        <th>时机指标</th>
+                                        <th>锚定趋势</th>
+                                        <th>情绪指数</th>
                                         <th>信号类型</th>
-                                        <th>置信度</th>
                                         <th>价格</th>
                                         <th>说明</th>
                                     </tr>
@@ -716,11 +1219,12 @@ async def get_leaderboard_html(
                                     <tr>
                                         <td class="rank">#{item['rank']}</td>
                                         <td><strong>{item['symbol']}</strong></td>
-                                        <td class="score">{item['score']:.3f}</td>
+                                        <td class="score tet-timing">{item.get('timing_indicator', item['score']):.3f}</td>
+                                        <td class="score tet-trend">{item.get('anchored_trend', 0):.3f}</td>
+                                        <td class="score tet-emotion">{item.get('emotion_index', 0):.3f}</td>
                                         <td class="buy">{item['signal_type']}</td>
-                                        <td>{item['confidence']:.1f}%</td>
                                         <td>${item['price']:.6f}</td>
-                                        <td>{item.get('explanation', '')[:30]}{'...' if len(item.get('explanation', '')) > 30 else ''}</td>
+                                        <td>{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
                                     </tr>
                         """
                     html_content += """
@@ -774,9 +1278,10 @@ async def get_leaderboard_html(
                                     <tr>
                                         <th>排名</th>
                                         <th>交易对</th>
-                                        <th>信号强度</th>
+                                        <th>时机指标</th>
+                                        <th>锚定趋势</th>
+                                        <th>情绪指数</th>
                                         <th>信号类型</th>
-                                        <th>置信度</th>
                                         <th>价格</th>
                                         <th>说明</th>
                                     </tr>
@@ -788,11 +1293,12 @@ async def get_leaderboard_html(
                                     <tr>
                                         <td class="rank">#{item['rank']}</td>
                                         <td><strong>{item['symbol']}</strong></td>
-                                        <td class="score">{item['score']:.3f}</td>
+                                        <td class="score tet-timing">{item.get('timing_indicator', item['score']):.3f}</td>
+                                        <td class="score tet-trend">{item.get('anchored_trend', 0):.3f}</td>
+                                        <td class="score tet-emotion">{item.get('emotion_index', 0):.3f}</td>
                                         <td class="sell">{item['signal_type']}</td>
-                                        <td>{item['confidence']:.1f}%</td>
                                         <td>${item['price']:.6f}</td>
-                                        <td>{item.get('explanation', '')[:30]}{'...' if len(item.get('explanation', '')) > 30 else ''}</td>
+                                        <td>{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
                                     </tr>
                         """
                     html_content += """
@@ -846,9 +1352,10 @@ async def get_leaderboard_html(
                                     <tr>
                                         <th>排名</th>
                                         <th>交易对</th>
-                                        <th>信号强度</th>
+                                        <th>时机指标</th>
+                                        <th>锚定趋势</th>
+                                        <th>情绪指数</th>
                                         <th>信号类型</th>
-                                        <th>置信度</th>
                                         <th>价格</th>
                                         <th>说明</th>
                                     </tr>
@@ -861,11 +1368,12 @@ async def get_leaderboard_html(
                                     <tr>
                                         <td class="rank">#{item['rank']}</td>
                                         <td><strong>{item['symbol']}</strong></td>
-                                        <td class="score">{item['score']:.3f}</td>
+                                        <td class="score tet-timing">{item.get('timing_indicator', item['score']):.3f}</td>
+                                        <td class="score tet-trend">{item.get('anchored_trend', 0):.3f}</td>
+                                        <td class="score tet-emotion">{item.get('emotion_index', 0):.3f}</td>
                                         <td class="{signal_class}">{item['signal_type']}</td>
-                                        <td>{item['confidence']:.1f}%</td>
                                         <td>${item['price']:.6f}</td>
-                                        <td>{item.get('explanation', '')[:30]}{'...' if len(item.get('explanation', '')) > 30 else ''}</td>
+                                        <td>{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
                                     </tr>
                         """
                     html_content += """
