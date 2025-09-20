@@ -1,6 +1,17 @@
 """
-Fast Scanner for TET Framework
-快速扫描服务 - 并发从Redis缓存读取数据，高性能信号计算，10-15秒完成扫描
+TET Framework Fast Scanner - 基于Trend-Emotion-Timing理论的智能交易扫描器
+
+核心特性:
+- TET三重验证: Anchored-Trend > 0.5 AND Emotion < -0.5 AND Trend-Score > 0.3
+- 市场Regime识别: Bull/Bear/Ranging/Transition状态分类
+- 动态多时间框架验证: 主信号 + 确认级别 + 背景级别（自动层级选择）
+- 反向信号平仓: 情绪转overbought/锚定趋势转负时自动平仓
+- 智能仓位管理: 基于TET指标强度动态调整仓位(0.5-2.0倍)
+
+解决痛点:
+- 避免熊市抄底陷阱: Bear状态下自动停止买入
+- 动态大周期过滤: 根据主时间框架自动选择过滤级别
+- 情绪时机把握: 在情绪符号变化时优先开仓
 """
 
 import asyncio
@@ -213,13 +224,12 @@ class FastScanner:
     """快速扫描服务 - 完全复现real_time_signals.py的原始逻辑"""
     
     def __init__(self, dingtalk_webhook: str = None, dingtalk_secret: str = None,
-             telegram_bot_token: str = None, telegram_chat_id: str = None,
-             enable_trading: bool = False, api_key: str = None, api_secret: str = None,
-             test_trading: bool = False, max_positions: int = None,
-             stop_loss_pct: float = None, take_profit_pct: float = None,
-             timeframe: str = "15m", enable_martingale: bool = False,
-             martingale_max_levels: int = 3, martingale_multiplier: float = 2.0):
-        
+         telegram_bot_token: str = None, telegram_chat_id: str = None,
+         enable_trading: bool = False, api_key: str = None, api_secret: str = None,
+         test_trading: bool = False, max_positions: int = None,
+         stop_loss_pct: float = None, take_profit_pct: float = None,
+         timeframe: str = "15m", enable_martingale: bool = False,
+         martingale_max_levels: int = 3, martingale_multiplier: float = 2.0):
 
         # 添加通知配置
         self.dingtalk = None
@@ -239,8 +249,33 @@ class FastScanner:
         # 历史信号缓存，用于检测新信号
         self.last_signals = {}
 
-        # 时间框架配置
+        # 多时间框架信号缓存
+        self.timeframe_signals = {}
+
+        # 连续信号计数器
+        self.consecutive_signal_count = {}
+
+        # TET理论增强：情绪符号变化历史
+        self.emotion_history = {}  # {symbol: [emotion_values]}
+        self.emotion_history_length = 10  # 保留最近10个值
+
+        # 市场状态缓存
+        self.market_regime_cache = {}
+        self.regime_cache_ttl = 900  # 15分钟缓存
+
+        # 当前市场情绪转折率（用于TET稳定性检查）
+        self.current_emotion_change_rate = 0.0
+
+        # TET模式开关
+        self.use_tet_logic = True  # 默认使用TET理论逻辑
+
+        # 时间框架配置 - 动态层级
         self.timeframe = timeframe
+        self.confirm_timeframe = self._get_confirm_timeframe(timeframe)
+        self.background_timeframe = self._get_background_timeframe(timeframe)
+
+        # 基准配置
+        self.benchmark_symbol = "BTC/USDT"
 
         # 合约交易功能
         self.enable_trading = enable_trading
@@ -298,9 +333,21 @@ class FastScanner:
         self.preload_cache = {}
         self.cache_ttl = 300
         
-        # 信号阈值 - 与real_time_signals.py完全一致
+        # 信号阈值 - 根据TET框架优化
         self.strong_buy_threshold = 1.0
         self.strong_sell_threshold = -1.0
+
+        # TET理论核心参数（考虑多空不对称性）
+        self.tet_long_trend_threshold = 0.5     # 多头锚定趋势阈值
+        self.tet_short_trend_threshold = 0.4    # 空头锚定趋势阈值（空头市场更猛烈）
+        self.tet_oversold_threshold = 0.5       # 超卖阈值（emotion < -threshold时买入）
+        self.tet_overbought_threshold = 0.5     # 超买阈值（emotion > threshold时卖出）
+        self.consecutive_signals_required = 2   # 连续信号要求（保留）
+
+        # TET理论增强风控
+        self.regime_history = {}  # 市场状态历史
+        self.total_positions_opened = 0  # 总开仓次数
+        self.successful_positions = 0  # 成功开仓次数
         
         # 从配置文件导入交易对列表
         try:
@@ -346,9 +393,14 @@ class FastScanner:
         """检查信号是否满足报警条件"""
         timing_value = abs(signal_data.get('timing_indicator', 0))
         confidence = signal_data.get('confidence', 0)
-        
+        signal_type = signal_data.get('signal_type', 'HOLD')
+
+        # 排除HOLD信号，只对买卖信号发送通知
+        if signal_type == 'HOLD':
+            return False
+
         # 必须同时满足timing和置信度阈值
-        return (timing_value >= self.alert_timing_threshold and 
+        return (timing_value >= self.alert_timing_threshold and
                 confidence >= self.alert_confidence_threshold)
 
     def check_signal_change(self, symbol: str, new_signal: Dict) -> bool:
@@ -433,12 +485,12 @@ class FastScanner:
         
     def _get_signal_type_original_logic(self, timing_value: float) -> str:
         """
-        使用与real_time_signals.py完全一致的信号判断逻辑
+        使用与real_time_signals.py完全一致的信号判断逻辑（保留兼容性）
         """
         # 阈值设置（与real_time_signals.py第272-273行一致）
         strong_buy_threshold = 1.0
         strong_sell_threshold = -1.0
-        
+
         # 信号判断逻辑（与real_time_signals.py第355-376行完全一致）
         if timing_value > strong_buy_threshold:  # timing > 1.0
             if timing_value > self.alert_timing_threshold:  # 使用1.6，与原脚本一致
@@ -452,48 +504,266 @@ class FastScanner:
                 return 'SELL'
         else:
             return 'HOLD'
+
+    def _get_signal_type_tet_logic(self, anchored_trend: float, emotion_index: float,
+                                  trend_score: float, timing_value: float,
+                                  emotion_change_rate: float = 0.0) -> str:
+        """
+        基于TET理论的信号判断逻辑 - 三重验证 + 全局情绪稳定性检查
+
+        核心逻辑：
+        - 情绪稳定性检查：当emotion_change_rate > 40%时，暂停所有信号（TET核心原则）
+        - 多头开仓：Anchored-Trend > 0.5 AND Emotion < -0.5 AND Trend-Score > 0.3
+        - 空头开仓：Anchored-Trend < -0.5 AND Emotion > 0.5 AND Trend-Score < -0.3
+        - 强度基于timing_value确定
+        """
+        # TET核心原则：只在情绪稳定期评估趋势（论文Section 4）
+        if emotion_change_rate > 0.4:  # 40%阈值
+            logger.info(f"⏸️ TET情绪稳定性检查: 转折率{emotion_change_rate:.1%} > 40%，暂停信号生成")
+            return 'HOLD'
+        # TET三重验证条件（考虑多空市场不对称性）
+        long_conditions = (
+            anchored_trend > self.tet_long_trend_threshold and    # 多头锚定趋势阈值
+            emotion_index < -self.tet_oversold_threshold and      # 超卖状态（低情绪期）
+            trend_score > 0.3                                     # 原始趋势确认
+        )
+
+        short_conditions = (
+            anchored_trend < -self.tet_short_trend_threshold and  # 空头锚定趋势阈值（更低）
+            emotion_index > self.tet_overbought_threshold and     # 超买状态
+            trend_score < -0.3                                    # 原始下跌趋势确认
+        )
+
+        # 根据timing强度确定信号等级
+        if long_conditions:
+            if timing_value > 1.5:        # 极强信号
+                return 'STRONG_BUY'
+            elif timing_value > 1.0:      # 强信号
+                return 'BUY'
+            else:                         # 弱信号，过滤
+                return 'HOLD'
+
+        elif short_conditions:
+            if timing_value < -1.5:       # 极强卖出信号
+                return 'STRONG_SELL'
+            elif timing_value < -1.0:     # 强卖出信号
+                return 'SELL'
+            else:                         # 弱信号，过滤
+                return 'HOLD'
+        else:
+            return 'HOLD'
+
+    def _get_confirm_timeframe(self, primary_timeframe: str) -> str:
+        """根据主时间框架动态选择确认时间框架"""
+        timeframe_hierarchy = {
+            '1m': '5m',
+            '3m': '15m',
+            '5m': '15m',
+            '15m': '1h',
+            '30m': '2h',
+            '1h': '4h',
+            '2h': '6h',
+            '4h': '1d',
+            '6h': '1d',
+            '12h': '1d',
+            '1d': '3d',
+            '3d': '1w',
+            '1w': '1M'
+        }
+        return timeframe_hierarchy.get(primary_timeframe, '1h')
+
+    def _get_background_timeframe(self, primary_timeframe: str) -> str:
+        """根据主时间框架动态选择背景时间框架"""
+        timeframe_hierarchy = {
+            '1m': '15m',
+            '3m': '1h',
+            '5m': '1h',
+            '15m': '4h',
+            '30m': '4h',
+            '1h': '1d',
+            '2h': '1d',
+            '4h': '1d',
+            '6h': '3d',
+            '12h': '1w',
+            '1d': '1w',
+            '3d': '1M',
+            '1w': '3M'
+        }
+        return timeframe_hierarchy.get(primary_timeframe, '4h')
+
+    def _detect_emotion_sign_change(self, symbol: str, current_emotion: float) -> bool:
+        """检测情绪符号变化（TET锚定机制核心）"""
+        if symbol not in self.emotion_history:
+            self.emotion_history[symbol] = []
+
+        history = self.emotion_history[symbol]
+
+        # 添加当前值
+        history.append(current_emotion)
+        if len(history) > self.emotion_history_length:
+            history.pop(0)
+
+        # 需要至少2个值来检测变化
+        if len(history) < 2:
+            return False
+
+        # 检测符号变化
+        prev_emotion = history[-2]
+        current_emotion = history[-1]
+
+        # 符号变化：从正变负或从负变正
+        sign_changed = (prev_emotion > 0 and current_emotion < 0) or (prev_emotion < 0 and current_emotion > 0)
+
+        return sign_changed
+
+    def _calculate_emotion_volatility(self, symbol: str) -> float:
+        """计算情绪波动率（用于regime识别）"""
+        if symbol not in self.emotion_history or len(self.emotion_history[symbol]) < 3:
+            return 0.0
+
+        emotions = self.emotion_history[symbol]
+        if len(emotions) < 2:
+            return 0.0
+
+        # 计算标准差
+        mean_emotion = sum(emotions) / len(emotions)
+        variance = sum((e - mean_emotion) ** 2 for e in emotions) / len(emotions)
+        return variance ** 0.5
+
+    def detect_market_regime(self, trend_score: float, anchored_trend: float,
+                           emotion_volatility: float, symbol: str = "MARKET") -> str:
+        """
+        市场状态识别 - 基于TET理论的Bull/Bear/Ranging/Transition分类
+
+        Args:
+            trend_score: 原始趋势分数
+            anchored_trend: 锚定趋势分数
+            emotion_volatility: 情绪波动率
+            symbol: 标的符号（用于缓存）
+
+        Returns:
+            'BULL', 'BEAR', 'RANGING', 'TRANSITION'
+        """
+        # 检查缓存
+        cache_key = f"{symbol}_{int(time.time() / self.regime_cache_ttl)}"
+        if cache_key in self.market_regime_cache:
+            return self.market_regime_cache[cache_key]
+
+        # 计算历史波动率基准（简化版，实际应该用更长历史）
+        historical_std = 0.3  # 假设的历史标准差基准
+
+        # TET理论Regime分类
+        regime = 'HOLD'
+
+        # Bull Regime: 趋势强 + 锚定强 + 情绪稳定
+        if (trend_score > 0.5 and
+            anchored_trend > 0.5 and
+            emotion_volatility < historical_std):
+            regime = 'BULL'
+            logger.info(f"🟢 {symbol}: BULL状态识别 - 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}, 情绪波动:{emotion_volatility:.3f}")
+
+        # Bear Regime: 趋势弱 + 锚定弱 + 可能情绪偏多
+        elif (trend_score < -0.5 and
+              anchored_trend < -0.5):
+            regime = 'BEAR'
+            logger.info(f"🔴 {symbol}: BEAR状态识别 - 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}")
+
+        # Ranging Regime: 趋势中性 + 锚定中性 + 情绪高波动
+        elif (abs(trend_score) < 0.3 and
+              abs(anchored_trend) < 0.3 and
+              emotion_volatility > 1.5 * historical_std):
+            regime = 'RANGING'
+            logger.info(f"📊 {symbol}: RANGING状态识别 - 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}, 高波动:{emotion_volatility:.3f}")
+
+        # Transition Regime: 趋势与锚定分歧 + 情绪接近零
+        elif (abs(trend_score - anchored_trend) > 0.5):
+            regime = 'TRANSITION'
+            logger.info(f"🔄 {symbol}: TRANSITION状态识别 - 趋势分歧:{abs(trend_score - anchored_trend):.3f}")
+
+        else:
+            regime = 'UNCERTAIN'
+            logger.info(f"⚪ {symbol}: UNCERTAIN状态 - 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}, 波动:{emotion_volatility:.3f}")
+
+        # 缓存结果
+        self.market_regime_cache[cache_key] = regime
+        return regime
+
+    async def _calculate_single_timeframe_signal(self, symbol: str, timeframe: str) -> Optional[Dict]:
+        """计算单个时间框架的信号"""
+        try:
+            # 加载指定时间框架的数据
+            market_data = await self.load_cached_data_for_timeframe(symbol, timeframe)
+            if not market_data:
+                logger.debug(f"{symbol}[{timeframe}]: 无法加载市场数据")
+                return None
+
+            # 计算技术指标
+            indicators = self.calculate_indicators_original_logic(market_data)
+            if not indicators:
+                logger.debug(f"{symbol}[{timeframe}]: 指标计算失败")
+                return None
+
+            # 提取最新信号
+            signal_data = self._extract_latest_signal(symbol, indicators, market_data)
+            if not signal_data:
+                logger.debug(f"{symbol}[{timeframe}]: 信号提取失败")
+                return None
+
+            # 添加时间框架标识
+            signal_data['timeframe'] = timeframe
+            
+            return signal_data
+
+        except Exception as e:
+            logger.error(f"{symbol}[{timeframe}]: 单时间框架信号计算失败: {e}")
+            return None
+
     
     async def load_cached_data(self, symbol: str) -> Optional[Dict]:
         """从Redis加载缓存的K线数据"""
+        return await self.load_cached_data_for_timeframe(symbol, self.timeframe)
+
+    async def load_cached_data_for_timeframe(self, symbol: str, timeframe: str) -> Optional[Dict]:
+        """从Redis加载指定时间框架的K线数据"""
         try:
-            redis_key = self._get_kline_redis_key(symbol)
+            redis_key = self._get_kline_redis_key(symbol, timeframe)
             cached_data = await self.data_processor.redis_client.get(redis_key)
-            
+
             if not cached_data:
-                logger.warning(f"{symbol}: 未找到缓存数据")
+                logger.warning(f"{symbol}[{timeframe}]: 未找到缓存数据")
                 return None
-            
+
             data_info = json.loads(cached_data)
-            
+
             # 检查数据是否过期（超过5分钟）
             last_update = datetime.fromisoformat(data_info['last_update'])
-            if datetime.now() - last_update > timedelta(minutes=5):
+            if datetime.now() - last_update > timedelta(minutes=15):
                 age_minutes = (datetime.now() - last_update).total_seconds() / 60
-                logger.warning(f"{symbol}: 缓存数据过期({age_minutes:.1f}分钟)")
+                logger.warning(f"{symbol}[{timeframe}]: 缓存数据过期({age_minutes:.1f}分钟)")
                 return None
-            
+
             # 检查内存缓存
-            cache_key = f"{symbol}_{data_info['last_update']}"
+            cache_key = f"{symbol}_{timeframe}_{data_info['last_update']}"
             if cache_key in self.preload_cache:
                 cache_data, cache_time = self.preload_cache[cache_key]
                 if time.time() - cache_time < self.cache_ttl:
                     return cache_data
-            
+
             # 解析OHLCV数据
             df = pd.read_json(StringIO(data_info['ohlcv_data']), orient='index')
             df.index = pd.to_datetime(df.index)
             df.sort_index(inplace=True)
-            
+
             # 转换为与real_time_signals.py兼容的格式
             processed_data = self.data_processor.process_market_data(df)
-            
+
             # 存入内存缓存
             self.preload_cache[cache_key] = (processed_data, time.time())
-            
+
             return processed_data
-            
+
         except Exception as e:
-            logger.error(f"{symbol}: 加载缓存数据失败: {e}")
+            logger.error(f"{symbol}[{timeframe}]: 加载缓存数据失败: {e}")
             return None
     
     def calculate_indicators_original_logic(self, market_data: Dict) -> Optional[Dict]:
@@ -504,22 +774,22 @@ class FastScanner:
         try:
             if not market_data or 'close' not in market_data:
                 return None
-            
+
             data_len = len(market_data['close'])
             if data_len < 50:
                 return None
-            
+
             # 与real_time_signals.py第170-175行完全一致的计算流程
             prices = market_data['close']
             high = market_data['high']
             low = market_data['low']
-            
+
             # 计算指标 - 与原脚本逻辑完全一致
             trend_score = self.ti.calculate_trend_score(prices)
             emotion_index = self.ti.calculate_emotion_index(high, low, prices)
             anchored_trend = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
             timing_indicator = self.am.calculate_timing_indicator(anchored_trend, emotion_index)
-            
+
             return {
                 'trend_score': trend_score,
                 'emotion_index': emotion_index,
@@ -527,70 +797,48 @@ class FastScanner:
                 'timing_indicator': timing_indicator,
                 'data_points': data_len
             }
-            
+
         except Exception as e:
             logger.error(f"指标计算失败: {e}")
             return None
-    
+
     async def calculate_signal_for_symbol(self, symbol: str) -> Optional[Dict]:
-        """为单个交易对计算信号 - 使用原始逻辑"""
+        """为单个交易对计算信号 - 增强版本含多时间框架过滤"""
         try:
-            # 加载缓存数据
-            market_data = await self.load_cached_data(symbol)
-            if not market_data:
+            # 计算主时间框架信号
+            primary_signal = await self._calculate_single_timeframe_signal(symbol, self.timeframe)
+            if not primary_signal:
                 return None
-            
-            # 验证输入数据完整性
-            if not market_data or 'close' not in market_data:
-                logger.warning(f"{symbol}: 市场数据不完整")
-                return None
-            
-            data_len = len(market_data['close'])
-            if data_len < 50:
-                logger.warning(f"{symbol}: 数据点不足({data_len}个)，需要至少50个")
-                return None
-            
-            # 使用线程池运行CPU密集型计算
-            loop = asyncio.get_event_loop()
-            try:
-                indicators = await loop.run_in_executor(
-                    self.thread_pool,
-                    self.calculate_indicators_original_logic,
-                    market_data
-                )
-            except Exception as e:
-                logger.error(f"{symbol}: 指标计算异常: {e}")
-                return None
-            
-            if not indicators or len(indicators.get('timing_indicator', [])) == 0:
-                logger.warning(f"{symbol}: 指标计算结果为空")
-                return None
-            
-            # 提取最新信号
-            latest_signal = self._extract_latest_signal(symbol, indicators, market_data)
-            
-            return latest_signal
-            
+
+            # 计算确认时间框架信号
+            confirm_signal = await self._calculate_single_timeframe_signal(symbol, self.confirm_timeframe)
+
+            # 应用TET增强过滤
+            enhanced_signal = await self._apply_enhanced_filters(symbol, primary_signal, confirm_signal)
+
+            return enhanced_signal
+
         except Exception as e:
             logger.error(f"{symbol}: 信号计算失败: {e}")
             return None
     
     def _extract_latest_signal(self, symbol: str, indicators: Dict, market_data: Dict = None) -> Dict:
-        """提取最新的信号信息"""
+        """提取最新的信号信息 - 增强TET理论支持"""
         try:
             # 获取最新的有效值
             timing_indicator = indicators['timing_indicator']
             anchored_trend = indicators['anchored_trend']
             emotion_index = indicators['emotion_index']
-            
+            trend_score = indicators.get('trend_score', anchored_trend)  # 如果没有原始趋势，使用锚定趋势
+
             # 找到最新的非NaN值，确保数组边界安全
             latest_idx = -1
             array_len = len(timing_indicator)
-            
+
             # 确保所有指标数组长度一致
             if len(anchored_trend) != array_len or len(emotion_index) != array_len:
                 raise ValueError(f"指标数组长度不一致: timing={array_len}, trend={len(anchored_trend)}, emotion={len(emotion_index)}")
-            
+
             for i in range(array_len - 1, -1, -1):
                 if i >= array_len:
                     continue
@@ -601,18 +849,19 @@ class FastScanner:
                 except IndexError as e:
                     logger.warning(f"{symbol}: 数组访问越界 i={i}, len={array_len}: {e}")
                     continue
-            
+
             if latest_idx == -1:
                 raise ValueError("未找到有效的信号数据")
-            
+
             # 安全的数组访问
             try:
                 timing_value = float(timing_indicator[latest_idx])
                 anchored_value = float(anchored_trend[latest_idx])
                 emotion_value = float(emotion_index[latest_idx])
+                trend_value = float(trend_score[latest_idx]) if hasattr(trend_score, '__getitem__') else float(trend_score)
             except IndexError as e:
                 raise ValueError(f"访问索引{latest_idx}失败，数组长度{array_len}: {e}")
-            
+
             # 获取最新价格
             latest_price = 0.0
             if market_data and 'close' in market_data:
@@ -629,47 +878,285 @@ class FastScanner:
                 except (IndexError, ValueError) as e:
                     logger.warning(f"{symbol}: 价格提取失败 idx={latest_idx}, close_len={close_len}: {e}")
                     latest_price = 0.0
-            
-            # 使用原始逻辑获取信号解释
-            signal_type = self._get_signal_type_original_logic(timing_value)
-            
+
+            # TET理论增强：检测情绪符号变化
+            emotion_sign_changed = self._detect_emotion_sign_change(symbol, emotion_value)
+
+            # 计算情绪波动率
+            emotion_volatility = self._calculate_emotion_volatility(symbol)
+
+            # 识别市场状态
+            market_regime = self.detect_market_regime(trend_value, anchored_value, emotion_volatility, symbol)
+
+            # 根据配置选择信号判断逻辑
+            if self.use_tet_logic:
+                signal_type = self._get_signal_type_tet_logic(anchored_value, emotion_value, trend_value, timing_value,
+                                                            self.current_emotion_change_rate)
+                explanation = self.generate_explanation_tet_logic(timing_value, anchored_value, emotion_value,
+                                                                trend_value, signal_type, market_regime, emotion_sign_changed)
+            else:
+                signal_type = self._get_signal_type_original_logic(timing_value)
+                explanation = self.generate_explanation_original_logic(timing_value, anchored_value, emotion_value, signal_type)
+
             # 计算置信度 - 与real_time_signals.py第383行完全一致
             confidence = min(abs(timing_value) / 2.0, 1.0) * 100
-            
-            # 生成解释 - 使用与原脚本相同的逻辑
-            explanation = self.generate_explanation_original_logic(timing_value, anchored_value, emotion_value, signal_type)
-            
+
             signal_result = {
                 "symbol": symbol,
                 "timing_indicator": timing_value,
                 "anchored_trend": anchored_value,
                 "emotion_index": emotion_value,
+                "trend_score": trend_value,  # 添加原始趋势
                 "signal_type": signal_type,
                 "signal_strength": abs(timing_value),
-                "confidence": confidence,  # 添加置信度
-                "explanation": explanation,  # 添加解释
+                "confidence": confidence,
+                "explanation": explanation,
                 "price": latest_price,
                 "calculated_at": datetime.now().isoformat(),
-                "data_points": len(timing_indicator)
+                "data_points": len(timing_indicator),
+                # TET理论增强字段
+                "market_regime": market_regime,
+                "emotion_sign_changed": emotion_sign_changed,
+                "emotion_volatility": emotion_volatility,
+                "tet_mode": self.use_tet_logic
             }
-            
+
             return signal_result
-            
+
         except Exception as e:
             logger.error(f"{symbol}: 提取信号失败: {e}")
             return None
     
+    async def _apply_enhanced_filters(self, symbol: str, primary_signal: Dict, confirm_signal: Optional[Dict] = None) -> Optional[Dict]:
+        """应用TET理论增强过滤机制"""
+        try:
+            if not primary_signal:
+                return None
+
+            timing_value = primary_signal.get('timing_indicator', 0)
+            anchored_trend = primary_signal.get('anchored_trend', 0)
+            emotion_index = primary_signal.get('emotion_index', 0)
+            signal_type = primary_signal.get('signal_type', 'HOLD')
+            market_regime = primary_signal.get('market_regime', 'UNCERTAIN')
+
+            # TET理论过滤：根据市场状态调整策略
+            regime_ok = self._check_regime_filter(signal_type, market_regime, symbol)
+            if not regime_ok:
+                logger.info(f"🚫 {symbol}: TET市场状态过滤生效 - {signal_type} → HOLD (状态: {market_regime})")
+                primary_signal['signal_type'] = 'HOLD'
+                primary_signal['explanation'] += f" [TET过滤: {market_regime}状态不宜开仓]"
+                return primary_signal
+
+            # 1. 多时间框架对齐过滤 - TET增强版
+            multi_tf_ok = await self._apply_multi_timeframe_filters(symbol, primary_signal, confirm_signal)
+            if not multi_tf_ok:
+                return primary_signal
+
+            # 2. TET信号时机过滤
+            signal_timing_ok = self._check_tet_signal_timing(symbol, primary_signal)
+            if not signal_timing_ok:
+                logger.debug(f"{symbol}: TET信号时机不佳, 过滤信号")
+                primary_signal['signal_type'] = 'HOLD'
+                primary_signal['explanation'] += f" [TET过滤: 信号时机不佳]"
+                return primary_signal
+
+            # 所有过滤都通过，返回增强后的信号
+            primary_signal['filtered'] = True
+            primary_signal['explanation'] += f" [TET增强过滤: 通过]"
+            return primary_signal
+
+        except Exception as e:
+            logger.error(f"{symbol}: TET增强过滤失败: {e}")
+            return primary_signal
+
+    def _check_regime_filter(self, signal_type: str, market_regime: str, symbol: str) -> bool:
+        """TET市场状态过滤"""
+        if signal_type not in ['STRONG_BUY', 'BUY', 'STRONG_SELL', 'SELL']:
+            return True
+
+        # Bull regime: 积极开仓
+        if market_regime == 'BULL':
+            logger.info(f"🟢 {symbol}: Bull市场状态，允许{signal_type}信号")
+            return True
+
+        # Bear regime: 避免买入，允许卖出
+        elif market_regime == 'BEAR':
+            if signal_type in ['STRONG_BUY', 'BUY']:
+                logger.info(f"🔴 {symbol}: Bear市场避免买入，过滤{signal_type}信号")
+                return False
+            else:
+                logger.info(f"🟡 {symbol}: Bear市场允许{signal_type}信号")
+            return True
+
+        # Ranging regime: 减少交易
+        elif market_regime == 'RANGING':
+            logger.info(f"📊 {symbol}: Ranging市场减少交易，过滤{signal_type}信号")
+            return False
+
+        # Transition regime: 等待确认
+        elif market_regime == 'TRANSITION':
+            logger.info(f"🔄 {symbol}: Transition期等待确认，过滤{signal_type}信号")
+            return False
+
+        # Uncertain: 保守处理
+        else:
+            is_strong_signal = signal_type in ['STRONG_BUY', 'STRONG_SELL']
+            if is_strong_signal:
+                logger.info(f"⚪ {symbol}: Uncertain市场只允许强信号，通过{signal_type}")
+            else:
+                logger.info(f"⚫ {symbol}: Uncertain市场过滤弱信号{signal_type}")
+            return is_strong_signal
+
+    async def _apply_multi_timeframe_filters(self, symbol: str, primary_signal: Dict,
+                                           confirm_signal: Optional[Dict] = None) -> bool:
+        """TET多时间框架验证"""
+        signal_type = primary_signal.get('signal_type', 'HOLD')
+
+        if signal_type not in ['STRONG_BUY', 'BUY', 'STRONG_SELL', 'SELL']:
+            return True
+
+        # 1. 确认时间框架检查（动态选择）
+        if confirm_signal:
+            confirm_anchored_trend = confirm_signal.get('anchored_trend', 0)
+            confirm_trend_score = confirm_signal.get('trend_score', confirm_anchored_trend)
+
+            if signal_type in ['STRONG_BUY', 'BUY']:
+                if confirm_anchored_trend < 0.3:  # 确认时间框架锚定趋势支持
+                    logger.info(f"📉 {symbol}: {self.confirm_timeframe}锚定趋势不足 ({confirm_anchored_trend:.3f} < 0.3)")
+                    primary_signal['explanation'] += f" [过滤: {self.confirm_timeframe}趋势不支持]"
+                    return False
+
+        # 2. 背景时间框架检查（动态选择）- 更重要的大周期过滤
+        background_signal = await self._calculate_single_timeframe_signal(symbol, self.background_timeframe)
+        if background_signal:
+            bg_anchored_trend = background_signal.get('anchored_trend', 0)
+            bg_regime = background_signal.get('market_regime', 'UNCERTAIN')
+
+            if signal_type in ['STRONG_BUY', 'BUY']:
+                # 背景时间框架必须不是明确下跌趋势
+                if bg_anchored_trend < -0.3:
+                    logger.info(f"📊 {symbol}: {self.background_timeframe}背景趋势下跌 ({bg_anchored_trend:.3f} < -0.3)")
+                    primary_signal['explanation'] += f" [过滤: {self.background_timeframe}背景下跌]"
+                    return False
+
+                # 背景时间框架不能是熊市状态
+                if bg_regime == 'BEAR':
+                    logger.info(f"🐻 {symbol}: {self.background_timeframe}熊市背景过滤")
+                    primary_signal['explanation'] += f" [过滤: {self.background_timeframe}熊市背景]"
+                    return False
+
+        return True
+
+    def _check_tet_signal_timing(self, symbol: str, signal_data: Dict) -> bool:
+        """TET信号时机检查 - 连续信号或情绪转折"""
+        signal_type = signal_data.get('signal_type', 'HOLD')
+        emotion_sign_changed = signal_data.get('emotion_sign_changed', False)
+
+        if signal_type not in ['STRONG_BUY', 'BUY', 'STRONG_SELL', 'SELL']:
+            return True
+
+        # TET理论：情绪符号变化时是最佳时机
+        if emotion_sign_changed:
+            logger.info(f"⚡ {symbol}: 情绪转折时机检测到，优先开仓 (TET核心)")
+            return True
+
+        # 否则需要连续信号确认
+        consecutive_ok = self._check_consecutive_signals(symbol, signal_data)
+        if not consecutive_ok:
+            logger.info(f"⏰ {symbol}: 非情绪转折期，需要连续信号确认")
+        return consecutive_ok
+
+
+    def _check_consecutive_signals(self, symbol: str, signal_data: Dict) -> bool:
+        """检查连续信号要求"""
+        try:
+            signal_type = signal_data.get('signal_type', 'HOLD')
+
+            if signal_type not in ['STRONG_BUY', 'BUY', 'STRONG_SELL', 'SELL']:
+                return True  # HOLD信号不需要连续检查
+
+            # 初始化计数器
+            if symbol not in self.consecutive_signal_count:
+                self.consecutive_signal_count[symbol] = {'type': signal_type, 'count': 1}
+                return False  # 第一次信号不满足连续要求
+
+            last_signal = self.consecutive_signal_count[symbol]
+
+            # 检查是否与上次信号一致
+            if last_signal['type'] == signal_type:
+                last_signal['count'] += 1
+            else:
+                # 信号类型改变，重新计数
+                last_signal['type'] = signal_type
+                last_signal['count'] = 1
+
+            # 检查是否达到连续要求
+            return last_signal['count'] >= self.consecutive_signals_required
+
+        except Exception as e:
+            logger.error(f"{symbol}: 连续信号检查失败: {e}")
+            return True
+
+
     def generate_explanation_original_logic(self, timing: float, trend: float, emotion: float, signal_type: str) -> str:
         """生成与real_time_signals.py完全一致的解释"""
         trend_desc = "uptrend" if trend > 0.3 else "downtrend" if trend < -0.3 else "sideways"
         emotion_desc = "overbought" if emotion > 0.3 else "oversold" if emotion < -0.3 else "neutral"
-        
+
         if signal_type in ['STRONG_BUY', 'BUY']:
             return f"买入信号: {trend_desc}趋势 + {emotion_desc}情绪 → 时机指标: {timing:.3f}"
         elif signal_type in ['STRONG_SELL', 'SELL']:
             return f"卖出信号: {trend_desc}趋势 + {emotion_desc}情绪 → 时机指标: {timing:.3f}"
         else:
             return f"持有: 时机指标{timing:.3f}，信号不够强"
+
+    def generate_explanation_tet_logic(self, timing: float, anchored_trend: float, emotion: float,
+                                     trend_score: float, signal_type: str, market_regime: str,
+                                     emotion_sign_changed: bool) -> str:
+        """基于TET理论生成详细解释"""
+
+        # 基础状态描述
+        trend_desc = "强上涨" if anchored_trend > 0.5 else "强下跌" if anchored_trend < -0.5 else "震荡"
+        emotion_desc = "超买" if emotion > 0.5 else "超卖" if emotion < -0.5 else "中性"
+
+        # TET三重验证状态
+        tet_conditions = []
+        if anchored_trend > 0.5:
+            tet_conditions.append("✓锚定趋势强")
+        elif anchored_trend < -0.5:
+            tet_conditions.append("✓锚定下跌强")
+        else:
+            tet_conditions.append("✗锚定趋势弱")
+
+        if emotion < -0.5:
+            tet_conditions.append("✓超卖状态")
+        elif emotion > 0.5:
+            tet_conditions.append("✓超买状态")
+        else:
+            tet_conditions.append("✗情绪中性")
+
+        if trend_score > 0.3:
+            tet_conditions.append("✓原始趋势确认")
+        elif trend_score < -0.3:
+            tet_conditions.append("✓原始下跌确认")
+        else:
+            tet_conditions.append("✗原始趋势弱")
+
+        # 生成解释
+        base_explanation = f"TET {signal_type}: {trend_desc}+{emotion_desc} [Regime: {market_regime}]"
+
+        if signal_type in ['STRONG_BUY', 'BUY']:
+            detailed = f"买入条件: {', '.join(tet_conditions)}"
+            if emotion_sign_changed:
+                detailed += " [情绪转折时机]"
+        elif signal_type in ['STRONG_SELL', 'SELL']:
+            detailed = f"卖出条件: {', '.join(tet_conditions)}"
+            if emotion_sign_changed:
+                detailed += " [情绪转折时机]"
+        else:
+            detailed = f"持有: TET三重验证未通过 - {', '.join(tet_conditions)}"
+
+        return f"{base_explanation} | {detailed} | timing: {timing:.3f}"
     
     async def store_signal_result(self, symbol: str, signal_data: Dict):
         """存储信号结果到Redis并检查是否需要发送通知"""
@@ -690,6 +1177,9 @@ class FastScanner:
                 # 更新历史记录
                 self.last_signals[symbol] = signal_data
 
+                # TET理论增强：先检查反向信号平仓
+                await self._check_counter_signal_exit(symbol, signal_data)
+
                 # 测试交易模式：直接检查交易条件，不依赖通知条件
                 if self.test_trading:
                     await self._check_and_execute_trade(symbol, signal_data)
@@ -702,6 +1192,10 @@ class FastScanner:
                     # 正常交易模式：检查是否需要开仓
                     if not self.test_trading:  # 避免重复检查
                         await self._check_and_execute_trade(symbol, signal_data)
+
+            # 即使不是新信号，也要检查反向平仓（防止遗漏）
+            else:
+                await self._check_counter_signal_exit(symbol, signal_data)
             
         except Exception as e:
             logger.error(f"{symbol}: 存储信号结果失败: {e}")
@@ -740,7 +1234,7 @@ class FastScanner:
             logger.error(f"更新排行榜失败: {e}")
 
     async def _check_and_execute_trade(self, symbol: str, signal_data: Dict):
-        """检查信号并执行交易"""
+        """TET理论增强的交易执行检查"""
         if not (self.enable_trading or self.test_trading) or not self.futures_trader:
             return
 
@@ -749,59 +1243,313 @@ class FastScanner:
             return
 
         try:
+            # TET理论开仓条件检查
+            should_open, position_size_multiplier = await self._check_tet_entry_conditions(symbol, signal_data)
+
+            if not should_open:
+                return
+
             signal_type = signal_data.get('signal_type', '')
             timing_value = signal_data.get('timing_indicator', 0)
-            price = signal_data.get('price', 0)
+            market_regime = signal_data.get('market_regime', 'UNCERTAIN')
 
-            # 测试交易模式：只执行一次，选择第一个符合条件的标的
+            # 测试交易模式
             if self.test_trading:
                 if self.test_trade_executed:
-                    return  # 已经执行过测试交易，跳过
-
-                # 测试模式：大幅降低开仓条件便于测试，只需要有任何买入信号即可
-                if signal_type in ['BUY', 'STRONG_BUY'] and timing_value > 1.1:
-                    logger.info(f"🧪 [测试模式] {symbol}: 执行测试开仓 - {signal_type}, timing: {timing_value:.3f}")
-
-                    # 执行测试开仓
-                    success = await self.futures_trader.handle_trading_signal(symbol, signal_data)
-
-                    if success:
-                        logger.info(f"✅ [测试模式] {symbol}: 测试开仓成功")
-                        self.test_trade_executed = True  # 标记已执行
-                        logger.info("🎉 测试交易完成，程序将继续运行但不会再开仓")
-                    else:
-                        logger.warning(f"⚠️ [测试模式] {symbol}: 测试开仓失败")
                     return
-                else:
-                    logger.debug(f"🧪 [测试模式] {symbol}: 不满足测试条件 - {signal_type}, timing: {timing_value:.3f} (需要BUY/STRONG_BUY + timing > 0.5)")
 
-            # 正常交易模式
+                logger.info(f"🧪 [TET测试模式] {symbol}: 执行测试开仓")
+                logger.info(f"   信号: {signal_type}, timing: {timing_value:.3f}")
+                logger.info(f"   市场状态: {market_regime}, 仓位倍数: {position_size_multiplier:.2f}")
+
+                # 执行测试开仓
+                success = await self.futures_trader.handle_trading_signal(symbol, signal_data)
+
+                if success:
+                    logger.info(f"✅ [TET测试模式] {symbol}: 测试开仓成功")
+                    self.test_trade_executed = True
+                    logger.info("🎉 TET测试交易完成，程序将继续运行但不会再开仓")
+                else:
+                    logger.warning(f"⚠️ [TET测试模式] {symbol}: 测试开仓失败")
+                return
+
+            # 正常交易模式 - TET理论条件
             if self.enable_trading:
-                # 正常开仓条件：STRONG_BUY信号，且timing_value > 1.53
-                if signal_type in ['STRONG_BUY', "STRONG_SELL"] and timing_value > 1.53:
-                    logger.info(f"🚀 {symbol}: 满足开仓条件 - {signal_type}, timing: {timing_value:.3f}")
+                logger.info(f"🚀 [TET] {symbol}: 满足TET开仓条件")
+                logger.info(f"   信号: {signal_type}, timing: {timing_value:.3f}")
+                logger.info(f"   市场状态: {market_regime}, 仓位倍数: {position_size_multiplier:.2f}")
 
-                    # 执行开仓
-                    success = await self.futures_trader.handle_trading_signal(symbol, signal_data)
+                # 根据TET条件调整信号数据
+                enhanced_signal_data = signal_data.copy()
+                enhanced_signal_data['tet_position_multiplier'] = position_size_multiplier
 
-                    if success:
-                        logger.info(f"✅ {symbol}: 开仓成功")
-                    else:
-                        logger.warning(f"⚠️ {symbol}: 开仓失败或跳过")
+                # 执行开仓
+                success = await self.futures_trader.handle_trading_signal(symbol, enhanced_signal_data)
+
+                if success:
+                    logger.info(f"✅ [TET] {symbol}: 开仓成功")
                 else:
-                    logger.debug(f"{symbol}: 不满足开仓条件 - {signal_type}, timing: {timing_value:.3f}")
+                    logger.warning(f"⚠️ [TET] {symbol}: 开仓失败或跳过")
 
         except Exception as e:
-            logger.error(f"{symbol}: 检查开仓异常: {e}")
+            logger.error(f"{symbol}: TET交易检查异常: {e}")
 
-    async def preload_benchmark_data(self):
-        """预加载基准数据并缓存"""
-        if self.benchmark_symbol in self.symbols:
-            self.benchmark_data_cache = await self.load_cached_data(self.benchmark_symbol)
-            if self.benchmark_data_cache:
-                logger.info(f"基准数据 {self.benchmark_symbol} 预加载成功")
-            else:
-                logger.warning(f"基准数据 {self.benchmark_symbol} 加载失败")
+    async def _check_tet_entry_conditions(self, symbol: str, signal_data: Dict) -> tuple:
+        """
+        TET理论开仓条件检查
+
+        Returns:
+            (should_open: bool, position_size_multiplier: float)
+        """
+        try:
+            signal_type = signal_data.get('signal_type', 'HOLD')
+            timing_value = signal_data.get('timing_indicator', 0)
+            anchored_trend = signal_data.get('anchored_trend', 0)
+            emotion_index = signal_data.get('emotion_index', 0)
+            trend_score = signal_data.get('trend_score', 0)
+            market_regime = signal_data.get('market_regime', 'UNCERTAIN')
+            filtered = signal_data.get('filtered', False)
+            emotion_sign_changed = signal_data.get('emotion_sign_changed', False)
+
+            # 基础条件：必须是经过TET过滤的信号
+            if not filtered:
+                logger.debug(f"{symbol}: 信号未通过TET过滤")
+                return False, 0.0
+
+            # TET三重验证条件（买入为例）
+            if signal_type in ['STRONG_BUY', 'BUY']:
+                # 1. 锚定趋势强度检查
+                if anchored_trend < self.tet_long_trend_threshold:
+                    logger.debug(f"{symbol}: 锚定趋势不够强 ({anchored_trend:.3f} < {self.tet_long_trend_threshold})")
+                    return False, 0.0
+
+                # 2. 情绪状态检查 - 必须超卖
+                if emotion_index > -self.tet_oversold_threshold:
+                    logger.debug(f"{symbol}: 情绪未超卖 ({emotion_index:.3f} > -{self.tet_oversold_threshold})")
+                    return False, 0.0
+
+                # 3. 原始趋势确认
+                if trend_score < 0.3:
+                    logger.debug(f"{symbol}: 原始趋势确认不足 ({trend_score:.3f} < 0.3)")
+                    return False, 0.0
+
+                # 4. 市场状态检查
+                if market_regime in ['BEAR', 'RANGING']:
+                    logger.debug(f"{symbol}: 市场状态不适合开仓 ({market_regime})")
+                    return False, 0.0
+
+                # 5. Timing强度要求
+                min_timing = 1.0  # 基础要求
+                if self.test_trading:
+                    min_timing = 0.8  # 测试模式降低要求
+
+                if timing_value < min_timing:
+                    logger.debug(f"{symbol}: Timing强度不足 ({timing_value:.3f} < {min_timing})")
+                    return False, 0.0
+
+                # 计算仓位倍数（基于TET理论）
+                position_multiplier = self._calculate_tet_position_size(
+                    anchored_trend, emotion_index, trend_score, timing_value,
+                    market_regime, emotion_sign_changed
+                )
+
+                logger.debug(f"{symbol}: TET开仓条件满足 - "
+                           f"锚定:{anchored_trend:.3f}, 情绪:{emotion_index:.3f}, "
+                           f"趋势:{trend_score:.3f}, timing:{timing_value:.3f}, "
+                           f"状态:{market_regime}, 仓位倍数:{position_multiplier:.2f}")
+
+                return True, position_multiplier
+
+            # 卖出条件（镜像逻辑）
+            elif signal_type in ['STRONG_SELL', 'SELL']:
+                if (anchored_trend < -self.tet_short_trend_threshold and
+                    emotion_index > self.tet_overbought_threshold and
+                    trend_score < -0.3 and
+                    market_regime not in ['BULL'] and
+                    timing_value < -1.0):
+
+                    position_multiplier = self._calculate_tet_position_size(
+                        anchored_trend, emotion_index, trend_score, timing_value,
+                        market_regime, emotion_sign_changed
+                    )
+                    return True, position_multiplier
+
+            return False, 0.0
+
+        except Exception as e:
+            logger.error(f"{symbol}: TET开仓条件检查失败: {e}")
+            return False, 0.0
+
+    def _calculate_tet_position_size(self, anchored_trend: float, emotion_index: float,
+                                   trend_score: float, timing_value: float,
+                                   market_regime: str, emotion_sign_changed: bool) -> float:
+        """基于TET理论计算仓位倍数"""
+        base_multiplier = 1.0
+
+        # 1. 趋势强度加权 (论文提到higher trend = stronger position)
+        trend_strength = abs(anchored_trend)
+        if trend_strength > 0.7:
+            base_multiplier *= 1.5
+        elif trend_strength > 0.5:
+            base_multiplier *= 1.2
+
+        # 2. 情绪极端程度加权
+        emotion_strength = abs(emotion_index)
+        if emotion_strength > 0.7:
+            base_multiplier *= 1.3
+        elif emotion_strength > 0.5:
+            base_multiplier *= 1.1
+
+        # 3. 市场状态加权
+        if market_regime == 'BULL':
+            base_multiplier *= 1.2
+        elif market_regime == 'TRANSITION':
+            base_multiplier *= 0.8
+
+        # 4. 情绪转折时机加权（TET核心）
+        if emotion_sign_changed:
+            base_multiplier *= 1.3
+
+        # 5. Timing强度加权
+        timing_strength = abs(timing_value)
+        if timing_strength > 2.0:
+            base_multiplier *= 1.4
+        elif timing_strength > 1.5:
+            base_multiplier *= 1.2
+
+        # 限制在合理范围内
+        return min(max(base_multiplier, 0.5), 2.0)
+
+    async def _check_counter_signal_exit(self, symbol: str, signal_data: Dict):
+        """TET理论反向信号平仓检查"""
+        if not (self.enable_trading or self.test_trading) or not self.futures_trader:
+            return
+
+        try:
+            # 获取当前持仓
+            if not hasattr(self.futures_trader, 'active_positions') or symbol not in self.futures_trader.active_positions:
+                return
+
+            position = self.futures_trader.active_positions[symbol]
+            position_side = position.get('side', '')
+
+            if not position_side:
+                return
+
+            anchored_trend = signal_data.get('anchored_trend', 0)
+            emotion_index = signal_data.get('emotion_index', 0)
+            timing_value = signal_data.get('timing_indicator', 0)
+            market_regime = signal_data.get('market_regime', 'UNCERTAIN')
+
+            should_close = False
+            close_reason = ""
+
+            # TET理论反向信号检查
+            if position_side == 'long':
+                # 多头平仓条件（TET理论）
+                if emotion_index > self.tet_overbought_threshold:  # 情绪转为超买
+                    should_close = True
+                    close_reason = "TET反向信号: 情绪超买"
+                elif anchored_trend < 0:  # 锚定趋势转负
+                    should_close = True
+                    close_reason = "TET反向信号: 锚定趋势转负"
+                elif timing_value < -0.5:  # 强卖出信号
+                    should_close = True
+                    close_reason = "TET反向信号: 强卖出时机"
+                elif market_regime == 'BEAR':  # 市场转熊
+                    should_close = True
+                    close_reason = "TET反向信号: 市场转熊"
+
+            elif position_side == 'short':
+                # 空头平仓条件（镜像逻辑）
+                if emotion_index < -self.tet_oversold_threshold:  # 情绪转为超卖
+                    should_close = True
+                    close_reason = "TET反向信号: 情绪超卖"
+                elif anchored_trend > 0:  # 锚定趋势转正
+                    should_close = True
+                    close_reason = "TET反向信号: 锚定趋势转正"
+                elif timing_value > 0.5:  # 强买入信号
+                    should_close = True
+                    close_reason = "TET反向信号: 强买入时机"
+                elif market_regime == 'BULL':  # 市场转牛
+                    should_close = True
+                    close_reason = "TET反向信号: 市场转牛"
+
+            if should_close:
+                logger.info(f"🔄 [TET反向平仓] {symbol}: {close_reason}")
+                logger.info(f"   锚定趋势: {anchored_trend:.3f}, 情绪: {emotion_index:.3f}")
+                logger.info(f"   时机指标: {timing_value:.3f}, 市场状态: {market_regime}")
+
+                # 执行平仓
+                success = await self.futures_trader.close_position(symbol, close_reason)
+
+                if success:
+                    logger.info(f"✅ [TET反向平仓] {symbol}: 平仓成功")
+                else:
+                    logger.warning(f"⚠️ [TET反向平仓] {symbol}: 平仓失败")
+
+        except Exception as e:
+            logger.error(f"{symbol}: TET反向信号检查失败: {e}")
+
+    def _calculate_regime_statistics(self, signals: List[Dict]) -> Dict:
+        """计算市场状态统计信息"""
+        if not self.use_tet_logic or not signals:
+            return {}
+
+        regime_counts = {'BULL': 0, 'BEAR': 0, 'RANGING': 0, 'TRANSITION': 0, 'UNCERTAIN': 0}
+        signal_types = {'STRONG_BUY': 0, 'BUY': 0, 'HOLD': 0, 'SELL': 0, 'STRONG_SELL': 0}
+        filtered_signals = 0
+        emotion_changes = 0
+
+        for signal in signals:
+            regime = signal.get('market_regime', 'UNCERTAIN')
+            signal_type = signal.get('signal_type', 'HOLD')
+            filtered = signal.get('filtered', False)
+            emotion_changed = signal.get('emotion_sign_changed', False)
+
+            if regime in regime_counts:
+                regime_counts[regime] += 1
+
+            if signal_type in signal_types:
+                signal_types[signal_type] += 1
+
+            if filtered:
+                filtered_signals += 1
+
+            if emotion_changed:
+                emotion_changes += 1
+
+        total_signals = len(signals)
+        return {
+            "regime_distribution": regime_counts,
+            "signal_distribution": signal_types,
+            "filtered_rate": filtered_signals / total_signals if total_signals > 0 else 0,
+            "emotion_change_rate": emotion_changes / total_signals if total_signals > 0 else 0,
+            "market_health": self._assess_market_health(regime_counts, total_signals)
+        }
+
+    def _assess_market_health(self, regime_counts: Dict, total_signals: int) -> str:
+        """评估市场健康状况"""
+        if total_signals == 0:
+            return "INSUFFICIENT_DATA"
+
+        bull_pct = regime_counts.get('BULL', 0) / total_signals
+        bear_pct = regime_counts.get('BEAR', 0) / total_signals
+        ranging_pct = regime_counts.get('RANGING', 0) / total_signals
+
+        if bull_pct > 0.5:
+            return "HEALTHY_BULL"
+        elif bear_pct > 0.5:
+            return "BEARISH"
+        elif ranging_pct > 0.5:
+            return "SIDEWAYS"
+        elif bull_pct > 0.3 and bear_pct < 0.3:
+            return "MODERATELY_BULLISH"
+        elif bear_pct > 0.3 and bull_pct < 0.3:
+            return "MODERATELY_BEARISH"
+        else:
+            return "MIXED_SIGNALS"
+
     
     async def batch_calculate_signals(self, symbol_batch: List[str]) -> List[Optional[Dict]]:
         """批量计算信号 - 并发优化"""
@@ -864,18 +1612,44 @@ class FastScanner:
         
         elapsed_time = time.time() - start_time
         
+        # TET理论增强：统计市场状态分布
+        regime_stats = self._calculate_regime_statistics(successful_signals)
+
+        # 更新当前转折率以供下次扫描使用
+        if regime_stats:
+            self.current_emotion_change_rate = regime_stats.get('emotion_change_rate', 0)
+
         scan_summary = {
             "scan_time": elapsed_time,
             "total_symbols": len(self.symbols),
             "successful_count": len(successful_signals),
             "failed_count": failed_count,
             "signals": successful_signals,
-            "timestamp": datetime.now().isoformat()
+            "timestamp": datetime.now().isoformat(),
+            "tet_mode": self.use_tet_logic,
+            "regime_statistics": regime_stats
         }
         
-        logger.info(f"扫描完成: {len(successful_signals)}/{len(self.symbols)} 成功, "
-                   f"耗时 {elapsed_time:.1f}秒")
-        
+        # TET理论增强日志
+        if self.use_tet_logic and regime_stats:
+            market_health = regime_stats.get('market_health', 'UNKNOWN')
+            filtered_rate = regime_stats.get('filtered_rate', 0) * 100
+            emotion_change_rate = regime_stats.get('emotion_change_rate', 0) * 100
+
+            logger.info(f"扫描完成: {len(successful_signals)}/{len(self.symbols)} 成功, "
+                       f"耗时 {elapsed_time:.1f}秒")
+            logger.info(f"TET状态: 市场健康度={market_health}, 过滤率={filtered_rate:.1f}%, "
+                       f"情绪转折率={emotion_change_rate:.1f}%")
+
+            # 显示市场状态分布
+            regime_dist = regime_stats.get('regime_distribution', {})
+            if any(regime_dist.values()):
+                regime_summary = ", ".join([f"{k}:{v}" for k, v in regime_dist.items() if v > 0])
+                logger.info(f"市场分布: {regime_summary}")
+        else:
+            logger.info(f"扫描完成: {len(successful_signals)}/{len(self.symbols)} 成功, "
+                       f"耗时 {elapsed_time:.1f}秒")
+
         return scan_summary
     
     async def run_continuous(self):
@@ -919,7 +1693,21 @@ async def main():
     """主函数"""
     import argparse
     
-    parser = argparse.ArgumentParser(description='TET快速扫描服务 - 原始逻辑版')
+    parser = argparse.ArgumentParser(
+        description='TET快速扫描服务 - 基于Trend-Emotion-Timing理论',
+        epilog='''
+使用示例:
+  # TET理论模式(默认) - 多空不对称
+  python fast_scanner.py --test-trading
+
+  # 调整TET阈值 - 分别设置多空参数
+  python fast_scanner.py --tet-long-trend 0.6 --tet-short-trend 0.3 --tet-oversold 0.4
+
+  # 禁用TET，回退原始逻辑
+  python fast_scanner.py --disable-tet
+        ''',
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument('--once', action='store_true', help='只执行一次扫描后退出')
     parser.add_argument('--interval', type=int, default=60, help='扫描间隔（秒）')
     parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
@@ -927,8 +1715,7 @@ async def main():
     parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f')
     parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
     parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M")
-    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-1003072170844") #"-4820667365"
-
+    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-1003072170844") #"-4820667365" 
     # 交易参数
     parser.add_argument('--enable-trading', action='store_true', help='启用合约交易功能')
     parser.add_argument('--test-trading', action='store_true', help='启用测试交易模式（只开仓一次）')
@@ -944,6 +1731,13 @@ async def main():
     parser.add_argument('--enable-martingale', action='store_true', help='启用马丁格尔策略')
     parser.add_argument('--martingale-levels', type=int, default=3, help='马丁最大层数 (默认: 3, 总共4次开仓)')
     parser.add_argument('--martingale-multiplier', type=float, default=2.0, help='马丁递增倍率 (默认: 2.0)')
+
+    # TET理论参数（考虑多空不对称性）
+    parser.add_argument('--disable-tet', action='store_true', help='禁用TET理论，回退到原始逻辑')
+    parser.add_argument('--tet-long-trend', type=float, default=0.5, help='多头锚定趋势阈值 (默认: 0.5)')
+    parser.add_argument('--tet-short-trend', type=float, default=0.4, help='空头锚定趋势阈值 (默认: 0.4，空头更敏感)')
+    parser.add_argument('--tet-oversold', type=float, default=0.5, help='超卖阈值，emotion < -threshold时买入 (默认: 0.5)')
+    parser.add_argument('--tet-overbought', type=float, default=0.5, help='超买阈值，emotion > threshold时卖出 (默认: 0.5)')
     
     args = parser.parse_args()
 
@@ -961,11 +1755,19 @@ async def main():
                 logger.error("❌ 启用交易但未提供API密钥，请使用 --api-key 和 --api-secret 参数")
                 return
 
-    logger.info("启动TET快速扫描服务 - 使用原始real_time_signals.py逻辑...")
+    # TET模式配置
+    use_tet_logic = not args.disable_tet
+    tet_mode_desc = "TET理论模式" if use_tet_logic else "原始逻辑模式"
+
+    logger.info(f"启动TET快速扫描服务 - {tet_mode_desc}...")
     if args.test_trading:
-        logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓（降低条件）")
+        logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
+        if use_tet_logic:
+            logger.info("   使用TET理论三重验证（降低阈值）")
     elif args.enable_trading:
         logger.info("🚀 合约交易功能已启用 - 20x杠杆，100U仓位")
+        if use_tet_logic:
+            logger.info("   使用TET理论严格开仓条件")
 
     # 如果启用了交易，显示风控参数
     if args.enable_trading or args.test_trading:
@@ -994,6 +1796,20 @@ async def main():
         martingale_max_levels=args.martingale_levels,
         martingale_multiplier=args.martingale_multiplier
     ) as scanner:
+        # 配置TET理论参数
+        scanner.use_tet_logic = use_tet_logic
+        if use_tet_logic:
+            scanner.tet_long_trend_threshold = args.tet_long_trend
+            scanner.tet_short_trend_threshold = args.tet_short_trend
+            scanner.tet_oversold_threshold = args.tet_oversold
+            scanner.tet_overbought_threshold = args.tet_overbought
+            logger.info(f"🎯 TET理论配置（多空不对称）:")
+            logger.info(f"   多头趋势阈值: {args.tet_long_trend}, 空头趋势阈值: {args.tet_short_trend}")
+            logger.info(f"   超卖阈值: {args.tet_oversold}, 超买阈值: {args.tet_overbought}")
+            logger.info(f"   时间框架层级: 主={args.timeframe}, 确认={scanner.confirm_timeframe}, 背景={scanner.background_timeframe}")
+        else:
+            logger.info("⚠️ 使用原始逻辑模式")
+
         if args.interval != 60:
             scanner.scan_interval = args.interval
             

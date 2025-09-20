@@ -28,13 +28,20 @@ liq_db = 'redis://localhost:6388/1'
 ob_db = 'redis://localhost:6388/3'
 oi_db = 'redis://localhost:6388/0'
 signal_db = 'redis://localhost:6388/2'
-"""
 
+"""
 ticker_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/4'
 liq_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/1'
 ob_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/3'
 oi_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/0'
 signal_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@130.162.146.89:6379/2'
+
+
+ticker_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@alibgp02.201lab.top:16379/4'
+liq_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@alibgp02.201lab.top:16379/1'
+ob_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@alibgp02.201lab.top:16379/3'
+oi_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@alibgp02.201lab.top:16379/0'
+signal_db = 'redis://:RNZ6E9j3kV8pCq1mH4t2W7xB@alibgp02.201lab.top:16379/2'
 """
 DEFAULT_SYMBOLS = [
     "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", 

@@ -975,6 +975,53 @@ async def get_leaderboard_html(
                     padding: 60px 20px;
                     font-size: 1.1em;
                 }}
+
+                /* Tooltip样式 */
+                .explanation-cell {{
+                    cursor: help;
+                    position: relative;
+                    max-width: 200px;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }}
+                .explanation-cell:hover {{
+                    background: rgba(59,130,246,0.1);
+                }}
+                .explanation-cell[title]:hover::after {{
+                    content: attr(title);
+                    position: absolute;
+                    bottom: 100%;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background: rgba(45, 55, 72, 0.95);
+                    color: white;
+                    padding: 12px 16px;
+                    border-radius: 8px;
+                    font-size: 0.85em;
+                    white-space: normal;
+                    word-wrap: break-word;
+                    max-width: 300px;
+                    z-index: 1000;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    line-height: 1.4;
+                    pointer-events: none;
+                }}
+                .explanation-cell[title]:hover::before {{
+                    content: '';
+                    position: absolute;
+                    bottom: 90%;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    width: 0;
+                    height: 0;
+                    border-left: 6px solid transparent;
+                    border-right: 6px solid transparent;
+                    border-top: 6px solid rgba(45, 55, 72, 0.95);
+                    z-index: 1001;
+                    pointer-events: none;
+                }}
                 .timestamp {{
                     font-size: 0.9em;
                     color: #718096;
@@ -1224,7 +1271,7 @@ async def get_leaderboard_html(
                                         <td class="score tet-emotion">{item.get('emotion_index', 0):.3f}</td>
                                         <td class="buy">{item['signal_type']}</td>
                                         <td>${item['price']:.6f}</td>
-                                        <td>{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
+                                        <td class="explanation-cell" title="{item.get('explanation', '')}">{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
                                     </tr>
                         """
                     html_content += """
@@ -1298,7 +1345,7 @@ async def get_leaderboard_html(
                                         <td class="score tet-emotion">{item.get('emotion_index', 0):.3f}</td>
                                         <td class="sell">{item['signal_type']}</td>
                                         <td>${item['price']:.6f}</td>
-                                        <td>{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
+                                        <td class="explanation-cell" title="{item.get('explanation', '')}">{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
                                     </tr>
                         """
                     html_content += """
@@ -1373,7 +1420,7 @@ async def get_leaderboard_html(
                                         <td class="score tet-emotion">{item.get('emotion_index', 0):.3f}</td>
                                         <td class="{signal_class}">{item['signal_type']}</td>
                                         <td>${item['price']:.6f}</td>
-                                        <td>{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
+                                        <td class="explanation-cell" title="{item.get('explanation', '')}">{item.get('explanation', '')[:25]}{'...' if len(item.get('explanation', '')) > 25 else ''}</td>
                                     </tr>
                         """
                     html_content += """

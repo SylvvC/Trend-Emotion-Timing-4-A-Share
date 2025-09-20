@@ -368,9 +368,9 @@ class VolatilityMonitor(VolatilityAnalyzer):
         if self.data_processor:
             await self.data_processor.cleanup()
 
-    def _get_kline_redis_key(self, symbol: str) -> str:
-        """获取K线数据Redis键名（沿用real_time_data_updater的格式）"""
-        return f"tet:kline:{symbol.replace('/', '_')}"
+    def _get_kline_redis_key(self, symbol: str, timeframe: str = '15m') -> str:
+        """获取K线数据Redis键名（与real_time_data_updater格式一致）"""
+        return f"tet:kline:{timeframe}:{symbol.replace('/', '_')}"
 
     def _get_volatility_redis_key(self, symbol: str) -> str:
         """获取波动性数据Redis键名"""
@@ -437,8 +437,8 @@ class VolatilityMonitor(VolatilityAnalyzer):
     async def load_market_data(self, symbol: str, fallback_timeframe: str = '1h', fallback_days: int = 30) -> Optional[pd.DataFrame]:
         """优先从Redis加载市场数据，失败时使用API作为fallback"""
         try:
-            # 首先尝试从Redis获取数据
-            redis_key = self._get_kline_redis_key(symbol)
+            # 首先尝试从Redis获取数据（优先使用15m数据）
+            redis_key = self._get_kline_redis_key(symbol, '15m')
             cached_data = await self.data_processor.redis_client.get(redis_key)
 
             if cached_data:

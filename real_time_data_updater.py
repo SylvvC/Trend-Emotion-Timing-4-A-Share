@@ -97,7 +97,7 @@ class RealTimeDataUpdater:
         
         # K线数据配置
         self.timeframe = '15m'  # 15分钟K线
-        self.data_days = 30     # 保持30天数据
+        self.data_days = 30     # 基础数据天数
         
         # 错峰更新配置（在symbols初始化后设置）
         self._setup_batch_config()
@@ -281,29 +281,48 @@ class RealTimeDataUpdater:
                             logger.warning(f"{symbol}: 增量更新失败，尝试完整更新: {inc_error}")
                             # 继续到完整更新
                 
-                # 拉取完整数据 - 尝试不同的天数
-                for days_to_try in [self.data_days, 15, 7]:
+                # 拉取完整数据 - 确保至少获取512个数据点
+                # 先尝试获取足够数据点，如果失败再降级
+                try:
+                    logger.info(f"{symbol}: 拉取足够历史数据(至少512个数据点)...")
+                    # 请求至少550个数据点以确保有余量
+                    historical_data = await processor.fetch_ohlcv_data(
+                        symbol, self.timeframe, limit=550
+                    )
+
+                    if not historical_data.empty and len(historical_data) >= 512:
+                        # 存储到Redis
+                        await self._store_full_data(symbol, historical_data, processor)
+                        logger.info(f"{symbol}: 完整数据更新完成，共{len(historical_data)}条记录")
+                        return True
+                    else:
+                        logger.warning(f"{symbol}: 获取数据点不足，尝试降级策略")
+                except Exception as fetch_error:
+                    logger.warning(f"{symbol}: 直接获取数据失败: {fetch_error}")
+                
+                # 降级模式（30天→15天→7天）
+                for days in [30, 15, 7]:
                     try:
-                        logger.info(f"{symbol}: 尝试拉取{days_to_try}天历史数据...")
+                        logger.info(f"{symbol}: 拉取{days}天历史数据...")
                         historical_data = await processor.fetch_historical_data(
-                            symbol, days=days_to_try, timeframe=self.timeframe
+                            symbol, days=days, timeframe=self.timeframe
                         )
-                        
-                        if not historical_data.empty and len(historical_data) >= 10:
+
+                        if not historical_data.empty and len(historical_data) >= 512:
                             # 存储到Redis
                             await self._store_full_data(symbol, historical_data, processor)
-                            logger.info(f"{symbol}: 完整数据更新完成，共{len(historical_data)}条记录({days_to_try}天)")
+                            logger.info(f"{symbol}: 完整数据更新完成，共{len(historical_data)}条记录({days}天)")
                             return True
-                        else:
-                            logger.warning(f"{symbol}: {days_to_try}天数据不足({len(historical_data) if not historical_data.empty else 0}条)")
-                            
+                        elif not historical_data.empty:
+                            logger.warning(f"{symbol}: 数据点不足{len(historical_data)}个，继续尝试其他策略")
                     except Exception as fetch_error:
-                        logger.warning(f"{symbol}: 拉取{days_to_try}天数据失败: {fetch_error}")
+                        logger.warning(f"{symbol}: 拉取{days}天数据失败: {fetch_error}")
                         continue
-                
+
                 # 所有天数都失败
                 logger.error(f"{symbol}: 所有数据拉取尝试都失败")
-                
+                return False
+
             except Exception as e:
                 logger.warning(f"{symbol}: 第{attempt + 1}次尝试失败: {e}")
                 if attempt < max_retries - 1:
