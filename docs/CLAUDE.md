@@ -19,49 +19,49 @@ The Trend-Emotion-Timing (TET) Framework is a comprehensive cryptocurrency analy
 pip install -r requirements.txt
 
 # Quick functionality test
-python quick_test.py
+python tests/quick_test.py
 
 # Framework validation test
-python test_framework.py
+python tests/test_framework.py
 
 # Numerical stability test
-python test_numerical_stability.py
+python tests/test_numerical_stability.py
 ```
 
 ### Core Analysis Scripts
 ```bash
 # Main TET analysis (most complete)
-python src/tet_analyzer.py --symbol BTC/USDT --days 365 --visualize
+python core/tet_analyzer.py --symbol BTC/USDT --days 365 --visualize
 
 # Enhanced multi-timeframe analysis
-python enhanced_analyzer.py --symbol BTC/USDT --timeframes 1h,4h,1d --days 180
+python analysis/enhanced_analyzer.py --symbol BTC/USDT --timeframes 1h,4h,1d --days 180
 
 # Historical signal backtest analysis
-python signal_analyzer.py
+python analysis/signal_analyzer.py
 
 # TET trading system backtest with enhanced risk management
-python tet_backtest_enhanced.py --symbol BTC/USDT --days 90 --timeframe 1h
+python analysis/tet_backtest_enhanced.py --symbol BTC/USDT --days 90 --timeframe 1h
 ```
 
 ### Real-Time Monitoring
 ```bash
 # Start complete monitoring services (Windows)
-start_tet_services.bat
+scripts/start_tet_services.bat
 
 # Manual monitoring startup
-python start_monitor.py --symbols default --timeframe 15m --days 30 --interval 30
+python scripts/start_monitor.py --symbols default --timeframe 15m --days 30 --interval 30
 
 # Real-time signals core
-python real_time_signals.py
+python services/real_time_signals.py
 ```
 
 ### Portfolio Analysis
 ```bash
 # Multi-symbol portfolio analysis
-python src/tet_analyzer.py --portfolio --symbols BTC/USDT,ETH/USDT,BNB/USDT --days 90 --visualize
+python core/tet_analyzer.py --portfolio --symbols BTC/USDT,ETH/USDT,BNB/USDT --days 90 --visualize
 
 # Default symbols portfolio
-python src/tet_analyzer.py --portfolio --default-symbols --days 60 --save-plots
+python core/tet_analyzer.py --portfolio --default-symbols --days 60 --save-plots
 ```
 
 ## High-Level Architecture
@@ -69,20 +69,32 @@ python src/tet_analyzer.py --portfolio --default-symbols --days 60 --save-plots
 ### Core Framework Structure
 ```
 Framework Layer:
-├── src/technical_indicators.py    # 40 trend + 12 emotion indicators
-├── src/anchoring_mechanism.py     # Anchoring algorithm implementation
-├── src/trend_emotion_framework.py # Main framework integration
-└── src/data_processor.py          # Binance data fetching with caching
+├── core/technical_indicators.py    # 40 trend + 12 emotion indicators
+├── core/anchoring_mechanism.py     # Anchoring algorithm implementation
+├── core/trend_emotion_framework.py # Main framework integration
+├── core/data_processor.py          # Binance data fetching with caching
+└── core/config.py                  # Unified configuration system
 ```
 
-### Application Layer
+### Service Layer
+```
+Real-Time Services:
+├── services/real_time_signals.py      # Integrated monitoring service
+├── services/real_time_data_updater.py  # Background data fetching service
+├── services/fast_scanner.py           # Rapid signal scanning service
+├── services/signal_dashboard.py       # Real-time signal display
+├── services/leaderboard_api.py        # FastAPI leaderboard service
+└── services/volatility_monitor.py     # Volatility analysis service
+```
+
+### Analysis Layer
 ```
 Analysis Applications:
-├── src/tet_analyzer.py           # Primary analysis tool (most comprehensive)
-├── enhanced_analyzer.py          # Multi-timeframe analysis
-├── signal_analyzer.py            # Historical signal performance
-├── tet_backtest_enhanced.py      # Advanced backtest with dynamic risk management
-└── start_monitor.py              # Real-time monitoring launcher
+├── core/tet_analyzer.py           # Primary analysis tool (most comprehensive)
+├── analysis/enhanced_analyzer.py  # Multi-timeframe analysis
+├── analysis/signal_analyzer.py    # Historical signal performance
+├── analysis/tet_backtest_enhanced.py # Advanced backtest with dynamic risk management
+└── scripts/start_monitor.py       # Real-time monitoring launcher
 ```
 
 ### Data Flow
@@ -99,8 +111,8 @@ Analysis Applications:
 - **NEUTRAL**: No clear directional signal
 
 ### Key Configuration Files
-- `src/config.py`: API keys, Redis connections, default symbols (contains sensitive data)
-- `signal_config.py`: Monitoring parameters, symbol groups, thresholds
+- `core/config.py`: Unified configuration system with .env support
+- `.env.example`: Template for environment configuration
 - `requirements.txt`: Python dependencies
 
 ### Redis Database Structure
@@ -117,16 +129,17 @@ Analysis Applications:
 - `tet:leaderboard:{timeframe}:{type}`: Signal rankings (buy/sell/all)
 
 ### Testing Strategy
-- `quick_test.py`: Fast functionality validation
-- `test_framework.py`: Comprehensive framework testing
-- `test_numerical_stability.py`: Numerical edge case validation
+- `tests/quick_test.py`: Fast functionality validation
+- `tests/test_framework.py`: Comprehensive framework testing
+- `tests/test_numerical_stability.py`: Numerical edge case validation
 
 ## Important Development Notes
 
 ### Configuration Management
-- **API Credentials**: Binance API keys are configured in `src/config.py`
+- **Environment Variables**: Use `.env` file for dynamic configuration management
+- **API Credentials**: Binance API keys configured via environment variables
 - **Proxy Settings**: HTTP/HTTPS proxy configuration available for restricted networks
-- **Symbol Lists**: Multiple predefined symbol groups (default, DeFi, Layer1) in `signal_config.py`
+- **Symbol Lists**: Multiple predefined symbol groups (default, DeFi, Layer1) in `core/config.py`
 
 ### Data Caching
 - Redis is used for intelligent caching to avoid redundant API calls
@@ -143,21 +156,21 @@ Analysis Applications:
 The project includes two distinct monitoring architectures:
 
 #### Integrated Monitoring (Single Process)
-- **real_time_signals.py**: Comprehensive all-in-one monitoring with data fetching, signal calculation, and display
-- **start_monitor.py**: Enhanced launcher for the integrated monitoring system
+- **services/real_time_signals.py**: Comprehensive all-in-one monitoring with data fetching, signal calculation, and display
+- **scripts/start_monitor.py**: Enhanced launcher for the integrated monitoring system
 - Features: Built-in caching, direct API calls, unified signal processing
 
 #### Decoupled Monitoring (Three-Service Architecture)
-1. **real_time_data_updater.py**: Background data fetching and Redis caching service
-2. **fast_scanner.py**: Rapid signal scanning reading from Redis cache
-3. **signal_dashboard.py**: Real-time signal display panel reading from Redis
+1. **services/real_time_data_updater.py**: Background data fetching and Redis caching service
+2. **services/fast_scanner.py**: Rapid signal scanning reading from Redis cache
+3. **services/signal_dashboard.py**: Real-time signal display panel reading from Redis
 
 Each architecture serves different use cases:
 - **Integrated**: Simpler deployment, self-contained, good for development/testing
 - **Decoupled**: Better scalability, fault isolation, production-ready with service separation
 
 ### Backtest System
-Enhanced backtest (`tet_backtest_enhanced.py`) features:
+Enhanced backtest (`analysis/tet_backtest_enhanced.py`) features:
 - ATR-based dynamic stop losses
 - SAR trailing take profits
 - Position sizing with max exposure limits

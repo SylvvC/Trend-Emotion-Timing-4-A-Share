@@ -18,10 +18,12 @@ import colorama
 from colorama import Fore, Back, Style
 import pytz
 
-# 添加src路径
-sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+# Add project root and core to Python path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
+sys.path.insert(0, os.path.join(project_root, 'core'))
 
-from data_processor import CryptoDataProcessor
+from core.data_processor import CryptoDataProcessor
 
 colorama.init()
 

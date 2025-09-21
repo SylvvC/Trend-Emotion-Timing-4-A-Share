@@ -35,12 +35,14 @@ if sys.platform.startswith('win'):
         sys.stdout = codecs.getwriter('utf-8')(sys.stdout.detach())
         sys.stderr = codecs.getwriter('utf-8')(sys.stderr.detach())
 
-# Add src directory to path
-sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+# Add project root and core to Python path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
+sys.path.insert(0, os.path.join(project_root, 'core'))
 
-from data_processor import CryptoDataProcessor
-from technical_indicators import TechnicalIndicators
-from anchoring_mechanism import AnchoringMechanism
+from core.data_processor import CryptoDataProcessor
+from core.technical_indicators import TechnicalIndicators
+from core.anchoring_mechanism import AnchoringMechanism
 
 colorama.init()
 
@@ -534,7 +536,7 @@ class RealTimeSignalMonitor:
             if not hasattr(self, 'redis_client') or not self.redis_client:
                 # 初始化Redis连接
                 import redis.asyncio as redis
-                from config import signal_db
+                from core.config import signal_db
                 self.redis_client = await redis.from_url(signal_db)
 
             timing_value = signal.get('timing_value', 0)
@@ -640,7 +642,7 @@ class RealTimeSignalMonitor:
             if not hasattr(self, 'redis_client') or not self.redis_client:
                 # 初始化Redis连接
                 import redis.asyncio as redis
-                from config import signal_db
+                from core.config import signal_db
                 self.redis_client = await redis.from_url(signal_db)
 
             # 保存信号历史到Redis (24小时过期)
@@ -661,7 +663,7 @@ class RealTimeSignalMonitor:
             if not hasattr(self, 'redis_client') or not self.redis_client:
                 # 初始化Redis连接
                 import redis.asyncio as redis
-                from config import signal_db
+                from core.config import signal_db
                 self.redis_client = await redis.from_url(signal_db)
 
             # 从Redis加载信号历史
@@ -909,12 +911,9 @@ async def main():
 
     # Import symbols from config file
     try:
-        # Add src directory to path for config import
-        src_path = os.path.join(os.path.dirname(__file__), 'src')
-        if src_path not in sys.path:
-            sys.path.append(src_path)
+        # Core path already added at module level
 
-        from config import DEFAULT_SYMBOLS
+        from core.config import DEFAULT_SYMBOLS
         default_symbols = DEFAULT_SYMBOLS
         logger.info(f"✅ 已从config.py加载 {len(default_symbols)} 个交易对")
     except ImportError as e:

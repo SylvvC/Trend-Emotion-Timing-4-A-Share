@@ -34,13 +34,15 @@ import hashlib
 import base64
 import urllib.parse
 
-# 添加src路径以导入现有模块
-sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+# Add project root and core to Python path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
+sys.path.insert(0, os.path.join(project_root, 'core'))
 
-from data_processor import CryptoDataProcessor
-from technical_indicators import TechnicalIndicators  # 直接使用原始组件
-from anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
-from futures_trader import FuturesTrader  # 添加合约交易器
+from core.data_processor import CryptoDataProcessor
+from core.technical_indicators import TechnicalIndicators  # 直接使用原始组件
+from core.anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
+from core.futures_trader import FuturesTrader  # 添加合约交易器
 
 # 配置日志
 logging.basicConfig(
@@ -351,7 +353,7 @@ class FastScanner:
         
         # 从配置文件导入交易对列表
         try:
-            from config import DEFAULT_SYMBOLS
+            from core.config import DEFAULT_SYMBOLS
             self.symbols = DEFAULT_SYMBOLS
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
@@ -1746,7 +1748,7 @@ async def main():
     api_secret = args.api_secret
     if not api_key or not api_secret:
         try:
-            from config import BN_API_KEY, BN_API_SECRET
+            from core.config import BN_API_KEY, BN_API_SECRET
             api_key = api_key or BN_API_KEY
             api_secret = api_secret or BN_API_SECRET
             logger.info("✅ 从config.py加载API密钥")

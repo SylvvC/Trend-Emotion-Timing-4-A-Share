@@ -22,13 +22,15 @@ import uvicorn
 import statistics
 import numpy as np
 
-# 添加src路径以导入配置
+# Add project root and core to Python path
 import sys
 import os
-sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
+sys.path.insert(0, os.path.join(project_root, 'core'))
 
 try:
-    from config import signal_db
+    from core.config import signal_db
 except ImportError:
     # 如果导入失败，使用默认配置
     signal_db = 'redis://localhost:6379/2'

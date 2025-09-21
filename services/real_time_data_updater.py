@@ -15,10 +15,12 @@ import os
 import time
 from asyncio import Semaphore
 
-# 添加src路径以导入现有模块
-sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
+# Add project root and core to Python path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
+sys.path.insert(0, os.path.join(project_root, 'core'))
 
-from data_processor import CryptoDataProcessor
+from core.data_processor import CryptoDataProcessor
 
 try:
     from aiolimiter import AsyncLimiter
@@ -81,7 +83,7 @@ class RealTimeDataUpdater:
         
         # 从配置文件导入交易对列表
         try:
-            from config import DEFAULT_SYMBOLS
+            from core.config import DEFAULT_SYMBOLS
             self.symbols = DEFAULT_SYMBOLS
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
