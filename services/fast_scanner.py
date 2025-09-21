@@ -389,6 +389,183 @@ class FastScanner:
         """获取信号数据Redis键名，包含时间框架"""
         tf = timeframe or self.timeframe
         return f"tet:signal:{tf}:{symbol.replace('/', '_')}"
+
+    def _get_emotion_history_redis_key(self, symbol: str, timeframe: str = None) -> str:
+        """获取情绪历史数据Redis键名"""
+        tf = timeframe or self.timeframe
+        return f"tet:emotion_history:{tf}:{symbol.replace('/', '_')}"
+
+    def _get_market_regime_redis_key(self, timeframe: str = None) -> str:
+        """获取市场状态统计Redis键名"""
+        tf = timeframe or self.timeframe
+        timestamp = int(datetime.now().timestamp() / 900) * 900  # 15分钟对齐
+        return f"tet:market_regime:{tf}:{timestamp}"
+
+    def _get_emotion_stats_redis_key(self, timeframe: str = None) -> str:
+        """获取情绪统计Redis键名"""
+        tf = timeframe or self.timeframe
+        return f"tet:emotion_stats:{tf}"
+
+    async def _load_emotion_history_from_redis(self, symbol: str) -> None:
+        """从Redis加载情绪历史数据"""
+        try:
+            redis_key = self._get_emotion_history_redis_key(symbol)
+            cached_data = await self.data_processor.redis_client.get(redis_key)
+
+            if cached_data:
+                emotion_data = json.loads(cached_data)
+                # 只加载emotion值，忽略时间戳和符号变化标志
+                emotions = [item['emotion'] for item in emotion_data[-self.emotion_history_length:]]
+                self.emotion_history[symbol] = emotions
+                logger.debug(f"从Redis加载{symbol}情绪历史: {len(emotions)}个值")
+            else:
+                self.emotion_history[symbol] = []
+                logger.debug(f"Redis中无{symbol}情绪历史数据，初始化空列表")
+        except Exception as e:
+            logger.warning(f"加载{symbol}情绪历史失败: {e}")
+            self.emotion_history[symbol] = []
+
+    async def _store_emotion_history_to_redis(self, symbol: str, emotion_value: float, sign_changed: bool) -> None:
+        """存储情绪历史数据到Redis"""
+        try:
+            redis_key = self._get_emotion_history_redis_key(symbol)
+
+            # 准备新的数据点
+            new_entry = {
+                "timestamp": datetime.now().isoformat(),
+                "emotion": emotion_value,
+                "sign_changed": sign_changed,
+                "timeframe": self.timeframe
+            }
+
+            # 获取现有数据
+            existing_data = []
+            try:
+                cached_data = await self.data_processor.redis_client.get(redis_key)
+                if cached_data:
+                    existing_data = json.loads(cached_data)
+            except:
+                pass
+
+            # 添加新数据并保持限制长度
+            existing_data.append(new_entry)
+            max_stored_length = 50  # Redis中保存更多历史数据
+            if len(existing_data) > max_stored_length:
+                existing_data = existing_data[-max_stored_length:]
+
+            # 存储到Redis，7天过期
+            await self.data_processor.redis_client.setex(
+                redis_key,
+                7 * 24 * 3600,  # 7天
+                json.dumps(existing_data)
+            )
+
+            logger.debug(f"已存储{symbol}情绪数据到Redis: {emotion_value:.3f}, 符号变化: {sign_changed}")
+
+        except Exception as e:
+            logger.warning(f"存储{symbol}情绪历史到Redis失败: {e}")
+
+    async def _store_market_regime_statistics(self, regime_stats: Dict) -> None:
+        """存储市场状态统计到Redis"""
+        try:
+            if not regime_stats:
+                return
+
+            redis_key = self._get_market_regime_redis_key()
+
+            # 增强的市场状态数据
+            enhanced_stats = {
+                "timestamp": datetime.now().isoformat(),
+                "timeframe": self.timeframe,
+                "regime_distribution": regime_stats.get('regime_distribution', {}),
+                "signal_distribution": regime_stats.get('signal_distribution', {}),
+                "filtered_rate": regime_stats.get('filtered_rate', 0),
+                "emotion_change_rate": regime_stats.get('emotion_change_rate', 0),
+                "market_health": regime_stats.get('market_health', 'UNKNOWN'),
+                # 新增字段
+                "total_symbols_scanned": len(self.symbols),
+                "symbols_with_signals": sum(regime_stats.get('signal_distribution', {}).values()),
+                "dominant_regime": max(regime_stats.get('regime_distribution', {}).items(),
+                                     key=lambda x: x[1], default=('UNCERTAIN', 0))[0]
+            }
+
+            # 存储到Redis，30天过期
+            await self.data_processor.redis_client.setex(
+                redis_key,
+                30 * 24 * 3600,  # 30天
+                json.dumps(enhanced_stats)
+            )
+
+            # 同时更新最新的市场状态快照
+            latest_key = f"tet:market_regime:{self.timeframe}:latest"
+            await self.data_processor.redis_client.setex(
+                latest_key,
+                24 * 3600,  # 24小时
+                json.dumps(enhanced_stats)
+            )
+
+            logger.debug(f"已存储市场状态统计到Redis: 健康度={enhanced_stats['market_health']}, "
+                        f"主导状态={enhanced_stats['dominant_regime']}")
+
+        except Exception as e:
+            logger.warning(f"存储市场状态统计到Redis失败: {e}")
+
+    async def _store_emotion_statistics(self, signals: List[Dict]) -> None:
+        """存储情绪统计数据到Redis"""
+        try:
+            if not signals:
+                return
+
+            # 计算情绪统计指标
+            emotions = [signal.get('emotion_index', 0) for signal in signals if signal.get('emotion_index') is not None]
+            if not emotions:
+                return
+
+            # 计算各种统计指标
+            mean_emotion = np.mean(emotions)
+            std_emotion = np.std(emotions)
+            min_emotion = np.min(emotions)
+            max_emotion = np.max(emotions)
+
+            # 情绪方向统计
+            positive_emotions = len([e for e in emotions if e > 0])
+            negative_emotions = len([e for e in emotions if e < 0])
+            neutral_emotions = len([e for e in emotions if e == 0])
+
+            # 情绪变化检测
+            emotion_changes = 0
+            for signal in signals:
+                if signal.get('emotion_sign_changed', False):
+                    emotion_changes += 1
+
+            emotion_stats = {
+                "timestamp": datetime.now().isoformat(),
+                "timeframe": self.timeframe,
+                "mean_emotion": float(mean_emotion),
+                "std_emotion": float(std_emotion),
+                "min_emotion": float(min_emotion),
+                "max_emotion": float(max_emotion),
+                "positive_count": positive_emotions,
+                "negative_count": negative_emotions,
+                "neutral_count": neutral_emotions,
+                "total_symbols": len(emotions),
+                "change_rate": emotion_changes / len(signals) if len(signals) > 0 else 0,
+                "volatility_level": "HIGH" if std_emotion > 0.5 else "MEDIUM" if std_emotion > 0.2 else "LOW",
+                "sentiment_bias": "POSITIVE" if mean_emotion > 0.1 else "NEGATIVE" if mean_emotion < -0.1 else "NEUTRAL"
+            }
+
+            redis_key = self._get_emotion_stats_redis_key()
+            await self.data_processor.redis_client.setex(
+                redis_key,
+                24 * 3600,  # 24小时
+                json.dumps(emotion_stats)
+            )
+
+            logger.debug(f"已存储情绪统计数据: 平均={mean_emotion:.3f}, 标准差={std_emotion:.3f}, "
+                        f"变化率={emotion_stats['change_rate']:.1%}")
+
+        except Exception as e:
+            logger.warning(f"存储情绪统计数据失败: {e}")
     
 
     def _meets_alert_criteria(self, signal_data: Dict) -> bool:
@@ -593,10 +770,11 @@ class FastScanner:
         }
         return timeframe_hierarchy.get(primary_timeframe, '4h')
 
-    def _detect_emotion_sign_change(self, symbol: str, current_emotion: float) -> bool:
-        """检测情绪符号变化（TET锚定机制核心）"""
+    async def _detect_emotion_sign_change(self, symbol: str, current_emotion: float) -> bool:
+        """检测情绪符号变化（TET锚定机制核心）- 增强Redis持久化版本"""
+        # 从Redis加载历史数据（如果内存中没有）
         if symbol not in self.emotion_history:
-            self.emotion_history[symbol] = []
+            await self._load_emotion_history_from_redis(symbol)
 
         history = self.emotion_history[symbol]
 
@@ -616,6 +794,9 @@ class FastScanner:
         # 符号变化：从正变负或从负变正
         sign_changed = (prev_emotion > 0 and current_emotion < 0) or (prev_emotion < 0 and current_emotion > 0)
 
+        # 异步存储到Redis（不阻塞主流程）
+        asyncio.create_task(self._store_emotion_history_to_redis(symbol, current_emotion, sign_changed))
+
         return sign_changed
 
     def _calculate_emotion_volatility(self, symbol: str) -> float:
@@ -631,6 +812,95 @@ class FastScanner:
         mean_emotion = sum(emotions) / len(emotions)
         variance = sum((e - mean_emotion) ** 2 for e in emotions) / len(emotions)
         return variance ** 0.5
+
+    def _calculate_emotion_turn_rate(self, symbol: str) -> float:
+        """计算情绪转折率 - TET理论核心指标"""
+        if symbol not in self.emotion_history or len(self.emotion_history[symbol]) < 4:
+            return 0.0
+
+        emotions = self.emotion_history[symbol]
+        if len(emotions) < 4:
+            return 0.0
+
+        # 计算最近4个点的符号变化次数
+        sign_changes = 0
+        for i in range(1, len(emotions)):
+            prev_sign = 1 if emotions[i-1] > 0 else -1 if emotions[i-1] < 0 else 0
+            curr_sign = 1 if emotions[i] > 0 else -1 if emotions[i] < 0 else 0
+
+            if prev_sign != 0 and curr_sign != 0 and prev_sign != curr_sign:
+                sign_changes += 1
+
+        # 转折率 = 符号变化次数 / (总点数 - 1)
+        turn_rate = sign_changes / (len(emotions) - 1) if len(emotions) > 1 else 0
+        return turn_rate
+
+    async def _calculate_global_emotion_turn_rate(self, signals: List[Dict]) -> float:
+        """计算全局情绪转折率"""
+        try:
+            if not signals:
+                return 0.0
+
+            total_symbols = 0
+            total_turn_rate = 0.0
+
+            for signal in signals:
+                symbol = signal.get('symbol', '')
+                if symbol and symbol in self.emotion_history:
+                    symbol_turn_rate = self._calculate_emotion_turn_rate(symbol)
+                    if symbol_turn_rate > 0:
+                        total_turn_rate += symbol_turn_rate
+                        total_symbols += 1
+
+            global_turn_rate = total_turn_rate / total_symbols if total_symbols > 0 else 0.0
+
+            # 存储全局转折率历史
+            await self._store_global_turn_rate(global_turn_rate)
+
+            return global_turn_rate
+
+        except Exception as e:
+            logger.warning(f"计算全局情绪转折率失败: {e}")
+            return 0.0
+
+    async def _store_global_turn_rate(self, turn_rate: float) -> None:
+        """存储全局情绪转折率历史"""
+        try:
+            redis_key = f"tet:global_turn_rate:{self.timeframe}"
+
+            # 获取现有历史数据
+            existing_data = []
+            try:
+                cached_data = await self.data_processor.redis_client.get(redis_key)
+                if cached_data:
+                    existing_data = json.loads(cached_data)
+            except:
+                pass
+
+            # 添加新数据点
+            new_entry = {
+                "timestamp": datetime.now().isoformat(),
+                "turn_rate": turn_rate,
+                "timeframe": self.timeframe
+            }
+
+            existing_data.append(new_entry)
+
+            # 保持最近100个数据点
+            if len(existing_data) > 100:
+                existing_data = existing_data[-100:]
+
+            # 存储到Redis，7天过期
+            await self.data_processor.redis_client.setex(
+                redis_key,
+                7 * 24 * 3600,
+                json.dumps(existing_data)
+            )
+
+            logger.debug(f"已存储全局转折率: {turn_rate:.3f}")
+
+        except Exception as e:
+            logger.warning(f"存储全局转折率失败: {e}")
 
     def detect_market_regime(self, trend_score: float, anchored_trend: float,
                            emotion_volatility: float, symbol: str = "MARKET") -> str:
@@ -706,7 +976,7 @@ class FastScanner:
                 return None
 
             # 提取最新信号
-            signal_data = self._extract_latest_signal(symbol, indicators, market_data)
+            signal_data = await self._extract_latest_signal(symbol, indicators, market_data)
             if not signal_data:
                 logger.debug(f"{symbol}[{timeframe}]: 信号提取失败")
                 return None
@@ -824,7 +1094,7 @@ class FastScanner:
             logger.error(f"{symbol}: 信号计算失败: {e}")
             return None
     
-    def _extract_latest_signal(self, symbol: str, indicators: Dict, market_data: Dict = None) -> Dict:
+    async def _extract_latest_signal(self, symbol: str, indicators: Dict, market_data: Dict = None) -> Dict:
         """提取最新的信号信息 - 增强TET理论支持"""
         try:
             # 获取最新的有效值
@@ -882,7 +1152,7 @@ class FastScanner:
                     latest_price = 0.0
 
             # TET理论增强：检测情绪符号变化
-            emotion_sign_changed = self._detect_emotion_sign_change(symbol, emotion_value)
+            emotion_sign_changed = await self._detect_emotion_sign_change(symbol, emotion_value)
 
             # 计算情绪波动率
             emotion_volatility = self._calculate_emotion_volatility(symbol)
@@ -1620,6 +1890,13 @@ class FastScanner:
         # 更新当前转折率以供下次扫描使用
         if regime_stats:
             self.current_emotion_change_rate = regime_stats.get('emotion_change_rate', 0)
+
+        # 异步存储市场状态和情绪统计数据到Redis（不阻塞主流程）
+        if self.use_tet_logic:
+            asyncio.create_task(self._store_market_regime_statistics(regime_stats))
+            asyncio.create_task(self._store_emotion_statistics(successful_signals))
+            # 计算并存储全局情绪转折率
+            asyncio.create_task(self._calculate_global_emotion_turn_rate(successful_signals))
 
         scan_summary = {
             "scan_time": elapsed_time,

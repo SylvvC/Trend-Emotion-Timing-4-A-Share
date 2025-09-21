@@ -48,8 +48,8 @@ class AnchoringMechanism:
                 previous_emotion_sign is None or 
                 current_emotion_sign != previous_emotion_sign):
                 # 情绪符号变化时，如果情绪不是极端状态就更新
-                if abs(emotion_index[i]) < 0.5:  # 非极端即可
-                    anchored_trend[i] = trend_score[i]
+                # if abs(emotion_index[i]) < 0.5:  # 非极端即可
+                anchored_trend[i] = trend_score[i]
                 
                 logger.debug(f"Index {i}: Emotion sign changed from {previous_emotion_sign} to {current_emotion_sign}, "
                            f"updating anchored trend to {trend_score[i]:.3f}")
