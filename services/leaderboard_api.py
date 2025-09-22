@@ -181,224 +181,431 @@ async def get_volatility_ranking_data(limit: int = 50) -> List[Dict]:
         logger.error(f"获取波动率排行榜数据失败: {e}")
         return []
 
-async def get_market_overview_data(timeframes: List[str] = None) -> Dict:
+async def get_market_regime_data(timeframes: List[str] = None) -> Dict:
     """
-    获取市场概览数据（趋势强度和情绪指数）
+    从Redis获取市场制度(regime)数据
 
     Args:
         timeframes: 时间框架列表
 
     Returns:
-        市场概览数据字典
+        市场制度数据字典
     """
     try:
         if not timeframes:
             timeframes = ["15m", "1h", "4h", "1d"]
 
-        market_overview = {
+        regime_data = {
             "timeframes": {},
-            "summary": {
-                "total_symbols": 0,
-                "avg_trend_strength": 0,
-                "avg_emotion_index": 0,
-                "market_sentiment": "NEUTRAL"
+            "overall": {
+                "dominant_regime": "UNKNOWN",
+                "market_health": "UNKNOWN",
+                "avg_emotion_change_rate": 0,
+                "avg_filtered_rate": 0
             },
             "updated_at": datetime.now().isoformat()
         }
 
-        all_trend_strengths = []
-        all_emotion_indices = []
-        total_symbols = 0
+        all_regimes = []
+        all_healths = []
+        emotion_change_rates = []
+        filtered_rates = []
 
         for timeframe in timeframes:
-            # 获取该时间框架下的所有信号数据
+            # 获取该时间框架的最新市场制度数据
+            regime_key = f"tet:market_regime:{timeframe}:latest"
+            regime_raw = await redis_client.get(regime_key)
+
+            timeframe_regime = {
+                "dominant_regime": "UNKNOWN",
+                "market_health": "UNKNOWN",
+                "regime_distribution": {},
+                "emotion_change_rate": 0,
+                "filtered_rate": 0,
+                "total_symbols_scanned": 0,
+                "symbols_with_signals": 0,
+                "data_available": False
+            }
+
+            if regime_raw:
+                try:
+                    regime_info = json.loads(regime_raw)
+                    timeframe_regime.update({
+                        "dominant_regime": regime_info.get("dominant_regime", "UNKNOWN"),
+                        "market_health": regime_info.get("market_health", "UNKNOWN"),
+                        "regime_distribution": regime_info.get("regime_distribution", {}),
+                        "emotion_change_rate": regime_info.get("emotion_change_rate", 0),
+                        "filtered_rate": regime_info.get("filtered_rate", 0),
+                        "total_symbols_scanned": regime_info.get("total_symbols_scanned", 0),
+                        "symbols_with_signals": regime_info.get("symbols_with_signals", 0),
+                        "data_available": True,
+                        "timestamp": regime_info.get("timestamp", "")
+                    })
+
+                    # 收集整体统计数据
+                    all_regimes.append(timeframe_regime["dominant_regime"])
+                    all_healths.append(timeframe_regime["market_health"])
+                    emotion_change_rates.append(timeframe_regime["emotion_change_rate"])
+                    filtered_rates.append(timeframe_regime["filtered_rate"])
+
+                except json.JSONDecodeError:
+                    logger.warning(f"解析{timeframe}市场制度数据失败")
+
+            regime_data["timeframes"][timeframe] = timeframe_regime
+
+        # 计算整体指标
+        if emotion_change_rates:
+            regime_data["overall"]["avg_emotion_change_rate"] = sum(emotion_change_rates) / len(emotion_change_rates)
+        if filtered_rates:
+            regime_data["overall"]["avg_filtered_rate"] = sum(filtered_rates) / len(filtered_rates)
+
+        # 确定整体主导制度（最常见的非UNKNOWN制度）
+        valid_regimes = [r for r in all_regimes if r != "UNKNOWN"]
+        if valid_regimes:
+            regime_data["overall"]["dominant_regime"] = max(set(valid_regimes), key=valid_regimes.count)
+
+        # 确定整体市场健康度（优先级：STRESSED > HEALTHY_BEAR > HEALTHY_BULL > NEUTRAL）
+        health_priority = {"STRESSED": 4, "HEALTHY_BEAR": 3, "HEALTHY_BULL": 2, "NEUTRAL": 1, "UNKNOWN": 0}
+        valid_healths = [h for h in all_healths if h != "UNKNOWN"]
+        if valid_healths:
+            regime_data["overall"]["market_health"] = max(valid_healths, key=lambda x: health_priority.get(x, 0))
+
+        return regime_data
+
+    except Exception as e:
+        logger.error(f"获取市场制度数据失败: {e}")
+        return {
+            "timeframes": {},
+            "overall": {
+                "dominant_regime": "UNKNOWN",
+                "market_health": "UNKNOWN",
+                "avg_emotion_change_rate": 0,
+                "avg_filtered_rate": 0
+            },
+            "updated_at": datetime.now().isoformat()
+        }
+
+async def get_emotion_statistics_data(timeframes: List[str] = None) -> Dict:
+    """
+    从Redis获取情绪统计数据
+
+    Args:
+        timeframes: 时间框架列表
+
+    Returns:
+        情绪统计数据字典
+    """
+    try:
+        if not timeframes:
+            timeframes = ["15m", "1h", "4h", "1d"]
+
+        emotion_data = {
+            "timeframes": {},
+            "overall": {
+                "sentiment_bias": "NEUTRAL",
+                "volatility_level": "UNKNOWN",
+                "avg_mean_emotion": 0,
+                "avg_std_emotion": 0,
+                "avg_change_rate": 0
+            },
+            "updated_at": datetime.now().isoformat()
+        }
+
+        all_means = []
+        all_stds = []
+        all_change_rates = []
+        all_volatilities = []
+        all_sentiments = []
+
+        for timeframe in timeframes:
+            # 获取该时间框架的情绪统计数据
+            emotion_key = f"tet:emotion_stats:{timeframe}"
+            emotion_raw = await redis_client.get(emotion_key)
+
+            timeframe_emotion = {
+                "sentiment_bias": "NEUTRAL",
+                "volatility_level": "UNKNOWN",
+                "mean_emotion": 0,
+                "std_emotion": 0,
+                "change_rate": 0,
+                "positive_count": 0,
+                "negative_count": 0,
+                "neutral_count": 0,
+                "total_symbols": 0,
+                "data_available": False
+            }
+
+            if emotion_raw:
+                try:
+                    emotion_info = json.loads(emotion_raw)
+                    timeframe_emotion.update({
+                        "sentiment_bias": emotion_info.get("sentiment_bias", "NEUTRAL"),
+                        "volatility_level": emotion_info.get("volatility_level", "UNKNOWN"),
+                        "mean_emotion": emotion_info.get("mean_emotion", 0),
+                        "std_emotion": emotion_info.get("std_emotion", 0),
+                        "change_rate": emotion_info.get("change_rate", 0),
+                        "positive_count": emotion_info.get("positive_count", 0),
+                        "negative_count": emotion_info.get("negative_count", 0),
+                        "neutral_count": emotion_info.get("neutral_count", 0),
+                        "total_symbols": emotion_info.get("total_symbols", 0),
+                        "data_available": True,
+                        "timestamp": emotion_info.get("timestamp", "")
+                    })
+
+                    # 收集整体统计数据
+                    all_means.append(timeframe_emotion["mean_emotion"])
+                    all_stds.append(timeframe_emotion["std_emotion"])
+                    all_change_rates.append(timeframe_emotion["change_rate"])
+                    all_volatilities.append(timeframe_emotion["volatility_level"])
+                    all_sentiments.append(timeframe_emotion["sentiment_bias"])
+
+                except json.JSONDecodeError:
+                    logger.warning(f"解析{timeframe}情绪统计数据失败")
+
+            emotion_data["timeframes"][timeframe] = timeframe_emotion
+
+        # 计算整体指标
+        if all_means:
+            emotion_data["overall"]["avg_mean_emotion"] = sum(all_means) / len(all_means)
+        if all_stds:
+            emotion_data["overall"]["avg_std_emotion"] = sum(all_stds) / len(all_stds)
+        if all_change_rates:
+            emotion_data["overall"]["avg_change_rate"] = sum(all_change_rates) / len(all_change_rates)
+
+        # 确定整体情绪偏向（最常见的非NEUTRAL偏向）
+        valid_sentiments = [s for s in all_sentiments if s != "NEUTRAL"]
+        if valid_sentiments:
+            emotion_data["overall"]["sentiment_bias"] = max(set(valid_sentiments), key=valid_sentiments.count)
+        elif all_sentiments:
+            emotion_data["overall"]["sentiment_bias"] = "NEUTRAL"
+
+        # 确定整体波动水平（优先级：HIGH > MEDIUM > LOW）
+        volatility_priority = {"HIGH": 3, "MEDIUM": 2, "LOW": 1, "UNKNOWN": 0}
+        valid_volatilities = [v for v in all_volatilities if v != "UNKNOWN"]
+        if valid_volatilities:
+            emotion_data["overall"]["volatility_level"] = max(valid_volatilities, key=lambda x: volatility_priority.get(x, 0))
+
+        return emotion_data
+
+    except Exception as e:
+        logger.error(f"获取情绪统计数据失败: {e}")
+        return {
+            "timeframes": {},
+            "overall": {
+                "sentiment_bias": "NEUTRAL",
+                "volatility_level": "UNKNOWN",
+                "avg_mean_emotion": 0,
+                "avg_std_emotion": 0,
+                "avg_change_rate": 0
+            },
+            "updated_at": datetime.now().isoformat()
+        }
+
+async def get_market_overview_data(timeframes: List[str] = None) -> Dict:
+    """
+    获取市场概览数据（整合市场制度和情绪统计数据）
+
+    Args:
+        timeframes: 时间框架列表
+
+    Returns:
+        增强的市场概览数据字典
+    """
+    try:
+        if not timeframes:
+            timeframes = ["15m", "1h", "4h", "1d"]
+
+        # 获取市场制度数据和情绪统计数据
+        regime_data = await get_market_regime_data(timeframes)
+        emotion_data = await get_emotion_statistics_data(timeframes)
+
+        # 构建增强的市场概览数据
+        market_overview = {
+            "timeframes": {},
+            "summary": {
+                # 基础信息
+                "total_symbols": 0,
+                "avg_emotion_index": emotion_data["overall"]["avg_mean_emotion"],
+                "avg_anchored_trend": 0,
+
+                # 市场制度信息
+                "dominant_regime": regime_data["overall"]["dominant_regime"],
+                "market_health": regime_data["overall"]["market_health"],
+                "emotion_change_rate": regime_data["overall"]["avg_emotion_change_rate"],
+                "filtered_rate": regime_data["overall"]["avg_filtered_rate"],
+
+                # 情绪分析
+                "sentiment_bias": emotion_data["overall"]["sentiment_bias"],
+                "volatility_level": emotion_data["overall"]["volatility_level"],
+                "emotion_std": emotion_data["overall"]["avg_std_emotion"],
+
+                # TET分析
+                "theoretical_timing": 0,
+                "market_sentiment": "NEUTRAL",
+                "timing_analysis": ""
+            },
+            "updated_at": datetime.now().isoformat()
+        }
+
+        # 获取信号数据用于计算anchored_trend和信号统计
+        total_symbols = 0
+        all_anchored_trends = []
+
+        for timeframe in timeframes:
+            # 获取该时间框架下的信号数据统计
             pattern = f"tet:signal:{timeframe}:*"
             signal_keys = await redis_client.keys(pattern)
 
-            timeframe_data = {
-                "symbols_count": len(signal_keys),
-                "trend_strengths": [],
-                "emotion_indices": [],
-                "buy_signals": 0,
-                "sell_signals": 0,
-                "neutral_signals": 0
-            }
+            anchored_trends = []
+            buy_signals = 0
+            sell_signals = 0
+            neutral_signals = 0
 
             for key in signal_keys:
                 signal_data = await redis_client.get(key)
                 if signal_data:
                     try:
                         signal_info = json.loads(signal_data)
-
-                        # 提取趋势强度和情绪指数
-                        # 注意：Redis中存储的字段名是 anchored_trend，不是 trend_strength
                         anchored_trend = signal_info.get("anchored_trend", 0)
-                        emotion_index = signal_info.get("emotion_index", 0)
                         signal_type = signal_info.get("signal_type", "NEUTRAL")
 
-                        # 调试信息：记录原始值
-                        logger.debug(f"Signal data for {key.decode('utf-8') if isinstance(key, bytes) else key}: "
-                                   f"anchored_trend={anchored_trend}, emotion_index={emotion_index}, "
-                                   f"type_trend={type(anchored_trend)}, type_emotion={type(emotion_index)}")
-
-                        # 处理趋势强度和情绪指数数据
-                        try:
-                            # 处理anchored_trend（锚定趋势）
-                            if anchored_trend is not None:
+                        # 收集anchored_trend数据
+                        if anchored_trend is not None:
+                            try:
                                 trend_val = float(anchored_trend)
-                                # 所有有效的数值都应该被统计（包括负值和小数值）
                                 if not (np.isnan(trend_val) or np.isinf(trend_val)):
-                                    # 对于趋势强度统计，使用绝对值
-                                    trend_strength = abs(trend_val)
-                                    timeframe_data["trend_strengths"].append(trend_strength)
-                                    all_trend_strengths.append(trend_strength)
-
-                                    # 同时保存原始的锚定趋势值（保持正负号）
-                                    if "anchored_trends" not in timeframe_data:
-                                        timeframe_data["anchored_trends"] = []
-                                    timeframe_data["anchored_trends"].append(trend_val)
-
-                            # 处理emotion_index（情绪指数）
-                            if emotion_index is not None:
-                                emotion_val = float(emotion_index)
-                                # 情绪指数保持原值（正负都有意义）
-                                if not (np.isnan(emotion_val) or np.isinf(emotion_val)):
-                                    timeframe_data["emotion_indices"].append(emotion_val)
-                                    all_emotion_indices.append(emotion_val)
-
-                        except (ValueError, TypeError) as e:
-                            logger.warning(f"Error processing values for {key}: {e}")
+                                    anchored_trends.append(trend_val)
+                                    all_anchored_trends.append(trend_val)
+                            except (ValueError, TypeError):
+                                pass
 
                         # 统计信号类型
                         if "BUY" in signal_type:
-                            timeframe_data["buy_signals"] += 1
+                            buy_signals += 1
                         elif "SELL" in signal_type:
-                            timeframe_data["sell_signals"] += 1
+                            sell_signals += 1
                         else:
-                            timeframe_data["neutral_signals"] += 1
+                            neutral_signals += 1
 
                     except json.JSONDecodeError:
                         continue
 
-            # 计算该时间框架的平均值
-            if timeframe_data["trend_strengths"]:
-                timeframe_data["avg_trend_strength"] = statistics.mean(timeframe_data["trend_strengths"])
-            else:
-                timeframe_data["avg_trend_strength"] = 0
+            # 整合时间框架数据
+            regime_tf_data = regime_data["timeframes"].get(timeframe, {})
+            emotion_tf_data = emotion_data["timeframes"].get(timeframe, {})
 
-            # 计算平均锚定趋势（保持方向性）
-            if "anchored_trends" in timeframe_data and timeframe_data["anchored_trends"]:
-                timeframe_data["avg_anchored_trend"] = statistics.mean(timeframe_data["anchored_trends"])
-            else:
-                timeframe_data["avg_anchored_trend"] = 0
+            avg_anchored_trend = statistics.mean(anchored_trends) if anchored_trends else 0
 
-            if timeframe_data["emotion_indices"]:
-                timeframe_data["avg_emotion_index"] = statistics.mean(timeframe_data["emotion_indices"])
-            else:
-                timeframe_data["avg_emotion_index"] = 0
+            timeframe_data = {
+                # 基础统计
+                "symbols_count": len(signal_keys),
+                "avg_anchored_trend": avg_anchored_trend,
+                "avg_emotion_index": emotion_tf_data.get("mean_emotion", 0),
+                "buy_signals": buy_signals,
+                "sell_signals": sell_signals,
+                "neutral_signals": neutral_signals,
+
+                # 市场制度数据
+                "dominant_regime": regime_tf_data.get("dominant_regime", "UNKNOWN"),
+                "market_health": regime_tf_data.get("market_health", "UNKNOWN"),
+                "regime_distribution": regime_tf_data.get("regime_distribution", {}),
+                "emotion_change_rate": regime_tf_data.get("emotion_change_rate", 0),
+                "filtered_rate": regime_tf_data.get("filtered_rate", 0),
+                "total_symbols_scanned": regime_tf_data.get("total_symbols_scanned", 0),
+
+                # 情绪统计数据
+                "sentiment_bias": emotion_tf_data.get("sentiment_bias", "NEUTRAL"),
+                "volatility_level": emotion_tf_data.get("volatility_level", "UNKNOWN"),
+                "emotion_std": emotion_tf_data.get("std_emotion", 0),
+                "positive_count": emotion_tf_data.get("positive_count", 0),
+                "negative_count": emotion_tf_data.get("negative_count", 0),
+                "neutral_count": emotion_tf_data.get("neutral_count", 0),
+
+                # 数据可用性
+                "regime_data_available": regime_tf_data.get("data_available", False),
+                "emotion_data_available": emotion_tf_data.get("data_available", False)
+            }
 
             market_overview["timeframes"][timeframe] = timeframe_data
             total_symbols += len(signal_keys)
 
-        # 计算总体市场指标
+        # 计算整体指标
         market_overview["summary"]["total_symbols"] = total_symbols
 
-        if all_trend_strengths:
-            market_overview["summary"]["avg_trend_strength"] = statistics.mean(all_trend_strengths)
+        if all_anchored_trends:
+            market_overview["summary"]["avg_anchored_trend"] = statistics.mean(all_anchored_trends)
 
-        if all_emotion_indices:
-            market_overview["summary"]["avg_emotion_index"] = statistics.mean(all_emotion_indices)
-
-        # 判断市场情绪和趋势方向
+        # 基于TET框架的增强分析
         avg_emotion = market_overview["summary"]["avg_emotion_index"]
-        avg_trend = market_overview["summary"]["avg_trend_strength"]
+        avg_anchored_trend = market_overview["summary"]["avg_anchored_trend"]
+        dominant_regime = market_overview["summary"]["dominant_regime"]
+        market_health = market_overview["summary"]["market_health"]
+        sentiment_bias = market_overview["summary"]["sentiment_bias"]
+        volatility_level = market_overview["summary"]["volatility_level"]
 
-        # 计算整体市场的平均锚定趋势（保持方向性）
-        all_anchored_trends = []
-        for timeframe, data in market_overview["timeframes"].items():
-            if "anchored_trends" in data and data["anchored_trends"]:
-                all_anchored_trends.extend(data["anchored_trends"])
-
-        avg_anchored_trend = statistics.mean(all_anchored_trends) if all_anchored_trends else 0
-        market_overview["summary"]["avg_anchored_trend"] = avg_anchored_trend
-
-        # 基于TET框架的市场分析
-        # 情绪指数分析（按论文标准）
-        if avg_emotion > 0.5:
-            sentiment = "EXTREME_GREED"
-            sentiment_desc = "市场极度贪婪（超买），均值回归压力大，谨慎追高"
-            emotion_signal = "超买警告"
-        elif avg_emotion > 0.2:
-            sentiment = "GREED"
-            sentiment_desc = "市场贪婪情绪，短期存在回调风险"
-            emotion_signal = "偏超买"
-        elif avg_emotion > -0.2:
-            sentiment = "NEUTRAL"
-            sentiment_desc = "情绪中性，适合评估趋势信号"
-            emotion_signal = "情绪平衡"
-        elif avg_emotion > -0.5:
-            sentiment = "FEAR"
-            sentiment_desc = "市场恐慌情绪，可能出现超卖反弹"
-            emotion_signal = "偏超卖"
-        else:
-            sentiment = "EXTREME_FEAR"
-            sentiment_desc = "市场极度恐慌（超卖），潜在反弹机会"
-            emotion_signal = "超卖机会"
-
-        # 锚定趋势分析（基于有方向性的锚定趋势值）
-        if avg_anchored_trend > 0.5:
-            trend_status = "STRONG_UPTREND"
-            trend_desc = "强上升趋势，动量效应明显"
-            trend_signal = "趋势向上"
-        elif avg_anchored_trend > 0.2:
-            trend_status = "MODERATE_UPTREND"
-            trend_desc = "中等上升趋势"
-            trend_signal = "偏多头"
-        elif avg_anchored_trend > -0.2:
-            trend_status = "SIDEWAYS"
-            trend_desc = "震荡整理，无明确方向"
-            trend_signal = "震荡市"
-        elif avg_anchored_trend > -0.5:
-            trend_status = "MODERATE_DOWNTREND"
-            trend_desc = "中等下降趋势"
-            trend_signal = "偏空头"
-        else:
-            trend_status = "STRONG_DOWNTREND"
-            trend_desc = "强下降趋势，下跌动量强劲"
-            trend_signal = "趋势向下"
-
-        # 基于TET理论的时机分析
         # 计算理论时机指标: Timing = Anchored_Trend - Emotion_Index
         theoretical_timing = avg_anchored_trend - avg_emotion
-
-        timing_analysis = ""
-        if theoretical_timing > 1.0:
-            timing_analysis = f"买入信号 (Timing={theoretical_timing:.2f}) - 上升趋势+超卖，理想买入时机"
-        elif theoretical_timing < -1.0:
-            timing_analysis = f"卖出信号 (Timing={theoretical_timing:.2f}) - 下降趋势+超买，理想卖出时机"
-        elif abs(avg_emotion) > 0.5:
-            if avg_emotion > 0.5:
-                timing_analysis = f"极度超买 (Emotion={avg_emotion:.2f}) - 等待情绪冷却，观察锚定趋势变化"
-            else:
-                timing_analysis = f"极度超卖 (Emotion={avg_emotion:.2f}) - 关注反弹机会，等待锚定确认"
-        elif abs(avg_anchored_trend) > 0.5:
-            if avg_anchored_trend > 0.5:
-                timing_analysis = f"强上升趋势 (Trend={avg_anchored_trend:.2f}) - 情绪中性，趋势延续概率高"
-            else:
-                timing_analysis = f"强下降趋势 (Trend={avg_anchored_trend:.2f}) - 情绪中性，下跌可能延续"
-        else:
-            timing_analysis = f"震荡市场 (Timing={theoretical_timing:.2f}) - 趋势和情绪都较温和，建议观望"
-
-        # 保存理论时机指标
         market_overview["summary"]["theoretical_timing"] = theoretical_timing
+
+        # 基于市场制度和情绪状态的综合分析
+        if market_health == "STRESSED":
+            if sentiment_bias == "NEGATIVE" or avg_emotion < -0.3:
+                sentiment = "EXTREME_FEAR"
+                sentiment_desc = f"市场压力大({dominant_regime})，情绪极度悲观，可能存在超卖机会"
+                timing_analysis = f"市场制度显示压力 - 关注反弹信号，情绪恐慌可能提供买入机会"
+            else:
+                sentiment = "STRESSED_NEUTRAL"
+                sentiment_desc = f"市场承压({dominant_regime})，情绪相对稳定，需谨慎观察"
+                timing_analysis = f"市场承压但情绪中性 - 观望为主，等待明确方向"
+        elif market_health in ["HEALTHY_BULL", "HEALTHY_BEAR"]:
+            if market_health == "HEALTHY_BULL":
+                if sentiment_bias == "POSITIVE" and avg_emotion > 0.3:
+                    sentiment = "STRONG_BULL"
+                    sentiment_desc = f"健康多头市场，情绪积极，上升趋势确立"
+                    timing_analysis = f"健康牛市({dominant_regime}) - 趋势跟随策略，注意过热风险"
+                else:
+                    sentiment = "MODERATE_BULL"
+                    sentiment_desc = f"健康多头市场，情绪温和，可持续上涨"
+                    timing_analysis = f"稳健牛市 - 适合逐步建仓或持有优质标的"
+            else:  # HEALTHY_BEAR
+                if sentiment_bias == "NEGATIVE" and avg_emotion < -0.3:
+                    sentiment = "STRONG_BEAR"
+                    sentiment_desc = f"健康空头市场，情绪悲观，下跌趋势明确"
+                    timing_analysis = f"健康熊市({dominant_regime}) - 防守为主，关注超跌反弹"
+                else:
+                    sentiment = "MODERATE_BEAR"
+                    sentiment_desc = f"健康空头市场，情绪温和，缓慢下跌"
+                    timing_analysis = f"温和熊市 - 谨慎操作，等待底部信号"
+        else:  # NEUTRAL or UNKNOWN
+            if volatility_level == "HIGH":
+                sentiment = "VOLATILE_NEUTRAL"
+                sentiment_desc = f"市场中性但波动较大，方向不明"
+                timing_analysis = f"高波动震荡市 - 适合短线操作，严格止损"
+            else:
+                sentiment = "CALM_NEUTRAL"
+                sentiment_desc = f"市场平静，趋势不明显"
+                timing_analysis = f"平静市场 - 耐心等待，寻找结构性机会"
+
+        # 根据理论时机指标进行微调
+        if abs(theoretical_timing) > 1.0:
+            if theoretical_timing > 1.0:
+                timing_analysis += f" | 时机指标({theoretical_timing:.2f})显示强买入信号"
+            else:
+                timing_analysis += f" | 时机指标({theoretical_timing:.2f})显示强卖出信号"
+        elif abs(theoretical_timing) > 0.5:
+            if theoretical_timing > 0.5:
+                timing_analysis += f" | 时机指标({theoretical_timing:.2f})偏向买入"
+            else:
+                timing_analysis += f" | 时机指标({theoretical_timing:.2f})偏向卖出"
 
         market_overview["summary"]["market_sentiment"] = sentiment
         market_overview["summary"]["sentiment_description"] = sentiment_desc
-        market_overview["summary"]["emotion_signal"] = emotion_signal
-        market_overview["summary"]["trend_status"] = trend_status
-        market_overview["summary"]["trend_description"] = trend_desc
-        market_overview["summary"]["trend_signal"] = trend_signal
         market_overview["summary"]["timing_analysis"] = timing_analysis
+
+        # 保持向后兼容性的字段
+        market_overview["summary"]["avg_trend_strength"] = abs(avg_anchored_trend)
+        market_overview["summary"]["emotion_signal"] = sentiment_bias
+        market_overview["summary"]["trend_signal"] = dominant_regime
 
         return market_overview
 
@@ -410,7 +617,9 @@ async def get_market_overview_data(timeframes: List[str] = None) -> Dict:
                 "total_symbols": 0,
                 "avg_trend_strength": 0,
                 "avg_emotion_index": 0,
-                "market_sentiment": "UNKNOWN"
+                "market_sentiment": "UNKNOWN",
+                "dominant_regime": "UNKNOWN",
+                "market_health": "UNKNOWN"
             },
             "updated_at": datetime.now().isoformat()
         }
@@ -1041,6 +1250,279 @@ async def get_leaderboard_html(
                     font-weight: 500;
                     box-shadow: 0 2px 4px rgba(102,126,234,0.3);
                 }}
+
+                /* 市场制度看板样式 */
+                .market-regime-overview {{
+                    margin-bottom: 30px;
+                }}
+
+                .regime-cards-grid {{
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                    gap: 20px;
+                    margin-bottom: 25px;
+                }}
+
+                /* 制度卡片基础样式 */
+                .regime-card, .health-card, .sentiment-card, .timing-card {{
+                    background: rgba(255, 255, 255, 0.95);
+                    backdrop-filter: blur(10px);
+                    border-radius: 16px;
+                    padding: 20px;
+                    text-align: center;
+                    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+                    border: 1px solid rgba(255,255,255,0.2);
+                    transition: all 0.3s ease;
+                    position: relative;
+                    overflow: hidden;
+                }}
+
+                .regime-card:hover, .health-card:hover, .sentiment-card:hover, .timing-card:hover {{
+                    transform: translateY(-5px);
+                    box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+                }}
+
+                .regime-icon, .health-icon, .sentiment-icon, .timing-icon {{
+                    font-size: 2.5em;
+                    margin-bottom: 10px;
+                    display: block;
+                }}
+
+                .regime-card h3, .health-card h3, .sentiment-card h3, .timing-card h3 {{
+                    margin: 0 0 10px 0;
+                    font-size: 1em;
+                    font-weight: 600;
+                    color: #4a5568;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                }}
+
+                .regime-value, .health-value, .sentiment-value, .timing-value {{
+                    font-size: 1.5em;
+                    font-weight: 700;
+                    margin: 10px 0;
+                    color: #2d3748;
+                }}
+
+                .regime-desc, .health-desc, .sentiment-desc, .timing-desc {{
+                    font-size: 0.85em;
+                    color: #718096;
+                    line-height: 1.4;
+                }}
+
+                /* 制度卡片特定颜色 */
+                .regime-bull {{
+                    background: linear-gradient(135deg, rgba(72, 187, 120, 0.1), rgba(56, 161, 105, 0.1));
+                    border-left: 5px solid #38a169;
+                }}
+                .regime-bull .regime-value {{ color: #38a169; }}
+
+                .regime-bear {{
+                    background: linear-gradient(135deg, rgba(229, 62, 62, 0.1), rgba(197, 48, 48, 0.1));
+                    border-left: 5px solid #e53e3e;
+                }}
+                .regime-bear .regime-value {{ color: #e53e3e; }}
+
+                .regime-ranging, .regime-sideways {{
+                    background: linear-gradient(135deg, rgba(237, 137, 54, 0.1), rgba(221, 107, 32, 0.1));
+                    border-left: 5px solid #ed8936;
+                }}
+                .regime-ranging .regime-value, .regime-sideways .regime-value {{ color: #ed8936; }}
+
+                .regime-unknown {{
+                    background: linear-gradient(135deg, rgba(113, 128, 150, 0.1), rgba(74, 85, 104, 0.1));
+                    border-left: 5px solid #718096;
+                }}
+                .regime-unknown .regime-value {{ color: #718096; }}
+
+                /* 健康度卡片特定颜色 */
+                .health-healthy-bull {{
+                    background: linear-gradient(135deg, rgba(72, 187, 120, 0.15), rgba(56, 161, 105, 0.1));
+                    border-left: 5px solid #38a169;
+                }}
+                .health-healthy-bull .health-value {{ color: #38a169; }}
+
+                .health-healthy-bear {{
+                    background: linear-gradient(135deg, rgba(229, 62, 62, 0.15), rgba(197, 48, 48, 0.1));
+                    border-left: 5px solid #e53e3e;
+                }}
+                .health-healthy-bear .health-value {{ color: #e53e3e; }}
+
+                .health-stressed {{
+                    background: linear-gradient(135deg, rgba(245, 101, 101, 0.2), rgba(229, 62, 62, 0.15));
+                    border-left: 5px solid #f56565;
+                    animation: pulse-stress 2s infinite;
+                }}
+                .health-stressed .health-value {{ color: #c53030; font-weight: 800; }}
+
+                .health-neutral {{
+                    background: linear-gradient(135deg, rgba(66, 153, 225, 0.1), rgba(49, 130, 206, 0.1));
+                    border-left: 5px solid #4299e1;
+                }}
+                .health-neutral .health-value {{ color: #3182ce; }}
+
+                .health-unknown {{
+                    background: linear-gradient(135deg, rgba(113, 128, 150, 0.1), rgba(74, 85, 104, 0.1));
+                    border-left: 5px solid #718096;
+                }}
+                .health-unknown .health-value {{ color: #718096; }}
+
+                @keyframes pulse-stress {{
+                    0%, 100% {{ box-shadow: 0 8px 32px rgba(229, 62, 62, 0.1); }}
+                    50% {{ box-shadow: 0 8px 32px rgba(229, 62, 62, 0.3); }}
+                }}
+
+                /* 情绪卡片特定颜色 */
+                .sentiment-positive {{
+                    background: linear-gradient(135deg, rgba(72, 187, 120, 0.1), rgba(56, 161, 105, 0.1));
+                    border-left: 5px solid #38a169;
+                }}
+                .sentiment-positive .sentiment-value {{ color: #38a169; }}
+
+                .sentiment-negative {{
+                    background: linear-gradient(135deg, rgba(229, 62, 62, 0.1), rgba(197, 48, 48, 0.1));
+                    border-left: 5px solid #e53e3e;
+                }}
+                .sentiment-negative .sentiment-value {{ color: #e53e3e; }}
+
+                .sentiment-neutral {{
+                    background: linear-gradient(135deg, rgba(66, 153, 225, 0.1), rgba(49, 130, 206, 0.1));
+                    border-left: 5px solid #4299e1;
+                }}
+                .sentiment-neutral .sentiment-value {{ color: #3182ce; }}
+
+                /* 时机指标卡片特定颜色 */
+                .timing-positive {{
+                    background: linear-gradient(135deg, rgba(72, 187, 120, 0.15), rgba(56, 161, 105, 0.1));
+                    border-left: 5px solid #38a169;
+                }}
+                .timing-positive .timing-value {{ color: #38a169; font-weight: 800; }}
+
+                .timing-negative {{
+                    background: linear-gradient(135deg, rgba(229, 62, 62, 0.15), rgba(197, 48, 48, 0.1));
+                    border-left: 5px solid #e53e3e;
+                }}
+                .timing-negative .timing-value {{ color: #e53e3e; font-weight: 800; }}
+
+                /* 综合分析区域 */
+                .market-analysis {{
+                    background: linear-gradient(135deg, rgba(247, 250, 252, 0.9), rgba(237, 242, 247, 0.8));
+                    border-radius: 12px;
+                    padding: 20px;
+                    border: 1px solid rgba(226, 232, 240, 0.5);
+                }}
+
+                .analysis-header {{
+                    font-size: 1.1em;
+                    font-weight: 700;
+                    color: #2d3748;
+                    margin-bottom: 15px;
+                    text-align: center;
+                }}
+
+                .analysis-content {{
+                    space-y: 10px;
+                }}
+
+                .analysis-sentiment, .analysis-timing {{
+                    margin: 10px 0;
+                    padding: 10px 0;
+                    line-height: 1.5;
+                    color: #4a5568;
+                }}
+
+                .analysis-sentiment {{
+                    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+                    padding-bottom: 10px;
+                }}
+
+                /* 状态徽章样式 */
+                .regime-badge, .health-badge, .sentiment-badge {{
+                    padding: 4px 10px;
+                    border-radius: 8px;
+                    font-size: 0.8em;
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    color: white;
+                    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+                }}
+
+                /* 制度徽章颜色 */
+                .regime-badge.regime-bull {{ background: linear-gradient(45deg, #38a169, #48bb78); }}
+                .regime-badge.regime-bear {{ background: linear-gradient(45deg, #e53e3e, #f56565); }}
+                .regime-badge.regime-ranging, .regime-badge.regime-sideways {{ background: linear-gradient(45deg, #ed8936, #f6ad55); }}
+                .regime-badge.regime-unknown {{ background: linear-gradient(45deg, #718096, #a0aec0); }}
+
+                /* 健康度徽章颜色 */
+                .health-badge.health-healthy-bull {{ background: linear-gradient(45deg, #38a169, #48bb78); }}
+                .health-badge.health-healthy-bear {{ background: linear-gradient(45deg, #e53e3e, #f56565); }}
+                .health-badge.health-stressed {{
+                    background: linear-gradient(45deg, #c53030, #e53e3e);
+                    animation: pulse-badge 1.5s infinite;
+                }}
+                .health-badge.health-neutral {{ background: linear-gradient(45deg, #4299e1, #63b3ed); }}
+                .health-badge.health-unknown {{ background: linear-gradient(45deg, #718096, #a0aec0); }}
+
+                @keyframes pulse-badge {{
+                    0%, 100% {{ transform: scale(1); }}
+                    50% {{ transform: scale(1.05); }}
+                }}
+
+                /* 情绪徽章颜色 */
+                .sentiment-badge.sentiment-positive {{ background: linear-gradient(45deg, #38a169, #48bb78); }}
+                .sentiment-badge.sentiment-negative {{ background: linear-gradient(45deg, #e53e3e, #f56565); }}
+                .sentiment-badge.sentiment-neutral {{ background: linear-gradient(45deg, #4299e1, #63b3ed); }}
+
+                /* 信号计数样式 */
+                .signal-count {{
+                    font-family: 'JetBrains Mono', 'Fira Code', 'Monaco', monospace;
+                    font-weight: 600;
+                }}
+
+                .signal-count .buy {{ color: #38a169; }}
+                .signal-count .sell {{ color: #e53e3e; }}
+                .signal-count .neutral {{ color: #718096; }}
+
+                /* 数据状态样式 */
+                .data-status {{
+                    font-weight: 600;
+                    font-size: 0.9em;
+                }}
+
+                /* 时间框架制度表格样式 */
+                .timeframes-regime-table table {{
+                    margin-top: 15px;
+                }}
+
+                .timeframes-regime-table th {{
+                    background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+                    color: #475569;
+                }}
+
+                .timeframes-regime-table td {{
+                    vertical-align: middle;
+                }}
+
+                /* 响应式设计 */
+                @media (max-width: 768px) {{
+                    .regime-cards-grid {{
+                        grid-template-columns: 1fr;
+                        gap: 15px;
+                    }}
+
+                    .regime-card, .health-card, .sentiment-card, .timing-card {{
+                        padding: 15px;
+                    }}
+
+                    .regime-icon, .health-icon, .sentiment-icon, .timing-icon {{
+                        font-size: 2em;
+                    }}
+
+                    .regime-value, .health-value, .sentiment-value, .timing-value {{
+                        font-size: 1.3em;
+                    }}
+                }}
             </style>
         </head>
         <body>
@@ -1069,73 +1551,134 @@ async def get_leaderboard_html(
 
                 <!-- 市场概览区域 -->
                 <div class="signal-section">
-                    <h2 class="signal-section-title all">🌍 市场概览（趋势强度 & 情绪指数）</h2>
+                    <h2 class="signal-section-title all">🌍 TET市场制度看板</h2>
                     <div style="padding: 24px;">
-                        <!-- 整体市场概览 -->
-                        <div style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: center;">
-                            <h3 style="margin: 0 0 15px 0; color: #1565c0;">📊 整体市场状态</h3>
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 15px;">
-                                <div>
-                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">监控标的</p>
-                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #1565c0;">{market_overview['summary']['total_symbols']}</p>
+
+                        <!-- 市场制度总览卡片 -->
+                        <div class="market-regime-overview">
+                            <div class="regime-cards-grid">
+                                <!-- 主导制度卡片 -->
+                                <div class="regime-card regime-{market_overview['summary']['dominant_regime'].lower()}">
+                                    <div class="regime-icon">📊</div>
+                                    <h3>主导制度</h3>
+                                    <div class="regime-value">{market_overview['summary']['dominant_regime']}</div>
+                                    <div class="regime-desc">当前市场主导状态</div>
                                 </div>
-                                <div>
-                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">锚定趋势</p>
-                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #1565c0;">{market_overview['summary'].get('avg_anchored_trend', 0):.3f}</p>
+
+                                <!-- 市场健康度卡片 -->
+                                <div class="health-card health-{market_overview['summary']['market_health'].lower().replace('_', '-')}">
+                                    <div class="health-icon">❤️</div>
+                                    <h3>市场健康度</h3>
+                                    <div class="health-value">{market_overview['summary']['market_health']}</div>
+                                    <div class="health-desc">整体市场状况</div>
                                 </div>
-                                <div>
-                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">情绪指数</p>
-                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #e65100;">{market_overview['summary']['avg_emotion_index']:.3f}</p>
+
+                                <!-- 情绪状态卡片 -->
+                                <div class="sentiment-card sentiment-{market_overview['summary']['sentiment_bias'].lower()}">
+                                    <div class="sentiment-icon">🎭</div>
+                                    <h3>情绪偏向</h3>
+                                    <div class="sentiment-value">{market_overview['summary']['sentiment_bias']}</div>
+                                    <div class="sentiment-desc">
+                                        波动: {market_overview['summary']['volatility_level']} |
+                                        变化率: {market_overview['summary']['emotion_change_rate']:.1%}
+                                    </div>
                                 </div>
-                                <div>
-                                    <p style="margin: 3px 0; font-size: 0.85em; color: #666;">时机指标</p>
-                                    <p style="margin: 3px 0; font-size: 1.2em; font-weight: 600; color: #f57f17;">{market_overview['summary'].get('theoretical_timing', 0):.3f}</p>
+
+                                <!-- 时机指标卡片 -->
+                                <div class="timing-card timing-{('positive' if market_overview['summary']['theoretical_timing'] > 0 else 'negative')}">
+                                    <div class="timing-icon">⏰</div>
+                                    <h3>时机指标</h3>
+                                    <div class="timing-value">{market_overview['summary']['theoretical_timing']:.3f}</div>
+                                    <div class="timing-desc">
+                                        过滤率: {market_overview['summary']['filtered_rate']:.1%} |
+                                        监控: {market_overview['summary']['total_symbols']}标的
+                                    </div>
                                 </div>
                             </div>
-                            <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #1565c0; font-weight: 500;">
-                                {market_overview['summary'].get('timing_analysis', '分析中...')}
-                            </p>
+
+                            <!-- 综合分析区域 -->
+                            <div class="market-analysis">
+                                <div class="analysis-header">🔍 TET综合分析</div>
+                                <div class="analysis-content">
+                                    <div class="analysis-sentiment">
+                                        <strong>{market_overview['summary']['market_sentiment']}</strong>:
+                                        {market_overview['summary'].get('sentiment_description', '分析中...')}
+                                    </div>
+                                    <div class="analysis-timing">
+                                        💡 <strong>操作建议</strong>: {market_overview['summary'].get('timing_analysis', '分析中...')}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- 不同周期数据表格 -->
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>时间框架</th>
-                                    <th>标的数量</th>
-                                    <th>锚定趋势</th>
-                                    <th>情绪指数</th>
-                                    <th>买入信号</th>
-                                    <th>卖出信号</th>
-                                    <th>中性信号</th>
-                                </tr>
-                            </thead>
-                            <tbody>"""
+                        <!-- 时间框架制度分布 -->
+                        <div class="timeframes-regime-table">
+                            <h4 style="margin: 30px 0 15px 0; color: #2d3748; font-size: 1.1em;">⏱️ 多时间框架制度分布</h4>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>时间框架</th>
+                                        <th>主导制度</th>
+                                        <th>健康度</th>
+                                        <th>情绪偏向</th>
+                                        <th>标的数</th>
+                                        <th>信号数</th>
+                                        <th>数据状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody>"""
+
+        # 生成时间框架数据行
+        timeframe_display_map = {
+            "15m": "15分钟", "30m": "30分钟", "1h": "1小时",
+            "2h": "2小时", "4h": "4小时", "1d": "日线"
+        }
 
         for timeframe, data in market_overview['timeframes'].items():
-            timeframe_display = {
-                "15m": "15分钟", "30m": "30分钟", "1h": "1小时",
-                "2h": "2小时", "4h": "4小时", "1d": "日线"
-            }.get(timeframe, timeframe.upper())
+            timeframe_display = timeframe_display_map.get(timeframe, timeframe.upper())
 
-            # 计算该时间框架的平均锚定趋势
-            avg_anchored = data.get('avg_anchored_trend', 0)
+            # 制度状态显示
+            regime = data.get('dominant_regime', 'UNKNOWN')
+            regime_class = f"regime-{regime.lower()}" if regime != 'UNKNOWN' else "regime-unknown"
+
+            # 健康度状态显示
+            health = data.get('market_health', 'UNKNOWN')
+            health_class = f"health-{health.lower().replace('_', '-')}" if health != 'UNKNOWN' else "health-unknown"
+
+            # 情绪偏向显示
+            sentiment = data.get('sentiment_bias', 'NEUTRAL')
+            sentiment_class = f"sentiment-{sentiment.lower()}"
+
+            # 总信号数
+            total_signals = data.get('buy_signals', 0) + data.get('sell_signals', 0) + data.get('neutral_signals', 0)
+
+            # 数据可用性
+            regime_available = data.get('regime_data_available', False)
+            emotion_available = data.get('emotion_data_available', False)
+            data_status = "✅ 完整" if (regime_available and emotion_available) else ("⚠️ 部分" if (regime_available or emotion_available) else "❌ 缺失")
 
             html_content += f"""
                                 <tr>
                                     <td><strong>{timeframe_display}</strong></td>
-                                    <td>{data['symbols_count']}</td>
-                                    <td class="tet-trend">{avg_anchored:.3f}</td>
-                                    <td class="tet-emotion">{data['avg_emotion_index']:.3f}</td>
-                                    <td class="buy">{data['buy_signals']}</td>
-                                    <td class="sell">{data['sell_signals']}</td>
-                                    <td>{data['neutral_signals']}</td>
+                                    <td><span class="regime-badge {regime_class}">{regime}</span></td>
+                                    <td><span class="health-badge {health_class}">{health}</span></td>
+                                    <td><span class="sentiment-badge {sentiment_class}">{sentiment}</span></td>
+                                    <td>{data.get('symbols_count', 0)}</td>
+                                    <td>
+                                        <span class="signal-count">
+                                            <span class="buy">{data.get('buy_signals', 0)}</span>/
+                                            <span class="sell">{data.get('sell_signals', 0)}</span>/
+                                            <span class="neutral">{data.get('neutral_signals', 0)}</span>
+                                        </span>
+                                    </td>
+                                    <td><span class="data-status">{data_status}</span></td>
                                 </tr>
             """
 
         html_content += """
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        </div>
 
                     </div>
                 </div>
