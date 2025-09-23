@@ -1,4 +1,6 @@
 @echo off
+chcp 65001 >nul
+call conda activate base
 setlocal enabledelayedexpansion
 
 :: 设置默认时间框架，可通过环境变量覆盖
@@ -20,16 +22,16 @@ echo    支持的时间框架: 15m, 30m, 1h, 2h, 4h, 1d
 echo.
 
 echo 1. 启动数据更新服务 (%TET_TIMEFRAME%)...
-start "TET-DataUpdater-%TET_TIMEFRAME%" cmd /c "python real_time_data_updater.py --timeframe %TET_TIMEFRAME% & pause"
+start "TET-DataUpdater-%TET_TIMEFRAME%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\real_time_data_updater.py --timeframe %TET_TIMEFRAME% & pause"
 
 echo 2. 等待5秒让数据服务初始化...
 timeout /t 5 /nobreak > nul
 
 echo 3. 启动快速扫描服务 (%TET_TIMEFRAME%)...
-start "TET-FastScanner-%TET_TIMEFRAME%" cmd /c "python fast_scanner.py --timeframe %TET_TIMEFRAME% & pause"
+start "TET-FastScanner-%TET_TIMEFRAME%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %TET_TIMEFRAME% & pause"
 
 echo 4. 启动信号展示面板 (%TET_TIMEFRAME%)...
-start "TET-Dashboard-%TET_TIMEFRAME%" cmd /c "python signal_dashboard.py --timeframe %TET_TIMEFRAME% & pause"
+start "TET-Dashboard-%TET_TIMEFRAME%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\signal_dashboard.py --timeframe %TET_TIMEFRAME% & pause"
 
 echo.
 echo =====================================================

@@ -1,4 +1,6 @@
 @echo off
+chcp 65001 >nul
+call conda activate base
 echo =====================================================
 echo        TET多时间框架并行启动脚本
 echo =====================================================
@@ -67,15 +69,15 @@ echo 启动 %tf% 时间框架服务...
 echo.
 
 echo 1. 数据更新服务 (%tf%)
-start "TET-Data-%tf%" cmd /c "python real_time_data_updater.py --timeframe %tf% & pause"
+start "TET-Data-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\real_time_data_updater.py --timeframe %tf% & pause"
 
 timeout /t 2 /nobreak > nul
 
 echo 2. 快速扫描服务 (%tf%)
-start "TET-Scanner-%tf%" cmd /c "python fast_scanner.py --timeframe %tf% & pause"
+start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% & pause"
 
 echo 3. 信号面板服务 (%tf%)
-start "TET-Dashboard-%tf%" cmd /c "python signal_dashboard.py --timeframe %tf% & pause"
+start "TET-Dashboard-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\signal_dashboard.py --timeframe %tf% & pause"
 
 echo ✅ %tf% 时间框架服务已启动
 timeout /t 3 /nobreak > nul

@@ -1,4 +1,6 @@
 @echo off
+chcp 65001 >nul
+call conda activate base
 setlocal enabledelayedexpansion
 
 echo =====================================================
@@ -93,17 +95,17 @@ for %%t in (%SELECTED_TIMEFRAMES%) do (
     echo =====================================================
 
     echo 1. 数据更新服务 (%%t)
-    start "TET-Data-%%t" cmd /c "title [%%t] 数据更新 & echo 启动%%t数据更新服务... & python real_time_data_updater.py --timeframe %%t --interval 180 & echo. & echo %%t数据更新服务已停止 & pause"
+    start "TET-Data-%%t" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title [%%t] 数据更新 & echo 启动%%t数据更新服务... & python services\real_time_data_updater.py --timeframe %%t --interval 180 & echo. & echo %%t数据更新服务已停止 & pause"
 
     timeout /t %DELAY_BETWEEN_SERVICES% /nobreak > nul
 
     echo 2. 信号扫描服务 (%%t)
-    start "TET-Scanner-%%t" cmd /c "title [%%t] 信号扫描 & echo 启动%%t信号扫描服务... & python fast_scanner.py --timeframe %%t --interval 60 & echo. & echo %%t信号扫描服务已停止 & pause"
+    start "TET-Scanner-%%t" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title [%%t] 信号扫描 & echo 启动%%t信号扫描服务... & python services\fast_scanner.py --timeframe %%t --interval 60 & echo. & echo %%t信号扫描服务已停止 & pause"
 
     timeout /t %DELAY_BETWEEN_SERVICES% /nobreak > nul
 
     echo 3. 信号面板 (%%t)
-    start "TET-Panel-%%t" cmd /c "title [%%t] 信号面板 & echo 启动%%t信号面板... & python signal_dashboard.py --timeframe %%t --interval 15 & echo. & echo %%t信号面板已停止 & pause"
+    start "TET-Panel-%%t" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title [%%t] 信号面板 & echo 启动%%t信号面板... & python services\signal_dashboard.py --timeframe %%t --interval 15 & echo. & echo %%t信号面板已停止 & pause"
 
     echo ✅ %%t 服务启动完成
     echo.
@@ -118,7 +120,7 @@ echo =====================================================
 
 echo.
 echo 📊 启动榜单API服务...
-start "TET-API" cmd /c "title 榜单API服务 & echo 启动榜单API服务... & python leaderboard_api.py --port 8080 & echo. & echo 榜单API服务已停止 & pause"
+start "TET-API" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title 榜单API服务 & echo 启动榜单API服务... & python services\leaderboard_api.py --port 8080 & echo. & echo 榜单API服务已停止 & pause"
 
 echo.
 echo 🎯 所有服务已启动！

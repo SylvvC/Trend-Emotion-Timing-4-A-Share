@@ -1,4 +1,6 @@
 @echo off
+chcp 65001 >nul
+call conda activate base
 setlocal enabledelayedexpansion
 
 echo =====================================================
@@ -29,17 +31,17 @@ for %%t in (%TIMEFRAMES%) do (
     echo =====================================================
 
     echo 1. 启动数据更新服务 (%%t)...
-    start "DataUpdater-%%t" cmd /c "title DataUpdater-%%t & python real_time_data_updater.py --timeframe %%t --interval 180 & echo %%t数据更新服务已停止 & pause"
+    start "DataUpdater-%%t" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title DataUpdater-%%t & python services\real_time_data_updater.py --timeframe %%t --interval 180 & echo %%t数据更新服务已停止 & pause"
 
     timeout /t 3 /nobreak > nul
 
     echo 2. 启动快速扫描服务 (%%t)...
-    start "FastScanner-%%t" cmd /c "title FastScanner-%%t & python fast_scanner.py --timeframe %%t --interval 60 & echo %%t快速扫描服务已停止 & pause"
+    start "FastScanner-%%t" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title FastScanner-%%t & python services\fast_scanner.py --timeframe %%t --interval 60 & echo %%t快速扫描服务已停止 & pause"
 
     timeout /t 2 /nobreak > nul
 
     echo 3. 启动信号面板 (%%t)...
-    start "Dashboard-%%t" cmd /c "title Dashboard-%%t & python signal_dashboard.py --timeframe %%t --interval 10 & echo %%t信号面板已停止 & pause"
+    start "Dashboard-%%t" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title Dashboard-%%t & python services\signal_dashboard.py --timeframe %%t --interval 10 & echo %%t信号面板已停止 & pause"
 
     echo ✅ %%t 时间框架服务启动完成
     echo.
@@ -68,7 +70,7 @@ echo   http://localhost:8080/leaderboard/buy?timeframe=4h
 echo.
 
 echo 📊 启动榜单API服务...
-start "LeaderboardAPI" cmd /c "title LeaderboardAPI & python leaderboard_api.py --port 8080 & echo 榜单API服务已停止 & pause"
+start "LeaderboardAPI" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & title LeaderboardAPI & python services\leaderboard_api.py --port 8080 & echo 榜单API服务已停止 & pause"
 
 echo.
 echo 🎯 所有服务已启动完成！
