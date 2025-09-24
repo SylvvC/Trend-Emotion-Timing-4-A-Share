@@ -29,6 +29,7 @@ goto :invalid
 :quick
 echo.
 echo Starting quick mode: 15m + 1h dual timeframe
+call :start_global_services
 call :start_timeframe 15m
 call :start_timeframe 1h
 goto :finish
@@ -36,6 +37,7 @@ goto :finish
 :full
 echo.
 echo Starting full mode: 15m + 30m + 1h triple timeframe
+call :start_global_services
 call :start_timeframe 15m
 call :start_timeframe 30m
 call :start_timeframe 1h
@@ -44,6 +46,7 @@ goto :finish
 :all
 echo.
 echo Starting all mode: 15m + 30m + 1h + 4h quad timeframe
+call :start_global_services
 call :start_timeframe 15m
 call :start_timeframe 30m
 call :start_timeframe 1h
@@ -57,6 +60,7 @@ echo Supported: 15m, 30m, 1h, 4h
 echo Example: 15m 4h (separated by spaces)
 echo.
 set /p timeframes="Please enter timeframes: "
+call :start_global_services
 for %%i in (%timeframes%) do (
     call :start_timeframe %%i
 )
@@ -73,8 +77,8 @@ start "TET-Data-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d
 
 timeout /t 2 /nobreak > nul
 
-echo 2. Fast scanner service (%tf%)
-start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% & pause"
+echo 2. Fast scanner service (%tf%) [enhanced indicators]
+start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --enable-enhanced-indicators & pause"
 
 echo 3. Signal dashboard service (%tf%)
 start "TET-Dashboard-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\signal_dashboard.py --timeframe %tf% & pause"
@@ -98,6 +102,26 @@ echo   http://localhost:8080/leaderboard/buy?timeframe=1h
 echo   http://localhost:8080/leaderboard/buy?timeframe=4h
 echo.
 goto :end
+
+:start_global_services
+echo.
+echo Starting global enhanced data feeders (OI, LIQ, Orderbook)...
+echo.
+echo A. Open Interest (OI) updater (global)
+start "TET-OI" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\oi_data_updater.py --timeframe 15m & pause"
+
+timeout /t 2 /nobreak > nul
+
+echo B. Liquidation WebSocket (global)
+start "TET-LIQ" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\liquidation_websocket.py --retention-hours 24 & pause"
+
+timeout /t 2 /nobreak > nul
+
+echo C. Orderbook WebSocket (global)
+start "TET-ORDERBOOK" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\orderbook_websocket.py --retention-hours 2 & pause"
+
+echo Global enhanced data feeders started
+goto :eof
 
 :invalid
 echo.

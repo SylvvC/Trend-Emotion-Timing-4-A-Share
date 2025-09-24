@@ -973,7 +973,89 @@ class FastScanner:
                 return None
 
             # 计算技术指标
-            indicators = self.calculate_indicators_original_logic(market_data)
+            # 计算技术指标（根据开关决定是否引入增强数据）
+            if getattr(self.ti, 'enable_enhanced_indicators', False):
+                try:
+                    prices = market_data['close']
+                    high = market_data['high']
+                    low = market_data['low']
+
+                    def align_to_base(arr: np.ndarray, base_len: int) -> Optional[np.ndarray]:
+                        try:
+                            if arr is None:
+                                return None
+                            arr = np.asarray(arr, dtype=np.float64)
+                            n = len(arr)
+                            if n == 0:
+                                return None
+                            if n >= base_len:
+                                return arr[-base_len:]
+                            out = np.zeros(base_len, dtype=np.float64)
+                            out[-n:] = arr
+                            return out
+                        except Exception:
+                            return None
+
+                    enhanced = await self.data_processor.fetch_enhanced_data_for_indicators(
+                        symbol, timeframe=timeframe, days=7, enable_enhanced=True
+                    )
+
+                    of = enhanced.get('order_flow', {}) if enhanced else {}
+                    depth0 = of.get('depth_0', {})
+                    buy_volume = align_to_base(depth0.get('buy_volume', None), len(prices)) if depth0 else None
+                    sell_volume = align_to_base(depth0.get('sell_volume', None), len(prices)) if depth0 else None
+                    bid_depth = buy_volume
+                    ask_depth = sell_volume
+
+                    order_flow_data = None
+                    if buy_volume is not None and sell_volume is not None:
+                        order_flow_data = {
+                            'buy_volume': buy_volume,
+                            'sell_volume': sell_volume,
+                            'bid_depth': bid_depth if bid_depth is not None else np.zeros(len(prices)),
+                            'ask_depth': ask_depth if ask_depth is not None else np.zeros(len(prices)),
+                        }
+
+                    liq = enhanced.get('liquidation', {}) if enhanced else {}
+                    long_vals = None
+                    short_vals = None
+                    if liq:
+                        long_vals = liq.get('long', {}).get('values')
+                        short_vals = liq.get('short', {}).get('values')
+                    long_liq = align_to_base(long_vals, len(prices)) if long_vals is not None else None
+                    short_liq = align_to_base(short_vals, len(prices)) if short_vals is not None else None
+
+                    liquidation_data = None
+                    if long_liq is not None and short_liq is not None:
+                        liquidation_data = {
+                            'long_liquidations': long_liq,
+                            'short_liquidations': short_liq,
+                        }
+
+                    oi = enhanced.get('oi', {}) if enhanced else {}
+                    oi_values = align_to_base(oi.get('values', None), len(prices)) if oi else None
+
+                    trend_score = self.ti.calculate_enhanced_trend_score(prices, oi_data=oi_values)
+                    emotion_index = self.ti.calculate_enhanced_emotion_index(high, low, prices,
+                                                                            order_flow_data=order_flow_data,
+                                                                            liquidation_data=liquidation_data)
+
+                    anchored_trend = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
+                    timing_indicator = self.am.calculate_timing_indicator(anchored_trend, emotion_index)
+
+                    indicators = {
+                        'trend_score': trend_score,
+                        'emotion_index': emotion_index,
+                        'anchored_trend': anchored_trend,
+                        'timing_indicator': timing_indicator,
+                        'data_points': len(prices)
+                    }
+
+                except Exception as e:
+                    logger.warning(f"{symbol}[{timeframe}]: 增强指标计算失败，将回退到标准指标计算: {e}")
+                    indicators = self.calculate_indicators_original_logic(market_data)
+            else:
+                indicators = self.calculate_indicators_original_logic(market_data)
             if not indicators:
                 logger.debug(f"{symbol}[{timeframe}]: 指标计算失败")
                 return None

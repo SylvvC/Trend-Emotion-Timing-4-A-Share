@@ -49,16 +49,24 @@ class TechnicalIndicators:
         self.bid_ask_periods = [3, 5, 10, 15]
         self.imbalance_threshold = 1.2
         self.pressure_threshold = 1.5
+        # Normalized thresholds and minimum totals to reduce noise
+        self.imbalance_norm_threshold = 0.2
+        self.order_flow_min_total = 1000.0
+        self.depth_min_total = 100.0
 
         # Liquidation indicator parameters
         self.liquidation_periods = [15, 30]  # minutes
         self.liquidation_cascade_periods = [30, 60]  # minutes
+        self.liq_min_total = 10000.0
+        self.liq_pressure_threshold = 0.3
 
         # OI indicator parameters
         self.oi_divergence_periods = [24, 72]  # hours
         self.oi_momentum_periods = [24, 168]   # hours
         self.oi_change_threshold = 0.15
         self.oi_divergence_threshold = 0.05
+        # Data frequency assumption (15m candles ~ 4 points/hour)
+        self.points_per_hour = 4
     
     def safe_divide(self, numerator: float, denominator: float, default: float = 0.0) -> float:
         """Safe division with overflow and zero-division protection"""
@@ -594,24 +602,33 @@ class TechnicalIndicators:
             # Calculate average buy/sell volume in window
             window_buy = np.mean(buy_volume[i - period + 1:i + 1])
             window_sell = np.mean(sell_volume[i - period + 1:i + 1])
+            total = window_buy + window_sell
 
-            imbalance_ratio = window_buy / max(window_sell, 1e-10)
+            if total < self.order_flow_min_total:
+                signals[i] = 0.0
+                neutral_count += 1
+                if i >= len(buy_volume) - 10:
+                    logger.debug(f"Order flow imbalance [i={i}]: Insufficient flow - buy={window_buy:.2f}, sell={window_sell:.2f}, total={total:.2f}")
+                continue
 
-            if window_buy > window_sell * self.imbalance_threshold:
+            # Normalized imbalance in [-1, 1]
+            norm_imbalance = self.safe_divide(window_buy - window_sell, total, 0.0)
+
+            if norm_imbalance > self.imbalance_norm_threshold:
                 signals[i] = 1.0    # Bullish emotion
                 bullish_count += 1
-                if i >= len(buy_volume) - 10:  # Log last 10 signals
-                    logger.debug(f"Order flow imbalance [i={i}]: Bullish emotion - buy={window_buy:.2f}, sell={window_sell:.2f}, ratio={imbalance_ratio:.3f}")
-            elif window_sell > window_buy * self.imbalance_threshold:
+                if i >= len(buy_volume) - 10:
+                    logger.debug(f"Order flow imbalance [i={i}]: Bullish emotion - norm={norm_imbalance:.3f}, buy={window_buy:.2f}, sell={window_sell:.2f}")
+            elif norm_imbalance < -self.imbalance_norm_threshold:
                 signals[i] = -1.0   # Bearish emotion
                 bearish_count += 1
-                if i >= len(buy_volume) - 10:  # Log last 10 signals
-                    logger.debug(f"Order flow imbalance [i={i}]: Bearish emotion - buy={window_buy:.2f}, sell={window_sell:.2f}, ratio={imbalance_ratio:.3f}")
+                if i >= len(buy_volume) - 10:
+                    logger.debug(f"Order flow imbalance [i={i}]: Bearish emotion - norm={norm_imbalance:.3f}, buy={window_buy:.2f}, sell={window_sell:.2f}")
             else:
                 signals[i] = 0.0    # Neutral emotion
                 neutral_count += 1
-                if i >= len(buy_volume) - 10:  # Log last 10 signals
-                    logger.debug(f"Order flow imbalance [i={i}]: Neutral emotion - buy={window_buy:.2f}, sell={window_sell:.2f}, ratio={imbalance_ratio:.3f}")
+                if i >= len(buy_volume) - 10:
+                    logger.debug(f"Order flow imbalance [i={i}]: Neutral emotion - norm={norm_imbalance:.3f}, buy={window_buy:.2f}, sell={window_sell:.2f}")
 
         logger.debug(f"Order flow imbalance signal summary: {bullish_count} bullish, {bearish_count} bearish, {neutral_count} neutral")
         return signals
@@ -643,23 +660,33 @@ class TechnicalIndicators:
             window_bid = np.mean(bid_depth[i - period + 1:i + 1])
             window_ask = np.mean(ask_depth[i - period + 1:i + 1])
 
-            pressure_ratio = window_bid / max(window_ask, 1e-10)
+            total = window_bid + window_ask
 
-            if window_bid > window_ask * self.pressure_threshold:
+            if total < self.depth_min_total:
+                signals[i] = 0.0
+                balance_count += 1
+                if i >= len(bid_depth) - 10:  # Log last 10 signals
+                    logger.debug(f"Bid-ask pressure [i={i}]: Insufficient depth - bid={window_bid:.2f}, ask={window_ask:.2f}, total={total:.2f}")
+                continue
+
+            # Normalized pressure in [-1, 1]
+            norm_pressure = self.safe_divide(window_bid - window_ask, total, 0.0)
+
+            if norm_pressure > 0.5:
                 signals[i] = 1.0    # Buying pressure dominates
                 buying_pressure_count += 1
                 if i >= len(bid_depth) - 10:  # Log last 10 signals
-                    logger.debug(f"Bid-ask pressure [i={i}]: Buying pressure - bid={window_bid:.2f}, ask={window_ask:.2f}, ratio={pressure_ratio:.3f}")
-            elif window_ask > window_bid * self.pressure_threshold:
+                    logger.debug(f"Bid-ask pressure [i={i}]: Buying pressure - norm={norm_pressure:.3f}, bid={window_bid:.2f}, ask={window_ask:.2f}")
+            elif norm_pressure < -0.5:
                 signals[i] = -1.0   # Selling pressure dominates
                 selling_pressure_count += 1
                 if i >= len(bid_depth) - 10:  # Log last 10 signals
-                    logger.debug(f"Bid-ask pressure [i={i}]: Selling pressure - bid={window_bid:.2f}, ask={window_ask:.2f}, ratio={pressure_ratio:.3f}")
+                    logger.debug(f"Bid-ask pressure [i={i}]: Selling pressure - norm={norm_pressure:.3f}, bid={window_bid:.2f}, ask={window_ask:.2f}")
             else:
                 signals[i] = 0.0    # Pressure balance
                 balance_count += 1
                 if i >= len(bid_depth) - 10:  # Log last 10 signals
-                    logger.debug(f"Bid-ask pressure [i={i}]: Pressure balance - bid={window_bid:.2f}, ask={window_ask:.2f}, ratio={pressure_ratio:.3f}")
+                    logger.debug(f"Bid-ask pressure [i={i}]: Pressure balance - norm={norm_pressure:.3f}, bid={window_bid:.2f}, ask={window_ask:.2f}")
 
         logger.debug(f"Bid-ask pressure signal summary: {buying_pressure_count} buying pressure, {selling_pressure_count} selling pressure, {balance_count} balanced")
         return signals
@@ -692,14 +719,14 @@ class TechnicalIndicators:
             window_short = np.sum(short_liq[i - period + 1:i + 1])
             total_liq = window_long + window_short
 
-            if total_liq > 10000:  # Minimum liquidation amount threshold
-                pressure = (window_short - window_long) / total_liq
-                if pressure > 0.3:
+            if total_liq > self.liq_min_total:  # Minimum liquidation amount threshold
+                pressure = self.safe_divide(window_short - window_long, total_liq, 0.0)
+                if pressure > self.liq_pressure_threshold:
                     signals[i] = 1.0  # Panic emotion (more short liquidations)
                     panic_count += 1
                     if i >= len(long_liq) - 10:  # Log last 10 signals
                         logger.debug(f"Liquidation pressure [i={i}]: Panic emotion - long_liq={window_long:.0f}, short_liq={window_short:.0f}, pressure={pressure:.3f}")
-                elif pressure < -0.3:
+                elif pressure < -self.liq_pressure_threshold:
                     signals[i] = -1.0  # Greed emotion (more long liquidations)
                     greed_count += 1
                     if i >= len(long_liq) - 10:  # Log last 10 signals
@@ -744,10 +771,13 @@ class TechnicalIndicators:
         insignificant_count = 0
 
         for i in range(period, len(prices)):
-            price_change = (prices[i] - prices[i-period]) / prices[i-period]
-            oi_change = (oi_data[i] - oi_data[i-period]) / oi_data[i-period]
+            price_base = prices[i - period]
+            oi_base = oi_data[i - period]
+            price_change = self.safe_divide(prices[i] - price_base, price_base, 0.0)
+            oi_change = self.safe_divide(oi_data[i] - oi_base, oi_base, 0.0)
 
-            if abs(price_change) < self.oi_divergence_threshold:
+            # Require both price and OI to exceed divergence thresholds
+            if (abs(price_change) < self.oi_divergence_threshold) or (abs(oi_change) < self.oi_divergence_threshold):
                 signals[i] = 0.0
                 insignificant_count += 1
                 if i >= len(prices) - 10:  # Log last 10 signals
@@ -802,7 +832,8 @@ class TechnicalIndicators:
         maintain_count = 0
 
         for i in range(period, len(oi_data)):
-            oi_change_rate = (oi_data[i] - oi_data[i-period]) / oi_data[i-period]
+            base = oi_data[i - period]
+            oi_change_rate = self.safe_divide(oi_data[i] - base, base, 0.0)
 
             if oi_change_rate > self.oi_change_threshold:
                 signals[i] = 1.0    # Trend acceleration
@@ -894,8 +925,9 @@ class TechnicalIndicators:
         all_indicators = np.array(all_emotion_indicators)
         logger.debug(f"Enhanced emotion index using {indicator_count} indicators")
 
-        # Use mean() rather than nanmean() following TET theory: use 0.0 when data insufficient
+        # Replace NaN with 0.0 (insufficient data) then take mean
         with np.errstate(invalid='ignore'):
+            all_indicators = np.nan_to_num(all_indicators, nan=0.0)
             enhanced_emotion_index = np.mean(all_indicators, axis=0)
 
         # Log final statistics
@@ -950,7 +982,7 @@ class TechnicalIndicators:
             oi_indicators_added = 0
 
             for period_hours in [24, 72]:  # Convert to data points
-                period_points = period_hours * 4  # 15-minute candles
+                period_points = period_hours * self.points_per_hour  # points per hour
                 if len(prices) >= period_points:
                     signals = self.calculate_oi_price_divergence_signal(prices, oi_data, period_points)
                     all_signals.append(signals)
@@ -959,7 +991,7 @@ class TechnicalIndicators:
                     logger.debug(f"Added OI-price divergence indicator with {period_hours}h period")
 
             for period_hours in [24, 168]:
-                period_points = period_hours * 4  # 15-minute candles
+                period_points = period_hours * self.points_per_hour  # points per hour
                 if len(oi_data) >= period_points:
                     signals = self.calculate_oi_momentum_signal(oi_data, period_points)
                     all_signals.append(signals)
@@ -984,7 +1016,7 @@ class TechnicalIndicators:
         logger.debug(f"Enhanced trend score using {indicator_count} indicators")
 
         with np.errstate(invalid='ignore'):
-            enhanced_trend_score = np.mean(all_signals, axis=0)  # Use mean rather than nanmean
+            enhanced_trend_score = np.nanmean(all_signals, axis=0)
 
         # Log final statistics
         valid_indices = ~np.isnan(enhanced_trend_score)
