@@ -34,8 +34,8 @@ Timing = Trend - Emotion
 ### 新指标分类重新定义
 
 **趋势指标增强 (4个新增)**:
-- 持仓量-价格背离指标 (2个周期) → 趋势确认
-- 持仓量变化率指标 (2个周期) → 趋势强度
+- OI-价格背离信号指标 (2个周期: 1天, 3天) → 趋势真实性验证
+- OI动量信号指标 (2个周期: 1天, 7天) → 趋势转折预测
 
 **情绪指标增强 (12个新增)**:
 - 订单流失衡指数 (4个周期) → 市场情绪
@@ -50,8 +50,8 @@ Timing = Trend - Emotion
 **数据来源**: Binance Level 2 Order Book + Trade Stream
 
 **新增情绪指标 (8个)**:
-- 订单流失衡指数 (Order Flow Imbalance Index) - 4个周期 [5, 10, 20, 50]
-- 买卖压力比率 (Bid-Ask Pressure Ratio) - 4个周期 [3, 5, 10, 15]
+- 订单流失衡情绪信号 (Order Flow Imbalance Signal) - 4个周期 [5, 10, 20, 50]
+- 买卖压力比率情绪信号 (Bid-Ask Pressure Signal) - 4个周期 [3, 5, 10, 15]
 
 **归类理由**: 订单流数据反映的是市场参与者的即时情绪和心理状态，属于情绪指标
 
@@ -60,22 +60,115 @@ Timing = Trend - Emotion
 class EnhancedTechnicalIndicators(TechnicalIndicators):
     def __init__(self):
         super().__init__()
-        self.order_flow_periods = [5, 10, 20, 50]
-        self.bid_ask_spread_periods = [3, 5, 10, 15]
+        # 持仓量指标参数
+        self.oi_divergence_periods = [24, 72]  # 1天, 3天 (24小时K线)
+        self.oi_momentum_periods = [24, 168]   # 1天, 7天
+        self.oi_change_threshold = 0.15        # 15%变化阈值
+        self.oi_divergence_threshold = 0.05    # 5%价格变化阈值
 
-    def calculate_order_flow_imbalance(self, bid_volume, ask_volume, period):
-        """
-        计算订单流失衡指标 (OFI)
-        OFI = (bid_volume - ask_volume) / (bid_volume + ask_volume)
-        返回值范围: [-1, 1]
-        """
+        # 订单流指标参数
+        self.order_flow_periods = [5, 10, 20, 50]       # 订单流失衡信号周期
+        self.bid_ask_periods = [3, 5, 10, 15]           # 买卖压力信号周期
+        self.imbalance_threshold = 1.2                   # 失衡阈值(20%)
+        self.pressure_threshold = 1.5                    # 压力阈值(50%)
 
-    def calculate_volume_weighted_bid_ask_pressure(self, bids, asks, volumes):
+    def calculate_oi_price_divergence_signal(self, prices, oi_data, period):
         """
-        计算成交量加权买卖压力
-        基于订单簿深度的情绪指标
-        返回值范围: [-1, 1]
+        持仓量-价格背离趋势信号 (四象限分析法)
+        返回标准买卖信号: 1.0(买入)、-1.0(卖出)、0.0(观望)
         """
+        signals = np.zeros_like(prices)
+        for i in range(period, len(prices)):
+            price_change = (prices[i] - prices[i-period]) / prices[i-period]
+            oi_change = (oi_data[i] - oi_data[i-period]) / oi_data[i-period]
+
+            if abs(price_change) < self.oi_divergence_threshold:
+                signals[i] = 0.0
+                continue
+
+            # 四象限信号逻辑
+            if price_change > 0 and oi_change > 0:
+                signals[i] = 1.0    # 强势多头
+            elif price_change < 0 and oi_change > 0:
+                signals[i] = -1.0   # 强势空头
+            elif price_change > 0 and oi_change < 0:
+                signals[i] = -1.0   # 弱势反弹
+            elif price_change < 0 and oi_change < 0:
+                signals[i] = 1.0    # 弱势下跌
+            else:
+                signals[i] = 0.0
+        return signals
+
+    def calculate_oi_momentum_signal(self, oi_data, period):
+        """
+        持仓量动量信号指标
+        基于OI变化率的异常波动预测趋势转折
+        """
+        signals = np.zeros_like(oi_data)
+        for i in range(period, len(oi_data)):
+            oi_change_rate = (oi_data[i] - oi_data[i-period]) / oi_data[i-period]
+
+            if oi_change_rate > self.oi_change_threshold:
+                signals[i] = 1.0    # 趋势加速
+            elif oi_change_rate < -self.oi_change_threshold:
+                signals[i] = -1.0   # 趋势衰竭
+            else:
+                signals[i] = 0.0    # 维持现状
+        return signals
+
+    def calculate_order_flow_imbalance_signal(self, buy_volume, sell_volume, period):
+        """
+        订单流失衡情绪信号
+
+        核心逻辑：基于买卖成交量对比生成情绪信号
+        - 买量 > 卖量 * 1.2 → 1.0 (强烈看涨情绪)
+        - 卖量 > 买量 * 1.2 → -1.0 (强烈看跌情绪)
+        - 其他情况 → 0.0 (情绪中性)
+
+        阈值20%确保只有显著的成交量失衡才产生情绪信号
+        """
+        signals = np.zeros_like(buy_volume)
+
+        for i in range(period - 1, len(buy_volume)):
+            # 计算窗口内的平均买卖量
+            window_buy = np.mean(buy_volume[i - period + 1:i + 1])
+            window_sell = np.mean(sell_volume[i - period + 1:i + 1])
+
+            if window_buy > window_sell * self.imbalance_threshold:
+                signals[i] = 1.0    # 看涨情绪
+            elif window_sell > window_buy * self.imbalance_threshold:
+                signals[i] = -1.0   # 看跌情绪
+            else:
+                signals[i] = 0.0    # 中性情绪
+
+        return signals
+
+    def calculate_bid_ask_pressure_signal(self, bid_depth, ask_depth, period):
+        """
+        买卖压力比率情绪信号
+
+        核心逻辑：基于订单簿买卖深度对比生成情绪信号
+        - 买盘深度 > 卖盘深度 * 1.5 → 1.0 (强烈买方意愿)
+        - 卖盘深度 > 买盘深度 * 1.5 → -1.0 (强烈卖方意愿)
+        - 其他情况 → 0.0 (压力平衡)
+
+        阈值50%确保只有明显的深度失衡才产生压力信号
+        """
+        signals = np.zeros_like(bid_depth)
+
+        for i in range(period - 1, len(bid_depth)):
+            # 计算窗口内的平均买卖深度
+            window_bid = np.mean(bid_depth[i - period + 1:i + 1])
+            window_ask = np.mean(ask_depth[i - period + 1:i + 1])
+
+            if window_bid > window_ask * self.pressure_threshold:
+                signals[i] = 1.0    # 买方压力占优
+            elif window_ask > window_bid * self.pressure_threshold:
+                signals[i] = -1.0   # 卖方压力占优
+            else:
+                signals[i] = 0.0    # 压力平衡
+
+        return signals
 ```
 
 ### 2. 清算数据 (Liquidation)
@@ -117,19 +210,29 @@ def calculate_liquidation_cascade_indicator(self, liquidation_events):
 
 **技术实现**:
 ```python
-def calculate_oi_trend_divergence(self, price, open_interest):
+def calculate_oi_price_divergence_signal(self, prices, oi_data, period):
     """
-    持仓量趋势背离指标
-    - 价格上涨但OI下降 = 弱势上涨 (返回-1)
-    - 价格下跌但OI上升 = 强势做空 (返回-1)
-    - 价格和OI同向 = 趋势健康 (返回1)
+    OI-价格背离信号指标 (四象限分析法)
+
+    买卖信号逻辑：
+    - 价格上涨 + OI上涨 = 强势多头趋势 → 1.0 (买入)
+    - 价格下跌 + OI上涨 = 强势空头趋势 → -1.0 (卖出)
+    - 价格上涨 + OI下降 = 弱势反弹 → -1.0 (做空反弹)
+    - 价格下跌 + OI下降 = 弱势下跌 → 1.0 (抄底买入)
+    - 变化不显著 → 0.0 (观望)
+
+    阈值机制：价格变化>5%、OI变化>任意值才产生信号
     """
 
-def calculate_oi_rate_of_change(self, oi_data, period):
+def calculate_oi_momentum_signal(self, oi_data, period, threshold=0.15):
     """
-    持仓量变化率
-    突然的OI变化往往预示着重要价格运动
-    标准化到[-1, 1]范围
+    OI动量信号指标
+
+    - OI快速增长(>15%) → 1.0 (趋势加速，买入)
+    - OI快速下降(<-15%) → -1.0 (趋势衰竭，卖出)
+    - OI变化在阈值内 → 0.0 (维持仓位)
+
+    周期设计：1天捕捉短期转折，7天识别主趋势变化
     """
 ```
 
@@ -223,13 +326,23 @@ def calculate_enhanced_emotion_index(self, high: np.ndarray, low: np.ndarray,
 
     # 订单流指标 (如果可用)
     if order_flow_data is not None:
+        # 订单流失衡情绪信号 (4个)
         for period in self.order_flow_periods:
-            ofi = self.calculate_order_flow_imbalance(
-                order_flow_data['bid_volume'],
-                order_flow_data['ask_volume'],
+            ofis = self.calculate_order_flow_imbalance_signal(
+                order_flow_data['buy_volume'],
+                order_flow_data['sell_volume'],
                 period
             )
-            all_emotion_indicators.append(ofi)
+            all_emotion_indicators.append(ofis)
+
+        # 买卖压力比率情绪信号 (4个)
+        for period in self.bid_ask_periods:
+            baps = self.calculate_bid_ask_pressure_signal(
+                order_flow_data['bid_depth'],
+                order_flow_data['ask_depth'],
+                period
+            )
+            all_emotion_indicators.append(baps)
 
     # 清算指标 (如果可用)
     if liquidation_data is not None:
@@ -239,15 +352,65 @@ def calculate_enhanced_emotion_index(self, high: np.ndarray, low: np.ndarray,
             )
             all_emotion_indicators.append(lpi)
 
-    # 计算平均值
+    # 计算增强情绪指数
     all_indicators = np.array(all_emotion_indicators)
 
-    # 使用np.mean()而不是np.nanmean()，确保所有指标参与计算
-    # 数据不足时指标返回0.0而非NaN
+    # 严格按照TET理论：数据不足时使用0.0，所有指标平等参与计算
     with np.errstate(invalid='ignore'):
         enhanced_emotion_index = np.mean(all_indicators, axis=0)
 
     return enhanced_emotion_index
+
+def calculate_enhanced_trend_score_with_oi(self, prices: np.ndarray, oi_data: Optional[np.ndarray] = None) -> np.ndarray:
+    """
+    计算包含持仓量的增强趋势分数
+
+    指标构成：
+    - 原有40个趋势指标：ROC(10) + SMA(10) + 交叉(10) + 线性回归(10)
+    - 新增4个OI趋势指标：OI背离(2) + OI动量(2)
+    - 总计44个指标，权重相等
+
+    返回范围: [-1, 1]
+    """
+    all_signals = []
+
+    # 原有40个趋势指标
+    for period in self.roc_periods:
+        signals = self.calculate_roc_signal(prices, period)
+        all_signals.append(signals)
+
+    for period in self.sma_periods:
+        signals = self.calculate_sma_signal(prices, period)
+        all_signals.append(signals)
+
+    for short, long in self.crossover_pairs:
+        signals = self.calculate_crossover_signal(prices, short, long)
+        all_signals.append(signals)
+
+    for months in self.lr_periods:
+        signals = self.calculate_lr_signal(prices, months)
+        all_signals.append(signals)
+
+    # 新增4个OI趋势指标(如果数据可用)
+    if oi_data is not None:
+        for period in self.oi_divergence_periods:
+            signals = self.calculate_oi_price_divergence_signal(prices, oi_data, period)
+            all_signals.append(signals)
+
+        for period in self.oi_momentum_periods:
+            signals = self.calculate_oi_momentum_signal(oi_data, period)
+            all_signals.append(signals)
+    else:
+        # OI数据不可用时，对应指标使用0.0填充
+        for _ in range(4):  # 4个OI指标
+            all_signals.append(np.zeros_like(prices))
+
+    # 计算增强趋势分数
+    all_signals = np.array(all_signals)
+    with np.errstate(invalid='ignore'):
+        enhanced_trend_score = np.mean(all_signals, axis=0)  # 使用mean而非nanmean
+
+    return enhanced_trend_score
 ```
 
 ## 实施优先级
@@ -323,3 +486,287 @@ def calculate_enhanced_emotion_index(self, high: np.ndarray, low: np.ndarray,
 3. 更及时地预警极端市场事件
 
 这是一个既尊重原有学术理论又充分创新的技术方案。
+
+## 增强指标开关功能和数据集成流程
+
+### 开关控制机制
+
+为了确保系统的稳定性和向后兼容性，所有增强功能都默认关闭，需要显式开启。
+
+#### 1. 指标计算层开关
+
+```python
+# 默认关闭增强功能（向后兼容）
+indicators = TechnicalIndicators()  # enable_enhanced_indicators=False
+
+# 显式开启增强功能
+indicators = TechnicalIndicators(enable_enhanced_indicators=True)
+```
+
+#### 2. 数据获取层开关
+
+```python
+# 标准数据获取（只获取OHLCV）
+data = await processor.fetch_enhanced_data_for_indicators(
+    symbol="BTC/USDT",
+    timeframe="1d",
+    days=30,
+    enable_enhanced=False  # 默认关闭
+)
+
+# 增强数据获取（包含OI、清算、订单流数据）
+data = await processor.fetch_enhanced_data_for_indicators(
+    symbol="BTC/USDT",
+    timeframe="1d",
+    days=30,
+    enable_enhanced=True   # 开启增强数据
+)
+```
+
+### 数据集成架构
+
+#### 独立数据采集服务
+
+为了提高系统的模块化程度和可维护性，采用独立脚本架构：
+
+**OI数据更新服务**:
+```bash
+# 启动OI数据采集（5分钟间隔）
+python services/oi_data_updater.py --interval 300 --timeframe 5m
+```
+
+**清算数据WebSocket服务**:
+```bash
+# 启动实时清算数据采集
+python services/liquidation_websocket.py --retention-hours 24
+```
+
+**订单簿WebSocket服务**:
+```bash
+# 启动多深度订单簿监控
+python services/orderbook_websocket.py --symbols BTC/USDT ETH/USDT --retention-hours 2
+```
+
+#### Redis数据库分离
+
+```
+Database 0: Open Interest数据
+├── open_interest:{symbol} → OI历史数据
+
+Database 1: 清算数据
+├── liquidation_long:{symbol} → 多头清算数据
+├── liquidation_short:{symbol} → 空头清算数据
+└── liquidation_cascade:{symbol} → 清算级联事件
+
+Database 2: TET信号数据
+├── tet:signal:{timeframe}:{symbol} → TET信号历史
+└── tet:signal_history:{timeframe} → 综合信号历史
+
+Database 3: 订单簿数据
+├── orderbook_signals:{symbol}:depth_0 → 0.5-1.5%深度数据
+├── orderbook_signals:{symbol}:depth_1 → 1-2.5%深度数据
+└── orderbook_signals:{symbol}:depth_2 → 2-5%深度数据
+```
+
+### 集成使用流程
+
+#### 步骤1: 启动数据采集服务（可选）
+
+```bash
+# 1. 启动OI数据采集
+python services/oi_data_updater.py
+
+# 2. 启动清算数据采集
+python services/liquidation_websocket.py
+
+# 3. 启动订单簿数据采集
+python services/orderbook_websocket.py
+```
+
+#### 步骤2: 使用增强指标
+
+```python
+from core.technical_indicators import TechnicalIndicators
+from core.data_processor import CryptoDataProcessor
+
+async def enhanced_analysis():
+    # 创建增强指标计算器
+    indicators = TechnicalIndicators(enable_enhanced_indicators=True)
+
+    async with CryptoDataProcessor() as processor:
+        # 获取增强数据
+        enhanced_data = await processor.fetch_enhanced_data_for_indicators(
+            symbol="BTC/USDT",
+            timeframe="1d",
+            days=600,  # 足够的数据点
+            enable_enhanced=True
+        )
+
+        ohlcv = enhanced_data['ohlcv']
+        oi_data = enhanced_data['oi']
+        liquidation_data = enhanced_data['liquidation']
+        order_flow_data = enhanced_data['order_flow']
+
+        # 计算增强指标
+        if len(oi_data['values']) > 0:
+            enhanced_trend = indicators.calculate_enhanced_trend_score(
+                ohlcv['close'], oi_data['values']
+            )
+        else:
+            enhanced_trend = indicators.calculate_enhanced_trend_score(ohlcv['close'])
+
+        # 准备订单流数据格式
+        order_flow_formatted = None
+        if len(order_flow_data.get('depth_0', {}).get('pressure', [])) > 0:
+            order_flow_formatted = {
+                'buy_volume': order_flow_data['depth_0']['buy_volume'],
+                'sell_volume': order_flow_data['depth_0']['sell_volume'],
+                'bid_depth': order_flow_data['depth_0']['buy_volume'],
+                'ask_depth': order_flow_data['depth_0']['sell_volume']
+            }
+
+        # 准备清算数据格式
+        liquidation_formatted = None
+        if liquidation_data['total_long'] + liquidation_data['total_short'] > 0:
+            liquidation_formatted = {
+                'long_liquidations': liquidation_data['long']['values'],
+                'short_liquidations': liquidation_data['short']['values']
+            }
+
+        # 计算增强情绪指数
+        enhanced_emotion = indicators.calculate_enhanced_emotion_index(
+            ohlcv['high'], ohlcv['low'], ohlcv['close'],
+            order_flow_data=order_flow_formatted,
+            liquidation_data=liquidation_formatted
+        )
+
+        return enhanced_trend[-1], enhanced_emotion[-1]
+```
+
+#### 步骤3: 演示和测试
+
+```bash
+# 运行完整功能演示
+python examples/enhanced_indicators_demo.py
+
+# 运行核心开关测试
+python test_switch_core.py
+```
+
+### 安全特性和降级机制
+
+#### 1. 默认安全模式
+- 所有增强功能默认关闭
+- 现有代码无需修改即可正常运行
+- 新用户需要显式开启增强功能
+
+#### 2. 优雅降级
+```python
+# 当增强数据不可用时，自动回退到标准指标
+if not self.enable_enhanced_indicators:
+    logger.debug("Enhanced indicators disabled, returning zero signal")
+    return np.zeros_like(input_data)
+
+# 数据不足时使用空数据结构
+if not enable_enhanced:
+    oi_data = {'timestamps': np.array([]), 'values': np.array([]), 'count': 0}
+    # ... 其他空数据结构
+```
+
+#### 3. 错误处理
+```python
+try:
+    # 尝试获取增强数据
+    enhanced_data = await processor.fetch_enhanced_data_for_indicators(
+        symbol="BTC/USDT", enable_enhanced=True
+    )
+except Exception as e:
+    logger.warning(f"Enhanced data fetch failed: {e}, using mock data")
+    enhanced_data = generate_mock_enhanced_data()
+```
+
+### 性能优化
+
+#### 1. 数据缓存策略
+- OI数据：Redis缓存24小时，每5分钟更新
+- 清算数据：Redis缓存24小时，实时更新
+- 订单簿数据：Redis缓存2小时，每分钟更新
+
+#### 2. 计算优化
+- 只有开启增强功能时才进行额外计算
+- 使用numpy向量化操作提高计算效率
+- 内存中缓存频繁使用的中间结果
+
+#### 3. 网络优化
+- 使用WebSocket减少API调用频率
+- 实现指数退避重连机制
+- 连接池复用减少连接开销
+
+### 监控和维护
+
+#### 1. 日志记录
+```python
+logger.debug("Enhanced indicators disabled, returning zero signal")
+logger.info("Enhanced data fetched for BTC/USDT: OI(600), Liquidation(400)")
+logger.warning("OI data not available, using standard trend score")
+```
+
+#### 2. 数据质量监控
+- 检查数据时效性（最后更新时间）
+- 验证数据完整性（数组长度、数值范围）
+- 监控异常值和缺失数据
+
+#### 3. 服务健康检查
+```bash
+# 检查Redis连接状态
+redis-cli ping
+
+# 检查数据更新时间
+redis-cli zrange "open_interest:BTCUSDT" -1 -1 withscores
+
+# 监控WebSocket连接状态
+ps aux | grep "liquidation_websocket\|orderbook_websocket"
+```
+
+### 部署建议
+
+#### 1. 开发环境
+```bash
+# 最小部署：只使用标准指标
+python core/tet_analyzer.py --symbol BTC/USDT --days 365
+
+# 增强部署：启用增强功能（需要先启动数据服务）
+python examples/enhanced_indicators_demo.py
+```
+
+#### 2. 生产环境
+```bash
+# 1. 启动Redis
+redis-server
+
+# 2. 启动数据采集服务（后台运行）
+nohup python services/oi_data_updater.py > oi.log 2>&1 &
+nohup python services/liquidation_websocket.py > liq.log 2>&1 &
+nohup python services/orderbook_websocket.py > ob.log 2>&1 &
+
+# 3. 启动主要分析服务
+python services/real_time_signals.py --enhanced
+```
+
+#### 3. 监控脚本
+```bash
+# 监控脚本示例
+#!/bin/bash
+# check_services.sh
+
+services=("oi_data_updater" "liquidation_websocket" "orderbook_websocket")
+
+for service in "${services[@]}"; do
+    if ! pgrep -f "$service" > /dev/null; then
+        echo "Service $service is down, restarting..."
+        nohup python "services/$service.py" > "$service.log" 2>&1 &
+    fi
+done
+```
+
+这个集成流程确保了增强指标的安全性、可维护性和高性能，同时保持了与现有TET框架的完全兼容性。

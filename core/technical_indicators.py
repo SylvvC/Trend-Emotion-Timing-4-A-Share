@@ -16,7 +16,10 @@ class TechnicalIndicators:
     Technical Indicators Calculator for Trend-Emotion-Timing Framework
     """
     
-    def __init__(self):
+    def __init__(self, enable_enhanced_indicators=False):
+        # Enhanced indicators control switch (default: disabled)
+        self.enable_enhanced_indicators = enable_enhanced_indicators
+
         # Trend indicator parameters
         self.roc_periods = [24, 32, 48, 64, 96, 128, 192, 256, 384, 512]
         self.sma_periods = [24, 32, 48, 64, 96, 128, 192, 256, 384, 512]
@@ -26,19 +29,36 @@ class TechnicalIndicators:
         ]
         # Linear regression periods (in months, converted to days)
         self.lr_periods = [3, 4, 5, 6, 7, 8, 9, 12, 15, 18]
-        
+
         # Emotion indicator parameters
         self.rsi_periods = [5, 8, 11, 14, 17, 20]
         self.candle_periods = [3, 6, 9, 12, 15, 18]
-        
+
         # Numerical stability constants
         self.eps = 1e-10
         self.max_value = 1e6
-        
+
         # Risk management indicator parameters
         self.atr_period = 14  # Standard ATR period
         self.sar_acceleration = 0.02  # SAR acceleration factor
         self.sar_max_acceleration = 0.2  # SAR maximum acceleration
+
+        # Enhanced indicators parameters (only if enabled)
+        # Order flow indicator parameters
+        self.order_flow_periods = [5, 10, 20, 50]
+        self.bid_ask_periods = [3, 5, 10, 15]
+        self.imbalance_threshold = 1.2
+        self.pressure_threshold = 1.5
+
+        # Liquidation indicator parameters
+        self.liquidation_periods = [15, 30]  # minutes
+        self.liquidation_cascade_periods = [30, 60]  # minutes
+
+        # OI indicator parameters
+        self.oi_divergence_periods = [24, 72]  # hours
+        self.oi_momentum_periods = [24, 168]   # hours
+        self.oi_change_threshold = 0.15
+        self.oi_divergence_threshold = 0.05
     
     def safe_divide(self, numerator: float, denominator: float, default: float = 0.0) -> float:
         """Safe division with overflow and zero-division protection"""
@@ -546,6 +566,434 @@ class TechnicalIndicators:
                         af = min(af + af_increment, af_max)
         
         return sar, trend
+
+    # ===== Enhanced Indicators: Order Flow =====
+    def calculate_order_flow_imbalance_signal(self, buy_volume: np.ndarray, sell_volume: np.ndarray, period: int) -> np.ndarray:
+        """
+        Order flow imbalance emotion signal
+
+        Logic:
+        - buy_volume > sell_volume * 1.2 → 1.0 (strong bullish emotion)
+        - sell_volume > buy_volume * 1.2 → -1.0 (strong bearish emotion)
+        - otherwise → 0.0 (neutral emotion)
+
+        20% threshold ensures only significant volume imbalance generates emotion signals
+        """
+        # Check if enhanced indicators are enabled
+        if not self.enable_enhanced_indicators:
+            logger.debug("Enhanced indicators disabled, returning zero signal for order flow imbalance")
+            return np.zeros_like(buy_volume)
+
+        logger.debug(f"Calculating order flow imbalance signal with period={period}, threshold={self.imbalance_threshold}")
+        signals = np.zeros_like(buy_volume)
+        bullish_count = 0
+        bearish_count = 0
+        neutral_count = 0
+
+        for i in range(period - 1, len(buy_volume)):
+            # Calculate average buy/sell volume in window
+            window_buy = np.mean(buy_volume[i - period + 1:i + 1])
+            window_sell = np.mean(sell_volume[i - period + 1:i + 1])
+
+            imbalance_ratio = window_buy / max(window_sell, 1e-10)
+
+            if window_buy > window_sell * self.imbalance_threshold:
+                signals[i] = 1.0    # Bullish emotion
+                bullish_count += 1
+                if i >= len(buy_volume) - 10:  # Log last 10 signals
+                    logger.debug(f"Order flow imbalance [i={i}]: Bullish emotion - buy={window_buy:.2f}, sell={window_sell:.2f}, ratio={imbalance_ratio:.3f}")
+            elif window_sell > window_buy * self.imbalance_threshold:
+                signals[i] = -1.0   # Bearish emotion
+                bearish_count += 1
+                if i >= len(buy_volume) - 10:  # Log last 10 signals
+                    logger.debug(f"Order flow imbalance [i={i}]: Bearish emotion - buy={window_buy:.2f}, sell={window_sell:.2f}, ratio={imbalance_ratio:.3f}")
+            else:
+                signals[i] = 0.0    # Neutral emotion
+                neutral_count += 1
+                if i >= len(buy_volume) - 10:  # Log last 10 signals
+                    logger.debug(f"Order flow imbalance [i={i}]: Neutral emotion - buy={window_buy:.2f}, sell={window_sell:.2f}, ratio={imbalance_ratio:.3f}")
+
+        logger.debug(f"Order flow imbalance signal summary: {bullish_count} bullish, {bearish_count} bearish, {neutral_count} neutral")
+        return signals
+
+    def calculate_bid_ask_pressure_signal(self, bid_depth: np.ndarray, ask_depth: np.ndarray, period: int) -> np.ndarray:
+        """
+        Bid-ask pressure ratio emotion signal
+
+        Logic:
+        - bid_depth > ask_depth * 1.5 → 1.0 (strong buying intention)
+        - ask_depth > bid_depth * 1.5 → -1.0 (strong selling intention)
+        - otherwise → 0.0 (pressure balance)
+
+        50% threshold ensures only significant depth imbalance generates pressure signals
+        """
+        # Check if enhanced indicators are enabled
+        if not self.enable_enhanced_indicators:
+            logger.debug("Enhanced indicators disabled, returning zero signal for bid-ask pressure")
+            return np.zeros_like(bid_depth)
+
+        logger.debug(f"Calculating bid-ask pressure signal with period={period}, threshold={self.pressure_threshold}")
+        signals = np.zeros_like(bid_depth)
+        buying_pressure_count = 0
+        selling_pressure_count = 0
+        balance_count = 0
+
+        for i in range(period - 1, len(bid_depth)):
+            # Calculate average bid/ask depth in window
+            window_bid = np.mean(bid_depth[i - period + 1:i + 1])
+            window_ask = np.mean(ask_depth[i - period + 1:i + 1])
+
+            pressure_ratio = window_bid / max(window_ask, 1e-10)
+
+            if window_bid > window_ask * self.pressure_threshold:
+                signals[i] = 1.0    # Buying pressure dominates
+                buying_pressure_count += 1
+                if i >= len(bid_depth) - 10:  # Log last 10 signals
+                    logger.debug(f"Bid-ask pressure [i={i}]: Buying pressure - bid={window_bid:.2f}, ask={window_ask:.2f}, ratio={pressure_ratio:.3f}")
+            elif window_ask > window_bid * self.pressure_threshold:
+                signals[i] = -1.0   # Selling pressure dominates
+                selling_pressure_count += 1
+                if i >= len(bid_depth) - 10:  # Log last 10 signals
+                    logger.debug(f"Bid-ask pressure [i={i}]: Selling pressure - bid={window_bid:.2f}, ask={window_ask:.2f}, ratio={pressure_ratio:.3f}")
+            else:
+                signals[i] = 0.0    # Pressure balance
+                balance_count += 1
+                if i >= len(bid_depth) - 10:  # Log last 10 signals
+                    logger.debug(f"Bid-ask pressure [i={i}]: Pressure balance - bid={window_bid:.2f}, ask={window_ask:.2f}, ratio={pressure_ratio:.3f}")
+
+        logger.debug(f"Bid-ask pressure signal summary: {buying_pressure_count} buying pressure, {selling_pressure_count} selling pressure, {balance_count} balanced")
+        return signals
+
+    # ===== Enhanced Indicators: Liquidation =====
+    def calculate_liquidation_pressure_signal(self, long_liq: np.ndarray, short_liq: np.ndarray, period: int) -> np.ndarray:
+        """
+        Liquidation pressure emotion signal
+
+        Logic:
+        - Calculate liquidation pressure = (short_liq - long_liq) / total_liq
+        - pressure > 0.3 → 1.0 (panic emotion, shorts liquidated more)
+        - pressure < -0.3 → -1.0 (greed emotion, longs liquidated more)
+        - otherwise → 0.0 (neutral emotion)
+        """
+        # Check if enhanced indicators are enabled
+        if not self.enable_enhanced_indicators:
+            logger.debug("Enhanced indicators disabled, returning zero signal for liquidation pressure")
+            return np.zeros_like(long_liq)
+
+        logger.debug(f"Calculating liquidation pressure signal with period={period}")
+        signals = np.zeros_like(long_liq)
+        panic_count = 0
+        greed_count = 0
+        neutral_count = 0
+        insufficient_volume_count = 0
+
+        for i in range(period - 1, len(long_liq)):
+            window_long = np.sum(long_liq[i - period + 1:i + 1])
+            window_short = np.sum(short_liq[i - period + 1:i + 1])
+            total_liq = window_long + window_short
+
+            if total_liq > 10000:  # Minimum liquidation amount threshold
+                pressure = (window_short - window_long) / total_liq
+                if pressure > 0.3:
+                    signals[i] = 1.0  # Panic emotion (more short liquidations)
+                    panic_count += 1
+                    if i >= len(long_liq) - 10:  # Log last 10 signals
+                        logger.debug(f"Liquidation pressure [i={i}]: Panic emotion - long_liq={window_long:.0f}, short_liq={window_short:.0f}, pressure={pressure:.3f}")
+                elif pressure < -0.3:
+                    signals[i] = -1.0  # Greed emotion (more long liquidations)
+                    greed_count += 1
+                    if i >= len(long_liq) - 10:  # Log last 10 signals
+                        logger.debug(f"Liquidation pressure [i={i}]: Greed emotion - long_liq={window_long:.0f}, short_liq={window_short:.0f}, pressure={pressure:.3f}")
+                else:
+                    signals[i] = 0.0
+                    neutral_count += 1
+                    if i >= len(long_liq) - 10:  # Log last 10 signals
+                        logger.debug(f"Liquidation pressure [i={i}]: Neutral emotion - long_liq={window_long:.0f}, short_liq={window_short:.0f}, pressure={pressure:.3f}")
+            else:
+                signals[i] = 0.0
+                insufficient_volume_count += 1
+                if i >= len(long_liq) - 10:  # Log last 10 signals
+                    logger.debug(f"Liquidation pressure [i={i}]: Insufficient volume - long_liq={window_long:.0f}, short_liq={window_short:.0f}, total={total_liq:.0f}")
+
+        logger.debug(f"Liquidation pressure signal summary: {panic_count} panic, {greed_count} greed, {neutral_count} neutral, {insufficient_volume_count} insufficient volume")
+        return signals
+
+    # ===== Enhanced Indicators: Open Interest =====
+    def calculate_oi_price_divergence_signal(self, prices: np.ndarray, oi_data: np.ndarray, period: int) -> np.ndarray:
+        """
+        OI-Price divergence trend signal (Four-quadrant analysis)
+
+        Signal logic:
+        - price_up + oi_up = strong bull trend → 1.0 (buy)
+        - price_down + oi_up = strong bear trend → -1.0 (sell)
+        - price_up + oi_down = weak bounce → -1.0 (short the bounce)
+        - price_down + oi_down = weak decline → 1.0 (buy the dip)
+        - insignificant change → 0.0 (wait)
+        """
+        # Check if enhanced indicators are enabled
+        if not self.enable_enhanced_indicators:
+            logger.debug("Enhanced indicators disabled, returning zero signal for OI-price divergence")
+            return np.zeros_like(prices)
+
+        logger.debug(f"Calculating OI-price divergence signal with period={period}, threshold={self.oi_divergence_threshold}")
+        signals = np.zeros_like(prices)
+        strong_bull_count = 0
+        strong_bear_count = 0
+        weak_bounce_count = 0
+        weak_decline_count = 0
+        insignificant_count = 0
+
+        for i in range(period, len(prices)):
+            price_change = (prices[i] - prices[i-period]) / prices[i-period]
+            oi_change = (oi_data[i] - oi_data[i-period]) / oi_data[i-period]
+
+            if abs(price_change) < self.oi_divergence_threshold:
+                signals[i] = 0.0
+                insignificant_count += 1
+                if i >= len(prices) - 10:  # Log last 10 signals
+                    logger.debug(f"OI-price divergence [i={i}]: Insignificant price change - price_chg={price_change:.3f}, oi_chg={oi_change:.3f}")
+                continue
+
+            # Four-quadrant signal logic
+            if price_change > 0 and oi_change > 0:
+                signals[i] = 1.0    # Strong bull trend
+                strong_bull_count += 1
+                if i >= len(prices) - 10:  # Log last 10 signals
+                    logger.debug(f"OI-price divergence [i={i}]: Strong bull trend - price_chg={price_change:.3f}, oi_chg={oi_change:.3f}")
+            elif price_change < 0 and oi_change > 0:
+                signals[i] = -1.0   # Strong bear trend
+                strong_bear_count += 1
+                if i >= len(prices) - 10:  # Log last 10 signals
+                    logger.debug(f"OI-price divergence [i={i}]: Strong bear trend - price_chg={price_change:.3f}, oi_chg={oi_change:.3f}")
+            elif price_change > 0 and oi_change < 0:
+                signals[i] = -1.0   # Weak bounce
+                weak_bounce_count += 1
+                if i >= len(prices) - 10:  # Log last 10 signals
+                    logger.debug(f"OI-price divergence [i={i}]: Weak bounce - price_chg={price_change:.3f}, oi_chg={oi_change:.3f}")
+            elif price_change < 0 and oi_change < 0:
+                signals[i] = 1.0    # Weak decline
+                weak_decline_count += 1
+                if i >= len(prices) - 10:  # Log last 10 signals
+                    logger.debug(f"OI-price divergence [i={i}]: Weak decline - price_chg={price_change:.3f}, oi_chg={oi_change:.3f}")
+            else:
+                signals[i] = 0.0
+
+        logger.debug(f"OI-price divergence signal summary: {strong_bull_count} strong bull, {strong_bear_count} strong bear, {weak_bounce_count} weak bounce, {weak_decline_count} weak decline, {insignificant_count} insignificant")
+        return signals
+
+    def calculate_oi_momentum_signal(self, oi_data: np.ndarray, period: int) -> np.ndarray:
+        """
+        OI momentum trend signal
+
+        Logic:
+        - oi_change_rate > 15% → 1.0 (trend acceleration)
+        - oi_change_rate < -15% → -1.0 (trend exhaustion)
+        - within threshold → 0.0 (maintain position)
+        """
+        # Check if enhanced indicators are enabled
+        if not self.enable_enhanced_indicators:
+            logger.debug("Enhanced indicators disabled, returning zero signal for OI momentum")
+            return np.zeros_like(oi_data)
+
+        logger.debug(f"Calculating OI momentum signal with period={period}, threshold={self.oi_change_threshold}")
+        signals = np.zeros_like(oi_data)
+        acceleration_count = 0
+        exhaustion_count = 0
+        maintain_count = 0
+
+        for i in range(period, len(oi_data)):
+            oi_change_rate = (oi_data[i] - oi_data[i-period]) / oi_data[i-period]
+
+            if oi_change_rate > self.oi_change_threshold:
+                signals[i] = 1.0    # Trend acceleration
+                acceleration_count += 1
+                if i >= len(oi_data) - 10:  # Log last 10 signals
+                    logger.debug(f"OI momentum [i={i}]: Trend acceleration - oi_change_rate={oi_change_rate:.3f}")
+            elif oi_change_rate < -self.oi_change_threshold:
+                signals[i] = -1.0   # Trend exhaustion
+                exhaustion_count += 1
+                if i >= len(oi_data) - 10:  # Log last 10 signals
+                    logger.debug(f"OI momentum [i={i}]: Trend exhaustion - oi_change_rate={oi_change_rate:.3f}")
+            else:
+                signals[i] = 0.0    # Maintain current state
+                maintain_count += 1
+                if i >= len(oi_data) - 10:  # Log last 10 signals
+                    logger.debug(f"OI momentum [i={i}]: Maintain position - oi_change_rate={oi_change_rate:.3f}")
+
+        logger.debug(f"OI momentum signal summary: {acceleration_count} acceleration, {exhaustion_count} exhaustion, {maintain_count} maintain")
+        return signals
+
+    # ===== Enhanced Calculation Methods =====
+    def calculate_enhanced_emotion_index(self, high: np.ndarray, low: np.ndarray, close: np.ndarray,
+                                       order_flow_data: Optional[dict] = None,
+                                       liquidation_data: Optional[dict] = None) -> np.ndarray:
+        """
+        Calculate enhanced emotion index including order flow and liquidation data
+
+        Components:
+        - Original 12 RSI and CandleRange indicators
+        - 8 order flow indicators (if data available)
+        - 4 liquidation indicators (if data available)
+
+        Returns: Enhanced emotion index [-1, 1]
+        """
+        logger.debug("Calculating enhanced emotion index")
+        all_emotion_indicators = []
+        indicator_count = 0
+
+        # Original 12 emotion indicators
+        logger.debug("Adding original 12 emotion indicators (RSI + CandleRange)")
+        for period in self.rsi_periods:
+            oscillator = self.calculate_rescaled_rsi(close, period)
+            all_emotion_indicators.append(oscillator)
+            indicator_count += 1
+
+        for period in self.candle_periods:
+            oscillator = self.calculate_rescaled_candle_range(high, low, close, period)
+            all_emotion_indicators.append(oscillator)
+            indicator_count += 1
+
+        # Order flow indicators (if available and enabled)
+        if self.enable_enhanced_indicators and order_flow_data is not None:
+            logger.debug("Adding order flow indicators")
+            for period in self.order_flow_periods:
+                signal = self.calculate_order_flow_imbalance_signal(
+                    order_flow_data['buy_volume'],
+                    order_flow_data['sell_volume'],
+                    period
+                )
+                all_emotion_indicators.append(signal)
+                indicator_count += 1
+
+            for period in self.bid_ask_periods:
+                signal = self.calculate_bid_ask_pressure_signal(
+                    order_flow_data['bid_depth'],
+                    order_flow_data['ask_depth'],
+                    period
+                )
+                all_emotion_indicators.append(signal)
+                indicator_count += 1
+        else:
+            logger.debug("Order flow data not available or enhanced indicators disabled")
+
+        # Liquidation indicators (if available and enabled)
+        if self.enable_enhanced_indicators and liquidation_data is not None:
+            logger.debug("Adding liquidation indicators")
+            for period in self.liquidation_periods:
+                signal = self.calculate_liquidation_pressure_signal(
+                    liquidation_data['long_liquidations'],
+                    liquidation_data['short_liquidations'],
+                    period
+                )
+                all_emotion_indicators.append(signal)
+                indicator_count += 1
+        else:
+            logger.debug("Liquidation data not available or enhanced indicators disabled")
+
+        # Calculate enhanced emotion index
+        all_indicators = np.array(all_emotion_indicators)
+        logger.debug(f"Enhanced emotion index using {indicator_count} indicators")
+
+        # Use mean() rather than nanmean() following TET theory: use 0.0 when data insufficient
+        with np.errstate(invalid='ignore'):
+            enhanced_emotion_index = np.mean(all_indicators, axis=0)
+
+        # Log final statistics
+        valid_indices = ~np.isnan(enhanced_emotion_index)
+        if np.any(valid_indices):
+            final_range = [np.nanmin(enhanced_emotion_index), np.nanmax(enhanced_emotion_index)]
+            final_mean = np.nanmean(enhanced_emotion_index)
+            logger.debug(f"Enhanced emotion index range: [{final_range[0]:.3f}, {final_range[1]:.3f}], mean: {final_mean:.3f}")
+
+        return enhanced_emotion_index
+
+    def calculate_enhanced_trend_score(self, prices: np.ndarray, oi_data: Optional[np.ndarray] = None) -> np.ndarray:
+        """
+        Calculate enhanced trend score including OI data
+
+        Indicator composition:
+        - Original 40 trend indicators: ROC(10) + SMA(10) + Crossover(10) + LinearRegression(10)
+        - New 4 OI trend indicators: OI_divergence(2) + OI_momentum(2)
+        - Total 44 indicators with equal weight
+
+        Returns: Enhanced trend score [-1, 1]
+        """
+        logger.debug("Calculating enhanced trend score")
+        all_signals = []
+        indicator_count = 0
+
+        # Original 40 trend indicators
+        logger.debug("Adding original 40 trend indicators")
+        for period in self.roc_periods:
+            signals = self.calculate_roc_signal(prices, period)
+            all_signals.append(signals)
+            indicator_count += 1
+
+        for period in self.sma_periods:
+            signals = self.calculate_sma_signal(prices, period)
+            all_signals.append(signals)
+            indicator_count += 1
+
+        for short, long in self.crossover_pairs:
+            signals = self.calculate_crossover_signal(prices, short, long)
+            all_signals.append(signals)
+            indicator_count += 1
+
+        for months in self.lr_periods:
+            signals = self.calculate_lr_signal(prices, months)
+            all_signals.append(signals)
+            indicator_count += 1
+
+        # New OI trend indicators (if data available and enabled)
+        if self.enable_enhanced_indicators and oi_data is not None:
+            logger.debug("Adding OI trend indicators")
+            oi_indicators_added = 0
+
+            for period_hours in [24, 72]:  # Convert to data points
+                period_points = period_hours * 4  # 15-minute candles
+                if len(prices) >= period_points:
+                    signals = self.calculate_oi_price_divergence_signal(prices, oi_data, period_points)
+                    all_signals.append(signals)
+                    indicator_count += 1
+                    oi_indicators_added += 1
+                    logger.debug(f"Added OI-price divergence indicator with {period_hours}h period")
+
+            for period_hours in [24, 168]:
+                period_points = period_hours * 4  # 15-minute candles
+                if len(oi_data) >= period_points:
+                    signals = self.calculate_oi_momentum_signal(oi_data, period_points)
+                    all_signals.append(signals)
+                    indicator_count += 1
+                    oi_indicators_added += 1
+                    logger.debug(f"Added OI momentum indicator with {period_hours}h period")
+
+            logger.debug(f"Successfully added {oi_indicators_added} OI indicators")
+        else:
+            # OI data not available or enhanced indicators disabled, fill with 0.0 for 4 OI indicators
+            if not self.enable_enhanced_indicators:
+                logger.debug("Enhanced indicators disabled, skipping OI trend indicators")
+            else:
+                logger.debug("OI data not available, skipping OI trend indicators")
+
+            for _ in range(4):
+                all_signals.append(np.zeros_like(prices))
+                indicator_count += 1
+
+        # Calculate enhanced trend score
+        all_signals = np.array(all_signals)
+        logger.debug(f"Enhanced trend score using {indicator_count} indicators")
+
+        with np.errstate(invalid='ignore'):
+            enhanced_trend_score = np.mean(all_signals, axis=0)  # Use mean rather than nanmean
+
+        # Log final statistics
+        valid_indices = ~np.isnan(enhanced_trend_score)
+        if np.any(valid_indices):
+            final_range = [np.nanmin(enhanced_trend_score), np.nanmax(enhanced_trend_score)]
+            final_mean = np.nanmean(enhanced_trend_score)
+            logger.debug(f"Enhanced trend score range: [{final_range[0]:.3f}, {final_range[1]:.3f}], mean: {final_mean:.3f}")
+
+        return enhanced_trend_score
 
 def test_technical_indicators():
     """Test function for technical indicators"""

@@ -272,7 +272,7 @@ class RealTimeSignalMonitor:
         self.timeframe = timeframe
         self.lookback_days = lookback_days
         
-        self.ti = TechnicalIndicators()
+        self.ti = TechnicalIndicators(enable_enhanced_indicators=True)
         self.am = AnchoringMechanism()
 
         # Signal storage

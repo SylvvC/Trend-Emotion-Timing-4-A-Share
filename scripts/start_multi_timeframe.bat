@@ -2,22 +2,22 @@
 chcp 65001 >nul
 call conda activate base
 echo =====================================================
-echo        TET多时间框架并行启动脚本
+echo        TET Multi-Timeframe Parallel Startup Script
 echo =====================================================
 echo.
-echo 此脚本将同时启动多个时间框架的TET服务
-echo 每个时间框架独立运行，不会互相干扰
+echo This script will start multiple TET services simultaneously
+echo Each timeframe runs independently without interference
 echo.
 
-echo 选择启动模式:
-echo [1] 快速模式 - 15m + 1h 双周期
-echo [2] 完整模式 - 15m + 1h + 4h 三周期
-echo [3] 全量模式 - 15m + 1h + 4h + 1d 四周期
-echo [4] 自定义模式
-echo [0] 退出
+echo Choose startup mode:
+echo [1] Quick mode - 15m + 1h dual timeframe
+echo [2] Full mode - 15m + 30m + 1h triple timeframe
+echo [3] All mode - 15m + 30m + 1h + 4h quad timeframe
+echo [4] Custom mode
+echo [0] Exit
 echo.
 
-set /p choice="请选择 (0-4): "
+set /p choice="Please choose (0-4): "
 
 if "%choice%"=="0" goto :end
 if "%choice%"=="1" goto :quick
@@ -28,35 +28,35 @@ goto :invalid
 
 :quick
 echo.
-echo 启动快速模式: 15m + 1h 双周期
+echo Starting quick mode: 15m + 1h dual timeframe
 call :start_timeframe 15m
 call :start_timeframe 1h
 goto :finish
 
 :full
 echo.
-echo 启动完整模式: 15m + 1h + 4h 三周期
+echo Starting full mode: 15m + 30m + 1h triple timeframe
 call :start_timeframe 15m
+call :start_timeframe 30m
 call :start_timeframe 1h
-call :start_timeframe 4h
 goto :finish
 
 :all
 echo.
-echo 启动全量模式: 15m + 1h + 4h + 1d 四周期
+echo Starting all mode: 15m + 30m + 1h + 4h quad timeframe
 call :start_timeframe 15m
+call :start_timeframe 30m
 call :start_timeframe 1h
 call :start_timeframe 4h
-call :start_timeframe 1d
 goto :finish
 
 :custom
 echo.
-echo 自定义模式 - 输入要启动的时间框架
-echo 支持: 15m, 1h, 4h, 1d
-echo 示例: 15m 4h (用空格分隔)
+echo Custom mode - Enter timeframes to start
+echo Supported: 15m, 30m, 1h, 4h
+echo Example: 15m 4h (separated by spaces)
 echo.
-set /p timeframes="请输入时间框架: "
+set /p timeframes="Please enter timeframes: "
 for %%i in (%timeframes%) do (
     call :start_timeframe %%i
 )
@@ -65,34 +65,34 @@ goto :finish
 :start_timeframe
 set tf=%1
 echo.
-echo 启动 %tf% 时间框架服务...
+echo Starting %tf% timeframe services...
 echo.
 
-echo 1. 数据更新服务 (%tf%)
+echo 1. Data update service (%tf%)
 start "TET-Data-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\real_time_data_updater.py --timeframe %tf% & pause"
 
 timeout /t 2 /nobreak > nul
 
-echo 2. 快速扫描服务 (%tf%)
+echo 2. Fast scanner service (%tf%)
 start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% & pause"
 
-echo 3. 信号面板服务 (%tf%)
+echo 3. Signal dashboard service (%tf%)
 start "TET-Dashboard-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\signal_dashboard.py --timeframe %tf% & pause"
 
-echo ✅ %tf% 时间框架服务已启动
+echo Success: %tf% timeframe services started
 timeout /t 3 /nobreak > nul
 goto :eof
 
 :finish
 echo.
 echo =====================================================
-echo             多时间框架服务启动完成！
+echo        Multi-timeframe services startup complete!
 echo =====================================================
 echo.
-echo 已启动的服务窗口请查看任务栏
-echo 每个时间框架都有独立的数据和信号
+echo Check taskbar for launched service windows
+echo Each timeframe has independent data and signals
 echo.
-echo API查询示例:
+echo API query examples:
 echo   http://localhost:8080/leaderboard/buy?timeframe=15m
 echo   http://localhost:8080/leaderboard/buy?timeframe=1h
 echo   http://localhost:8080/leaderboard/buy?timeframe=4h
@@ -101,7 +101,7 @@ goto :end
 
 :invalid
 echo.
-echo ❌ 无效选择，请重新运行脚本
+echo Invalid choice, please restart the script
 goto :end
 
 :end

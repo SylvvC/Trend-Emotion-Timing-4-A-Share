@@ -231,7 +231,7 @@ class FastScanner:
          test_trading: bool = False, max_positions: int = None,
          stop_loss_pct: float = None, take_profit_pct: float = None,
          timeframe: str = "15m", enable_martingale: bool = False,
-         martingale_max_levels: int = 3, martingale_multiplier: float = 2.0):
+         martingale_max_levels: int = 3, martingale_multiplier: float = 2.0, enable_enhanced_indicators: bool = False):
 
         # 添加通知配置
         self.dingtalk = None
@@ -304,7 +304,8 @@ class FastScanner:
                 take_profit_pct=self.take_profit_pct,  # 传递止盈百分比
                 enable_martingale=enable_martingale,  # 马丁格尔开关
                 martingale_max_levels=martingale_max_levels,  # 马丁最大层数
-                martingale_multiplier=martingale_multiplier  # 马丁递增倍率
+                martingale_multiplier=martingale_multiplier,  # 马丁递增倍率
+                enable_enhanced_indicators=enable_enhanced_indicators
             )
             if test_trading:
                 logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
@@ -317,7 +318,7 @@ class FastScanner:
         self.data_processor = CryptoDataProcessor()
         
         # 使用与real_time_signals.py完全相同的组件
-        self.ti = TechnicalIndicators()
+        self.ti = TechnicalIndicators(enable_enhanced_indicators=enable_enhanced_indicators)
         self.am = AnchoringMechanism()
         
         self.scan_interval = 60
@@ -697,9 +698,11 @@ class FastScanner:
         - 强度基于timing_value确定
         """
         # TET核心原则：只在情绪稳定期评估趋势（论文Section 4）
+        """
         if emotion_change_rate > 0.4:  # 40%阈值
             logger.info(f"⏸️ TET情绪稳定性检查: 转折率{emotion_change_rate:.1%} > 40%，暂停信号生成")
             return 'HOLD'
+        """
         # TET三重验证条件（考虑多空市场不对称性）
         long_conditions = (
             anchored_trend > self.tet_long_trend_threshold and    # 多头锚定趋势阈值
@@ -2017,6 +2020,9 @@ async def main():
     parser.add_argument('--tet-short-trend', type=float, default=0.4, help='空头锚定趋势阈值 (默认: 0.4，空头更敏感)')
     parser.add_argument('--tet-oversold', type=float, default=0.5, help='超卖阈值，emotion < -threshold时买入 (默认: 0.5)')
     parser.add_argument('--tet-overbought', type=float, default=0.5, help='超买阈值，emotion > threshold时卖出 (默认: 0.5)')
+
+    # 增强指标参数
+    parser.add_argument('--enable-enhanced-indicators', action='store_true', help='启用增强指标')
     
     args = parser.parse_args()
 
@@ -2073,7 +2079,8 @@ async def main():
         timeframe=args.timeframe,
         enable_martingale=args.enable_martingale,
         martingale_max_levels=args.martingale_levels,
-        martingale_multiplier=args.martingale_multiplier
+        martingale_multiplier=args.martingale_multiplier,
+        enable_enhanced_indicators=args.enable_enhanced_indicators
     ) as scanner:
         # 配置TET理论参数
         scanner.use_tet_logic = use_tet_logic

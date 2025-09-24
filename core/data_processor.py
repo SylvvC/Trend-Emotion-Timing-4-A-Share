@@ -13,7 +13,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
-from config import *
+from .config import *
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ class CryptoDataProcessor:
         
         if self.redis_client:
             try:
-                cleanup_tasks.append(self.redis_client.close())
+                cleanup_tasks.append(self.redis_client.aclose())
             except Exception as e:
                 logger.warning(f"Error closing redis client: {e}")
         
@@ -431,6 +431,380 @@ class CryptoDataProcessor:
         logger.info(f"Aligned data to {len(common_dates)} common dates")
         
         return aligned_stock, aligned_benchmark
+
+    # Enhanced data fetching methods for TET indicators
+    async def fetch_enhanced_data_for_indicators(self, symbol: str, timeframe: str = '1d',
+                                               days: int = 30, enable_enhanced: bool = False) -> Dict:
+        """
+        Fetch comprehensive data for enhanced TET indicators including OI, liquidation, and orderbook data
+
+        Args:
+            symbol: Trading symbol (e.g., 'BTC/USDT')
+            timeframe: OHLCV timeframe
+            days: Number of days of historical data
+            enable_enhanced: Whether to fetch enhanced data (default: False)
+
+        Returns:
+            Dictionary containing all data types for enhanced indicator calculation
+        """
+        # Fetch standard OHLCV data
+        ohlcv_data = await self.fetch_historical_data(symbol, days, timeframe)
+        processed_ohlcv = self.process_market_data(ohlcv_data)
+
+        # Initialize enhanced data with empty defaults
+        oi_data = {'timestamps': np.array([]), 'values': np.array([]), 'count': 0}
+        liquidation_data = {
+            'long': {'timestamps': np.array([]), 'values': np.array([])},
+            'short': {'timestamps': np.array([]), 'values': np.array([])},
+            'cascades': [],
+            'timestamps': np.array([]),
+            'total_long': 0,
+            'total_short': 0
+        }
+        order_flow_data = {
+            'depth_0': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([]), 'pressure': np.array([])},
+            'depth_1': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([]), 'pressure': np.array([])},
+            'depth_2': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([]), 'pressure': np.array([])},
+            'timestamps': np.array([]),
+            'current_prices': np.array([])
+        }
+
+        # Fetch enhanced data only if enabled
+        if enable_enhanced:
+            # Convert symbol format for crypto-specific data (BTC/USDT -> BTCUSDT)
+            binance_symbol = symbol.replace('/', '').upper()
+
+            # Fetch enhanced data from independent services
+            oi_data = await self.fetch_oi_data_for_calculation(binance_symbol, days)
+            liquidation_data = await self.fetch_liquidation_data_for_calculation(binance_symbol, days)
+            order_flow_data = await self.fetch_order_flow_data_for_calculation(binance_symbol, days)
+
+            logger.info(f"Enhanced data fetched for {symbol}: OI({len(oi_data.get('timestamps', []))}), Liquidation({len(liquidation_data.get('timestamps', []))})")
+        else:
+            logger.debug(f"Enhanced data disabled for {symbol}, using empty data structures")
+
+        enhanced_data = {
+            'ohlcv': processed_ohlcv,
+            'oi': oi_data,
+            'liquidation': liquidation_data,
+            'order_flow': order_flow_data,
+            'symbol': symbol,
+            'binance_symbol': symbol.replace('/', '').upper() if enable_enhanced else '',
+            'timeframe': timeframe,
+            'days': days,
+            'enhanced_enabled': enable_enhanced
+        }
+
+        if enable_enhanced:
+            logger.info(f"Fetched enhanced data for {symbol}: OHLCV({len(ohlcv_data)}), OI({len(oi_data.get('timestamps', []))}), Liquidation({len(liquidation_data.get('timestamps', []))})")
+        else:
+            logger.info(f"Fetched standard data for {symbol}: OHLCV({len(ohlcv_data)}) - enhanced features disabled")
+
+        return enhanced_data
+
+    async def fetch_oi_data_for_calculation(self, symbol: str, days: int = 7) -> Dict:
+        """
+        Fetch Open Interest data from Redis (populated by oi_data_updater.py)
+
+        Args:
+            symbol: Binance symbol format (e.g., 'BTCUSDT')
+            days: Number of days of OI data
+
+        Returns:
+            Dictionary with OI data arrays
+        """
+        try:
+            # Connect to OI database (DB 0)
+            oi_redis = await redis.from_url('redis://localhost:6388/0')
+
+            # Calculate time range
+            end_time = int(datetime.now().timestamp() * 1000)
+            start_time = int((datetime.now() - timedelta(days=days)).timestamp() * 1000)
+
+            # Fetch OI data from Redis
+            oi_key = f"open_interest:{symbol}"
+            oi_raw_data = await oi_redis.zrangebyscore(
+                oi_key, start_time, end_time, withscores=True
+            )
+
+            await oi_redis.aclose()
+
+            # Process OI data
+            timestamps = []
+            oi_values = []
+
+            for data_str, timestamp in oi_raw_data:
+                try:
+                    oi_record = eval(data_str.decode('utf-8'))  # Convert string back to dict
+                    timestamps.append(int(timestamp))
+                    oi_values.append(float(oi_record['openInterestUSDT']))
+                except Exception as e:
+                    logger.warning(f"Error parsing OI data: {e}")
+                    continue
+
+            oi_data = {
+                'timestamps': np.array(timestamps),
+                'values': np.array(oi_values),
+                'count': len(oi_values)
+            }
+
+            logger.debug(f"Fetched {len(oi_values)} OI records for {symbol}")
+            return oi_data
+
+        except Exception as e:
+            logger.error(f"Error fetching OI data for {symbol}: {e}")
+            return {'timestamps': np.array([]), 'values': np.array([]), 'count': 0}
+
+    async def fetch_liquidation_data_for_calculation(self, symbol: str, hours: int = 48) -> Dict:
+        """
+        Fetch liquidation data from Redis (populated by liquidation_websocket.py)
+
+        Args:
+            symbol: Binance symbol format (e.g., 'BTCUSDT')
+            hours: Number of hours of liquidation data
+
+        Returns:
+            Dictionary with long and short liquidation data
+        """
+        try:
+            # Connect to liquidation database (DB 1)
+            liq_redis = await redis.from_url('redis://localhost:6388/1')
+
+            # Calculate time range
+            end_time = int(datetime.now().timestamp() * 1000)
+            start_time = int((datetime.now() - timedelta(hours=hours)).timestamp() * 1000)
+
+            # Fetch long liquidations
+            long_key = f"liquidation_long:{symbol}"
+            long_raw_data = await liq_redis.zrangebyscore(
+                long_key, start_time, end_time, withscores=True
+            )
+
+            # Fetch short liquidations
+            short_key = f"liquidation_short:{symbol}"
+            short_raw_data = await liq_redis.zrangebyscore(
+                short_key, start_time, end_time, withscores=True
+            )
+
+            # Fetch cascade data
+            cascade_key = f"liquidation_cascade:{symbol}"
+            cascade_raw_data = await liq_redis.zrangebyscore(
+                cascade_key, start_time, end_time, withscores=True
+            )
+
+            await liq_redis.aclose()
+
+            # Process liquidation data
+            long_timestamps = []
+            long_values = []
+            short_timestamps = []
+            short_values = []
+            cascade_data = []
+
+            for value_str, timestamp in long_raw_data:
+                long_timestamps.append(int(timestamp))
+                long_values.append(float(value_str.decode('utf-8')))
+
+            for value_str, timestamp in short_raw_data:
+                short_timestamps.append(int(timestamp))
+                short_values.append(float(value_str.decode('utf-8')))
+
+            for cascade_str, timestamp in cascade_raw_data:
+                try:
+                    cascade_record = json.loads(cascade_str.decode('utf-8'))
+                    cascade_data.append(cascade_record)
+                except Exception as e:
+                    logger.warning(f"Error parsing cascade data: {e}")
+
+            liquidation_data = {
+                'long': {
+                    'timestamps': np.array(long_timestamps),
+                    'values': np.array(long_values)
+                },
+                'short': {
+                    'timestamps': np.array(short_timestamps),
+                    'values': np.array(short_values)
+                },
+                'cascades': cascade_data,
+                'timestamps': np.array(sorted(set(long_timestamps + short_timestamps))),
+                'total_long': sum(long_values),
+                'total_short': sum(short_values)
+            }
+
+            logger.debug(f"Fetched liquidation data for {symbol}: {len(long_values)} long, {len(short_values)} short")
+            return liquidation_data
+
+        except Exception as e:
+            logger.error(f"Error fetching liquidation data for {symbol}: {e}")
+            return {
+                'long': {'timestamps': np.array([]), 'values': np.array([])},
+                'short': {'timestamps': np.array([]), 'values': np.array([])},
+                'cascades': [],
+                'timestamps': np.array([]),
+                'total_long': 0,
+                'total_short': 0
+            }
+
+    async def fetch_order_flow_data_for_calculation(self, symbol: str, hours: int = 2) -> Dict:
+        """
+        Fetch order flow data from Redis (populated by orderbook_websocket.py)
+
+        Args:
+            symbol: Binance symbol format (e.g., 'BTCUSDT')
+            hours: Number of hours of orderbook data
+
+        Returns:
+            Dictionary with order flow signals for different depth ranges
+        """
+        try:
+            # Connect to orderbook database (DB 3)
+            ob_redis = await redis.from_url('redis://localhost:6388/3')
+
+            # Calculate time range
+            end_time = int(datetime.now().timestamp())
+            start_time = int((datetime.now() - timedelta(hours=hours)).timestamp())
+
+            # Fetch orderbook signals for different depth ranges
+            order_flow_data = {
+                'depth_0': {'timestamps': [], 'buy_volume': [], 'sell_volume': [], 'pressure': []},
+                'depth_1': {'timestamps': [], 'buy_volume': [], 'sell_volume': [], 'pressure': []},
+                'depth_2': {'timestamps': [], 'buy_volume': [], 'sell_volume': [], 'pressure': []},
+                'timestamps': [],
+                'current_prices': []
+            }
+
+            all_timestamps = set()
+
+            # Fetch data for each depth range
+            for depth_idx in range(3):
+                signal_key = f"orderbook_signals:{symbol}:depth_{depth_idx}"
+                raw_data = await ob_redis.zrangebyscore(
+                    signal_key, start_time, end_time, withscores=True
+                )
+
+                depth_key = f"depth_{depth_idx}"
+
+                for signal_str, timestamp in raw_data:
+                    try:
+                        signal_data = json.loads(signal_str.decode('utf-8'))
+
+                        order_flow_data[depth_key]['timestamps'].append(int(timestamp))
+                        order_flow_data[depth_key]['buy_volume'].append(float(signal_data['buy_volume']))
+                        order_flow_data[depth_key]['sell_volume'].append(float(signal_data['sell_volume']))
+                        order_flow_data[depth_key]['pressure'].append(float(signal_data['pressure']))
+
+                        all_timestamps.add(int(timestamp))
+
+                        if 'current_price' in signal_data:
+                            order_flow_data['current_prices'].append(float(signal_data['current_price']))
+
+                    except Exception as e:
+                        logger.warning(f"Error parsing orderbook signal: {e}")
+                        continue
+
+                # Convert lists to numpy arrays
+                order_flow_data[depth_key]['timestamps'] = np.array(order_flow_data[depth_key]['timestamps'])
+                order_flow_data[depth_key]['buy_volume'] = np.array(order_flow_data[depth_key]['buy_volume'])
+                order_flow_data[depth_key]['sell_volume'] = np.array(order_flow_data[depth_key]['sell_volume'])
+                order_flow_data[depth_key]['pressure'] = np.array(order_flow_data[depth_key]['pressure'])
+
+            await ob_redis.close()
+
+            # Global timestamps and metrics
+            order_flow_data['timestamps'] = np.array(sorted(all_timestamps))
+            order_flow_data['current_prices'] = np.array(order_flow_data['current_prices'])
+
+            logger.debug(f"Fetched order flow data for {symbol}: {len(all_timestamps)} time points")
+            return order_flow_data
+
+        except Exception as e:
+            logger.error(f"Error fetching order flow data for {symbol}: {e}")
+            return {
+                'depth_0': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([]), 'pressure': np.array([])},
+                'depth_1': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([]), 'pressure': np.array([])},
+                'depth_2': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([]), 'pressure': np.array([])},
+                'timestamps': np.array([]),
+                'current_prices': np.array([])
+            }
+
+    async def calculate_aggregated_emotion_signals(self, enhanced_data: Dict) -> Dict:
+        """
+        Calculate aggregated emotion signals from multiple data sources
+        Combines traditional emotion index with order flow and liquidation signals
+
+        Args:
+            enhanced_data: Output from fetch_enhanced_data_for_indicators()
+
+        Returns:
+            Dictionary with aggregated emotion signals
+        """
+        try:
+            # Extract data components
+            ohlcv = enhanced_data['ohlcv']
+            order_flow = enhanced_data['order_flow']
+            liquidation = enhanced_data['liquidation']
+
+            if len(ohlcv.get('close', [])) == 0:
+                return {'signal': 0.0, 'components': {}, 'confidence': 0.0}
+
+            # Calculate order flow emotion signals
+            order_flow_signals = []
+
+            # Process each depth range
+            for depth_idx in range(3):
+                depth_key = f"depth_{depth_idx}"
+                depth_data = order_flow.get(depth_key, {})
+
+                if len(depth_data.get('pressure', [])) > 0:
+                    # Use recent pressure values (last 10 minutes)
+                    recent_pressure = depth_data['pressure'][-10:]
+                    avg_pressure = np.mean(recent_pressure)
+                    order_flow_signals.append(avg_pressure)
+
+            # Calculate liquidation emotion signal
+            liquidation_signal = 0.0
+            if liquidation['total_long'] + liquidation['total_short'] > 0:
+                # More long liquidations = bearish emotion, more short liquidations = bullish emotion
+                liquidation_ratio = (liquidation['total_short'] - liquidation['total_long']) / (liquidation['total_long'] + liquidation['total_short'])
+                liquidation_signal = np.tanh(liquidation_ratio)  # Normalize to [-1, 1]
+
+            # Aggregate emotion components
+            components = {
+                'order_flow_avg': np.mean(order_flow_signals) if order_flow_signals else 0.0,
+                'liquidation_emotion': liquidation_signal,
+                'cascade_count': len(liquidation.get('cascades', [])),
+                'data_quality': min(1.0, len(order_flow_signals) / 3.0)  # Quality based on available depth data
+            }
+
+            # Calculate final aggregated signal
+            if components['data_quality'] > 0.5:
+                # Weight the components: 60% order flow, 40% liquidation
+                aggregated_signal = 0.6 * components['order_flow_avg'] + 0.4 * components['liquidation_emotion']
+                confidence = components['data_quality']
+            else:
+                # Fallback to liquidation only if order flow data is insufficient
+                aggregated_signal = components['liquidation_emotion']
+                confidence = 0.3
+
+            # Apply cascade boost
+            if components['cascade_count'] > 0:
+                # Amplify signal during cascade periods
+                cascade_multiplier = min(2.0, 1.0 + components['cascade_count'] * 0.2)
+                aggregated_signal *= cascade_multiplier
+                confidence = min(1.0, confidence * 1.2)
+
+            emotion_signals = {
+                'signal': float(np.clip(aggregated_signal, -1.0, 1.0)),
+                'components': components,
+                'confidence': float(confidence)
+            }
+
+            logger.debug(f"Calculated aggregated emotion signal: {emotion_signals['signal']:.3f} (confidence: {emotion_signals['confidence']:.3f})")
+            return emotion_signals
+
+        except Exception as e:
+            logger.error(f"Error calculating aggregated emotion signals: {e}")
+            return {'signal': 0.0, 'components': {}, 'confidence': 0.0}
 
 async def test_data_processor():
     """Test function for data processor"""
