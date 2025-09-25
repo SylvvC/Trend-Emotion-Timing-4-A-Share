@@ -8,6 +8,7 @@ import pandas as pd
 from typing import List, Tuple, Optional
 import logging
 import warnings
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +17,9 @@ class TechnicalIndicators:
     Technical Indicators Calculator for Trend-Emotion-Timing Framework
     """
     
-    def __init__(self, enable_enhanced_indicators=False):
+    def __init__(self, enable_enhanced_indicators: bool = False,
+                 liq_min_total: Optional[float] = None,
+                 liq_pressure_threshold: Optional[float] = None):
         # Enhanced indicators control switch (default: disabled)
         self.enable_enhanced_indicators = enable_enhanced_indicators
 
@@ -57,8 +60,18 @@ class TechnicalIndicators:
         # Liquidation indicator parameters
         self.liquidation_periods = [15, 30]  # minutes
         self.liquidation_cascade_periods = [30, 60]  # minutes
-        self.liq_min_total = 200.0
-        self.liq_pressure_threshold = 0.2
+        # Allow configuration via constructor or environment variables
+        if liq_min_total is None:
+            env_val = os.getenv('LIQ_MIN_TOTAL')
+            self.liq_min_total = float(env_val) if env_val else 200.0
+        else:
+            self.liq_min_total = float(liq_min_total)
+
+        if liq_pressure_threshold is None:
+            env_val = os.getenv('LIQ_PRESSURE_THRESHOLD')
+            self.liq_pressure_threshold = float(env_val) if env_val else 0.2
+        else:
+            self.liq_pressure_threshold = float(liq_pressure_threshold)
 
         # OI indicator parameters
         self.oi_divergence_periods = [24, 72]  # hours

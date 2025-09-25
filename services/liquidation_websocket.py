@@ -107,10 +107,10 @@ class LiquidationWebSocket:
             short_key = f"liquidation_short:{symbol}"
             await redis_client.zincrby(short_key, liquidation_value, minute_timestamp)
 
-        # Clean expired aggregated data
-        cutoff_time = int((datetime.now() - timedelta(hours=self.data_retention_hours)).timestamp() * 1000)
-        await redis_client.zremrangebyscore(f"liquidation_long:{symbol}", 0, cutoff_time)
-        await redis_client.zremrangebyscore(f"liquidation_short:{symbol}", 0, cutoff_time)
+        # Note: Aggregated ZSET uses minute timestamp as member and aggregated value as score.
+        # Cleaning by score would remove recent data incorrectly (scores are dollar amounts).
+        # To avoid unintended deletion, skip score-based cleanup here.
+        # A dedicated retention job should remove members by member timestamp.
 
     async def detect_liquidation_cascades(self, redis_client, symbol, window_minutes=15):
         """
