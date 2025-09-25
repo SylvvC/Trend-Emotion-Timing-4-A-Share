@@ -471,11 +471,14 @@ class CryptoDataProcessor:
 
         # Fetch enhanced data only if enabled
         if enable_enhanced:
-            # Convert symbol format for crypto-specific data (BTC/USDT -> BTCUSDT)
-            binance_symbol = symbol.replace('/', '').upper()
+            # Convert symbol format for crypto-specific data
+            # OI data uses format with slash (BTC/USDT)
+            # Liquidation and OrderBook use format without slash (BTCUSDT)
+            oi_symbol = symbol.upper()  # Keep slash for OI data
+            binance_symbol = symbol.replace('/', '').upper()  # Remove slash for other data
 
             # Fetch enhanced data from independent services
-            oi_data = await self.fetch_oi_data_for_calculation(binance_symbol, days)
+            oi_data = await self.fetch_oi_data_for_calculation(oi_symbol, days)
             liquidation_data = await self.fetch_liquidation_data_for_calculation(binance_symbol, days)
             order_flow_data = await self.fetch_order_flow_data_for_calculation(binance_symbol, days)
 
@@ -537,7 +540,8 @@ class CryptoDataProcessor:
                 try:
                     oi_record = eval(data_str.decode('utf-8'))  # Convert string back to dict
                     timestamps.append(int(timestamp))
-                    oi_values.append(float(oi_record['openInterestUSDT']))
+                    # Use the correct field name from the data structure
+                    oi_values.append(float(oi_record['openInterestValue']))
                 except Exception as e:
                     logger.warning(f"Error parsing OI data: {e}")
                     continue
@@ -574,47 +578,38 @@ class CryptoDataProcessor:
             end_time = int(datetime.now().timestamp() * 1000)
             start_time = int((datetime.now() - timedelta(hours=hours)).timestamp() * 1000)
 
-            # Fetch long liquidations
-            long_key = f"liquidation_long:{symbol}"
-            long_raw_data = await liq_redis.zrangebyscore(
-                long_key, start_time, end_time, withscores=True
-            )
-
-            # Fetch short liquidations
-            short_key = f"liquidation_short:{symbol}"
-            short_raw_data = await liq_redis.zrangebyscore(
-                short_key, start_time, end_time, withscores=True
-            )
-
-            # Fetch cascade data
-            cascade_key = f"liquidation_cascade:{symbol}"
-            cascade_raw_data = await liq_redis.zrangebyscore(
-                cascade_key, start_time, end_time, withscores=True
+            # Fetch liquidation data from single key
+            liquidation_key = f"liquidation:{symbol}"
+            all_liquidation_data = await liq_redis.zrangebyscore(
+                liquidation_key, start_time, end_time, withscores=True
             )
 
             await liq_redis.aclose()
 
-            # Process liquidation data
+            # Process liquidation data - separate by side (BUY/SELL)
             long_timestamps = []
             long_values = []
             short_timestamps = []
             short_values = []
-            cascade_data = []
 
-            for value_str, timestamp in long_raw_data:
-                long_timestamps.append(int(timestamp))
-                long_values.append(float(value_str.decode('utf-8')))
-
-            for value_str, timestamp in short_raw_data:
-                short_timestamps.append(int(timestamp))
-                short_values.append(float(value_str.decode('utf-8')))
-
-            for cascade_str, timestamp in cascade_raw_data:
+            for liq_str, timestamp in all_liquidation_data:
                 try:
-                    cascade_record = json.loads(cascade_str.decode('utf-8'))
-                    cascade_data.append(cascade_record)
+                    liq_record = eval(liq_str.decode('utf-8'))  # Parse liquidation record
+                    side = liq_record['o']['S']  # Get side from order data
+                    price = float(liq_record['o']['ap'])  # Average price
+                    quantity = float(liq_record['o']['q'])  # Quantity
+                    value = price * quantity  # Calculate liquidation value
+
+                    if side == 'SELL':  # Short liquidation
+                        short_timestamps.append(int(timestamp))
+                        short_values.append(value)
+                    elif side == 'BUY':  # Long liquidation
+                        long_timestamps.append(int(timestamp))
+                        long_values.append(value)
+
                 except Exception as e:
-                    logger.warning(f"Error parsing cascade data: {e}")
+                    logger.warning(f"Error parsing liquidation data: {e}")
+                    continue
 
             liquidation_data = {
                 'long': {
@@ -625,7 +620,6 @@ class CryptoDataProcessor:
                     'timestamps': np.array(short_timestamps),
                     'values': np.array(short_values)
                 },
-                'cascades': cascade_data,
                 'timestamps': np.array(sorted(set(long_timestamps + short_timestamps))),
                 'total_long': sum(long_values),
                 'total_short': sum(short_values)

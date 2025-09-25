@@ -304,8 +304,7 @@ class FastScanner:
                 take_profit_pct=self.take_profit_pct,  # 传递止盈百分比
                 enable_martingale=enable_martingale,  # 马丁格尔开关
                 martingale_max_levels=martingale_max_levels,  # 马丁最大层数
-                martingale_multiplier=martingale_multiplier,  # 马丁递增倍率
-                enable_enhanced_indicators=enable_enhanced_indicators
+                martingale_multiplier=martingale_multiplier  # 马丁递增倍率
             )
             if test_trading:
                 logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
