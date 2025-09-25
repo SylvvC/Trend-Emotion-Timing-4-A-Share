@@ -78,7 +78,7 @@ start "TET-Data-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d
 timeout /t 2 /nobreak > nul
 
 echo 2. Fast scanner service (%tf%) [enhanced indicators]
-start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --enable-trading --enable-enhanced-indicators & pause"
+start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --enable-trading & pause"
 
 echo 3. Signal dashboard service (%tf%)
 start "TET-Dashboard-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\signal_dashboard.py --timeframe %tf% & pause"
