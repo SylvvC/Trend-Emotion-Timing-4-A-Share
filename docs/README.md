@@ -260,6 +260,36 @@ python test_framework.py
 2. **时间序列图**: 显示各指标随时间的变化趋势
 3. **投资组合概览**: 多币种当前位置和信号分布
 
+## 信号曲线图使用（Redis/CSV）
+
+- 前置准备:
+  - 运行扫描服务以写入历史信号到 Redis（已集成 recorder）。
+    - Windows: `scripts\start_tet_services.bat` 或 `python services\fast_scanner.py --once`
+    - Linux/macOS: `bash scripts/start_tet_services.sh` 或 `python services/fast_scanner.py --once`
+  - 配置 Redis URL（可在 `.env` 中设置 `SIGNAL_DB`），默认 `redis://localhost:6388/2`。
+
+- 绘制 Redis 历史信号曲线:
+  - 命令: `python analysis/signal_curve_plotter.py --symbol BTC/USDT --timeframe 15m --backend redis --limit 500 --out backtest/plots/signal_curve.png`
+  - 说明: 从 `tet:signal_history:{timeframe}:{symbol}` 读取最近 N 条记录，绘制价格、Anchored Trend、Emotion、Timing，并标注 BUY/SELL。
+
+- 使用 CSV 作为后端（文件备份或离线分析）:
+  - 命令: `python analysis/signal_curve_plotter.py --symbol BTC/USDT --timeframe 15m --backend csv --base-dir assets/data --out backtest/plots/signal_curve.png`
+  - 说明: 读取 `assets/data/signals/{timeframe}/{symbol}.csv`（由 FileBackend 生成）。
+
+- 参数说明:
+  - `--symbol`: 交易对，如 `BTC/USDT`
+  - `--timeframe`: 时间框架，如 `15m`、`1h`
+  - `--backend`: `redis` 或 `csv`
+  - `--redis-url`: Redis 连接（默认读取环境变量 `SIGNAL_DB`）
+  - `--base-dir`: CSV 基础目录，默认 `assets/data`
+  - `--limit`: 读取的记录条数上限（仅 `redis`）
+  - `--out`: 输出图片路径；省略则弹出窗口显示
+
+- Redis 键位约定:
+  - 历史信号: `tet:signal_history:{timeframe}:{symbol}`（JSON zset，含 `timestamp`, `current_price`, `anchored_trend`, `emotion_index`, `timing_indicator`, `signal_type` 等字段）
+  - 扫描摘要: `tet:scan_history:{timeframe}`（用于统计与研究）
+
+
 ## 📂 完整项目结构
 
 ```

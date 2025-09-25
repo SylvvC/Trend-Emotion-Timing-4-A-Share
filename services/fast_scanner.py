@@ -315,6 +315,8 @@ class FastScanner:
             logger.info("ℹ️ 合约交易功能未启用")
 
         self.data_processor = CryptoDataProcessor()
+        # Recorder for historical signal/scan storage (initialized in __aenter__)
+        self.recorder = None
         
         # 使用与real_time_signals.py完全相同的组件
         self.ti = TechnicalIndicators(enable_enhanced_indicators=enable_enhanced_indicators)
@@ -375,6 +377,17 @@ class FastScanner:
         # 初始化合约交易器
         if self.futures_trader:
             await self.futures_trader.initialize_exchange()
+        # Initialize SignalRecorder with Redis backend (minimal intrusion)
+        try:
+            from core.signal_recorder import SignalRecorder
+            if getattr(self.data_processor, 'redis_client', None):
+                self.recorder = SignalRecorder(
+                    timeframe=self.timeframe,
+                    backend="redis",
+                    redis_client=self.data_processor.redis_client,
+                )
+        except Exception:
+            self.recorder = None
         return self
     
     async def __aexit__(self, exc_type, exc_val, exc_tb):
@@ -1528,6 +1541,32 @@ class FastScanner:
                 redis_key, 3600, json.dumps(signal_data)
             )
             
+            # 使用Recorder记录历史信号（最小侵入，失败不影响主流程）
+            try:
+                if self.recorder is not None:
+                    from core.signal_recorder import SignalRecord
+                    ts = signal_data.get("calculated_at") or datetime.now().isoformat()
+                    rec = SignalRecord(
+                        timestamp=ts,
+                        symbol=symbol,
+                        timeframe=self.timeframe,
+                        anchored_trend=signal_data.get("anchored_trend"),
+                        emotion_index=signal_data.get("emotion_index"),
+                        timing_indicator=signal_data.get("timing_indicator"),
+                        signal_type=signal_data.get("signal_type"),
+                        signal_strength=signal_data.get("signal_strength"),
+                        filtered=signal_data.get("filtered"),
+                        market_regime=signal_data.get("market_regime"),
+                        current_price=signal_data.get("price"),
+                        emotion_sign_changed=signal_data.get("emotion_sign_changed"),
+                        trend_score=signal_data.get("trend_score"),
+                        joint_trend=signal_data.get("joint_trend"),
+                        ratio_trend=signal_data.get("ratio_trend"),
+                    )
+                    await self.recorder.record_signal(rec)
+            except Exception:
+                pass
+            
             # 同时更新信号排行榜（按timing_indicator排序）
             await self._update_signal_leaderboard(symbol, signal_data, self.timeframe)
             
@@ -1996,6 +2035,22 @@ class FastScanner:
             "tet_mode": self.use_tet_logic,
             "regime_statistics": regime_stats
         }
+        
+        # 使用Recorder记录扫描摘要到Redis历史（最小侵入）
+        try:
+            if self.recorder is not None:
+                from core.signal_recorder import ScanRecord
+                sr = ScanRecord(
+                    timestamp=scan_summary["timestamp"],
+                    timeframe=self.timeframe,
+                    successful_count=scan_summary["successful_count"],
+                    total_symbols=scan_summary["total_symbols"],
+                    tet_mode=bool(self.use_tet_logic),
+                    market_regime_stats=regime_stats or {},
+                )
+                await self.recorder.record_scan_summary(sr)
+        except Exception:
+            pass
         
         # TET理论增强日志
         if self.use_tet_logic and regime_stats:
