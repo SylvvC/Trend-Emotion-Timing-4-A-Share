@@ -1,4 +1,4 @@
-"""
+﻿"""
 Data Processing Module for Trend-Emotion-Timing Framework
 Handles cryptocurrency data fetching, processing and storage using existing infrastructure
 """
@@ -76,13 +76,13 @@ class CryptoDataProcessor:
             'options': {
                 'defaultType': 'future',
                 'adjustForTimeDifference': True,
-                'recvWindow': 10000,  # 增加接收窗口到10秒
-                'timeDifference': 0   # 初始时间差为0
+                'recvWindow': 10000,  # 澧炲姞鎺ユ敹绐楀彛鍒?0绉?
+                'timeDifference': 0   # 鍒濆鏃堕棿宸负0
             },
             'timeout': 30000,
         })
         
-        # 同步时间并更新配置
+        # 鍚屾鏃堕棿骞舵洿鏂伴厤缃?
         await self.sync_time_with_binance()
         if hasattr(self, 'time_difference'):
             self.exchange.options['timeDifference'] = self.time_difference
@@ -188,8 +188,8 @@ class CryptoDataProcessor:
             all_data.append(batch_data)
             current_since = int(batch_data.index[-1].timestamp() * 1000) + 1
             
-            # Rate limiting - 减少延迟提升性能
-            await asyncio.sleep(0.05)  # 减少到50ms
+            # Rate limiting - 鍑忓皯寤惰繜鎻愬崌鎬ц兘
+            await asyncio.sleep(0.05)  # 鍑忓皯鍒?0ms
         
         if all_data:
             combined_df = pd.concat(all_data, axis=0).drop_duplicates()
@@ -245,7 +245,7 @@ class CryptoDataProcessor:
             
             # Delay between batches  
             if i + batch_size < len(symbols):
-                await asyncio.sleep(0.05)  # 减少到50ms
+                await asyncio.sleep(0.05)  # 鍑忓皯鍒?0ms
             
             logger.info(f"Processed batch {i//batch_size + 1}/{(len(symbols) + batch_size - 1)//batch_size}")
         
@@ -578,38 +578,61 @@ class CryptoDataProcessor:
             end_time = int(datetime.now().timestamp() * 1000)
             start_time = int((datetime.now() - timedelta(hours=hours)).timestamp() * 1000)
 
-            # Fetch liquidation data from single key
-            liquidation_key = f"liquidation:{symbol}"
-            all_liquidation_data = await liq_redis.zrangebyscore(
-                liquidation_key, start_time, end_time, withscores=True
-            )
+                        # Prefer minute-aggregated liquidation data prepared by services/liquidation_websocket.py
+            long_key = f"liquidation_long:{symbol}"
+            short_key = f"liquidation_short:{symbol}"
+
+            long_raw = await liq_redis.zrange(long_key, 0, -1, withscores=True)
+            short_raw = await liq_redis.zrange(short_key, 0, -1, withscores=True)
+
+            def _filter_aggregated(raw):
+                ts_list = []
+                val_list = []
+                for member, score in raw:
+                    try:
+                        minute_ts = int(member.decode('utf-8')) if isinstance(member, (bytes, bytearray)) else int(member)
+                        if start_time <= minute_ts <= end_time:
+                            ts_list.append(minute_ts)
+                            val_list.append(float(score))
+                    except Exception as e:
+                        logger.warning(f"Error parsing aggregated liquidation entry: {e}")
+                        continue
+                return ts_list, val_list
+
+            long_timestamps, long_values = _filter_aggregated(long_raw)
+            short_timestamps, short_values = _filter_aggregated(short_raw)
+
+            # Fallback: if aggregated keys are empty (service not running), use raw event stream keyed by timestamp score
+            if len(long_values) == 0 and len(short_values) == 0:
+                liquidation_key = f"liquidation:{symbol}"
+                all_liquidation_data = await liq_redis.zrangebyscore(
+                    liquidation_key, start_time, end_time, withscores=True
+                )
+
+                long_timestamps = []
+                long_values = []
+                short_timestamps = []
+                short_values = []
+
+                for liq_str, timestamp in all_liquidation_data:
+                    try:
+                        liq_record = eval(liq_str.decode('utf-8'))  # Parse liquidation record
+                        side = liq_record['o']['S']  # Get side from order data
+                        price = float(liq_record['o']['ap'])  # Average price
+                        quantity = float(liq_record['o']['q'])  # Quantity
+                        value = price * quantity  # Calculate liquidation value
+
+                        if side == 'SELL':  # Long liquidation
+                            long_timestamps.append(int(timestamp))
+                            long_values.append(value)
+                        elif side == 'BUY':  # Short liquidation
+                            short_timestamps.append(int(timestamp))
+                            short_values.append(value)
+                    except Exception as e:
+                        logger.warning(f"Error parsing liquidation data: {e}")
+                        continue
 
             await liq_redis.aclose()
-
-            # Process liquidation data - separate by side (BUY/SELL)
-            long_timestamps = []
-            long_values = []
-            short_timestamps = []
-            short_values = []
-
-            for liq_str, timestamp in all_liquidation_data:
-                try:
-                    liq_record = eval(liq_str.decode('utf-8'))  # Parse liquidation record
-                    side = liq_record['o']['S']  # Get side from order data
-                    price = float(liq_record['o']['ap'])  # Average price
-                    quantity = float(liq_record['o']['q'])  # Quantity
-                    value = price * quantity  # Calculate liquidation value
-
-                    if side == 'SELL':  # Short liquidation
-                        short_timestamps.append(int(timestamp))
-                        short_values.append(value)
-                    elif side == 'BUY':  # Long liquidation
-                        long_timestamps.append(int(timestamp))
-                        long_values.append(value)
-
-                except Exception as e:
-                    logger.warning(f"Error parsing liquidation data: {e}")
-                    continue
 
             liquidation_data = {
                 'long': {
@@ -829,3 +852,4 @@ async def test_data_processor():
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     asyncio.run(test_data_processor())
+

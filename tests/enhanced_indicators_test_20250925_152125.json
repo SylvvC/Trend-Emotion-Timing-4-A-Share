@@ -1,0 +1,1911 @@
+{
+  "test_info": {
+    "timestamp": "2025-09-25T15:20:19.341778",
+    "symbols_tested": [
+      "BTC/USDT",
+      "ETH/USDT",
+      "BNB/USDT",
+      "SOL/USDT",
+      "ADA/USDT",
+      "DOGE/USDT",
+      "MATIC/USDT",
+      "DOT/USDT",
+      "AVAX/USDT",
+      "LINK/USDT"
+    ],
+    "test_type": "Enhanced Indicators Output Test",
+    "successful_tests": 9,
+    "failed_tests": 1,
+    "total_tests": 10
+  },
+  "symbol_results": {
+    "BTC/USDT": {
+      "symbol": "BTC/USDT",
+      "timestamp": "2025-09-25T15:20:33.089458",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 7928654.044190001,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "BTC/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 9888749099.636387,
+          "current_value": 9767005149.796259,
+          "min_value": 9742388549.4987,
+          "max_value": 10129292363.1798,
+          "volatility": 52145444.41461151
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "BTC/USDT",
+        "data_available": true,
+        "total_long": 5755228.03165,
+        "total_short": 2173426.01254,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 408,
+            "panic_signals": 89,
+            "greed_signals": 319,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 395,
+            "panic_signals": 64,
+            "greed_signals": 331,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 11351.534579191322,
+          "short_liquidation_mean": 7599.391652237764,
+          "long_liquidation_current": 334.2315,
+          "short_liquidation_current": 782.3480000000001,
+          "pressure_ratio": 0.2741229470256246
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "BTC/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 0.0,
+          "sell_volume_mean": 0.0,
+          "buy_volume_current": 0.0,
+          "sell_volume_current": 0.0,
+          "imbalance_ratio": 0.0
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.7272727272727273,
+        "enhanced_emotion_index": -0.2345725053223581,
+        "timing_indicator": -0.4927002219503692
+      }
+    },
+    "ETH/USDT": {
+      "symbol": "ETH/USDT",
+      "timestamp": "2025-09-25T15:20:39.621467",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 14527610.70348,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "ETH/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 8049717035.383209,
+          "current_value": 8032497560.783268,
+          "min_value": 7952046404.453857,
+          "max_value": 8147026050.804653,
+          "volatility": 14321461.015668124
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "ETH/USDT",
+        "data_available": true,
+        "total_long": 10732438.2483,
+        "total_short": 3795172.45518,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 841,
+            "panic_signals": 144,
+            "greed_signals": 697,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 785,
+            "panic_signals": 107,
+            "greed_signals": 678,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 10711.016215868263,
+          "short_liquidation_mean": 8867.225362570092,
+          "long_liquidation_current": 809.4544,
+          "short_liquidation_current": 192.77040000000002,
+          "pressure_ratio": 0.2612385844198654
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "ETH/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 13.855447058823529,
+          "sell_volume_mean": 0.0,
+          "buy_volume_current": 29.7916,
+          "sell_volume_current": 0.0,
+          "imbalance_ratio": 1.0
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.9090909090909091,
+        "enhanced_emotion_index": -0.24081959085939283,
+        "timing_indicator": -0.6682713182315162
+      }
+    },
+    "BNB/USDT": {
+      "symbol": "BNB/USDT",
+      "timestamp": "2025-09-25T15:20:46.119398",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 1606119.7689,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "BNB/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 1,
+            "buy_signals": 1,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 699914695.347031,
+          "current_value": 665726496.0461438,
+          "min_value": 665726496.0461438,
+          "max_value": 723901899.8568,
+          "volatility": 6475746.209480093
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "BNB/USDT",
+        "data_available": true,
+        "total_long": 1361554.5862,
+        "total_short": 244565.1827,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 271,
+            "panic_signals": 49,
+            "greed_signals": 222,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 273,
+            "panic_signals": 42,
+            "greed_signals": 231,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 3912.5131787356318,
+          "short_liquidation_mean": 2055.169602521008,
+          "long_liquidation_current": 105321.7594,
+          "short_liquidation_current": 9.9323,
+          "pressure_ratio": 0.15227082527444258
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "BNB/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 0.0,
+            "signal_count": 76,
+            "bullish_signals": 76,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 0.0,
+            "signal_count": 75,
+            "bullish_signals": 75,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 0.0,
+            "signal_count": 73,
+            "bullish_signals": 73,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 0.0,
+            "signal_count": 66,
+            "bullish_signals": 66,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 3145.22017647059,
+          "sell_volume_mean": 1848.9274705882349,
+          "buy_volume_current": 3212.5679999999998,
+          "sell_volume_current": 2270.936,
+          "imbalance_ratio": 0.25956235127445093
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": 0.06818181818181818,
+        "enhanced_emotion_index": -0.30511549143874206,
+        "timing_indicator": 0.37329730962056024
+      }
+    },
+    "SOL/USDT": {
+      "symbol": "SOL/USDT",
+      "timestamp": "2025-09-25T15:20:52.633933",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 4758697.2681990005,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "SOL/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 2457934747.33544,
+          "current_value": 2393958467.3226466,
+          "min_value": 2383724053.7707,
+          "max_value": 2516074482.810876,
+          "volatility": 13653752.735362314
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "SOL/USDT",
+        "data_available": true,
+        "total_long": 3352511.93929,
+        "total_short": 1406185.328909,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 487,
+            "panic_signals": 48,
+            "greed_signals": 439,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 453,
+            "panic_signals": 30,
+            "greed_signals": 423,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 5279.5463610866145,
+          "short_liquidation_mean": 5492.911441050781,
+          "long_liquidation_current": 51.18,
+          "short_liquidation_current": 750.0438,
+          "pressure_ratio": 0.29549795871784706
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "SOL/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 1.0,
+            "signal_count": 92,
+            "bullish_signals": 92,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 1.0,
+            "signal_count": 94,
+            "bullish_signals": 94,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 1.0,
+            "signal_count": 91,
+            "bullish_signals": 91,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 1.0,
+            "signal_count": 70,
+            "bullish_signals": 70,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 36,
+            "buying_pressure": 36,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 40,
+            "buying_pressure": 40,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 39,
+            "buying_pressure": 39,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 36,
+            "buying_pressure": 36,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 29025.670226890754,
+          "sell_volume_mean": 12122.006974789914,
+          "buy_volume_current": 32473.671000000002,
+          "sell_volume_current": 13296.525,
+          "imbalance_ratio": 0.4108047987556978
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.9090909090909091,
+        "enhanced_emotion_index": 0.019754207470416996,
+        "timing_indicator": -0.9288451165613261
+      }
+    },
+    "ADA/USDT": {
+      "symbol": "ADA/USDT",
+      "timestamp": "2025-09-25T15:20:59.127406",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 489818.94955,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "ADA/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 226183304.56631434,
+          "current_value": 220268709.657,
+          "min_value": 217834220.17977443,
+          "max_value": 229073124.6114675,
+          "volatility": 1363785.9203898162
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "ADA/USDT",
+        "data_available": true,
+        "total_long": 425623.14575,
+        "total_short": 64195.8038,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 121,
+            "panic_signals": 5,
+            "greed_signals": 116,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 131,
+            "panic_signals": 0,
+            "greed_signals": 131,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 2251.974316137566,
+          "short_liquidation_mean": 1834.1658228571428,
+          "long_liquidation_current": 3955.0,
+          "short_liquidation_current": 5.5335,
+          "pressure_ratio": 0.13106027004258844
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "ADA/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 1.0,
+            "signal_count": 115,
+            "bullish_signals": 115,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 1.0,
+            "signal_count": 110,
+            "bullish_signals": 110,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 1.0,
+            "signal_count": 100,
+            "bullish_signals": 100,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 1.0,
+            "signal_count": 70,
+            "bullish_signals": 70,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 1.0,
+            "signal_count": 117,
+            "buying_pressure": 117,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 1.0,
+            "signal_count": 115,
+            "buying_pressure": 115,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 1.0,
+            "signal_count": 110,
+            "buying_pressure": 110,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 1.0,
+            "signal_count": 105,
+            "buying_pressure": 105,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 2161842.3411764717,
+          "sell_volume_mean": 502778.9000000001,
+          "buy_volume_current": 2344593.3000000003,
+          "sell_volume_current": 318055.9,
+          "imbalance_ratio": 0.6226263663814259
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.9090909090909091,
+        "enhanced_emotion_index": 0.11458539453848275,
+        "timing_indicator": -1.0236763036293919
+      }
+    },
+    "DOGE/USDT": {
+      "symbol": "DOGE/USDT",
+      "timestamp": "2025-09-25T15:21:05.634017",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 3188603.9427549997,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "DOGE/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 2,
+            "buy_signals": 0,
+            "sell_signals": 2,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 25,
+            "buy_signals": 10,
+            "sell_signals": 15,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 651396775.0473698,
+          "current_value": 621043806.8112801,
+          "min_value": 613159697.2782037,
+          "max_value": 698771754.27988,
+          "volatility": 8846150.87901533
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "DOGE/USDT",
+        "data_available": true,
+        "total_long": 1914444.643729,
+        "total_short": 1274159.299026,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 346,
+            "panic_signals": 86,
+            "greed_signals": 260,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 323,
+            "panic_signals": 68,
+            "greed_signals": 255,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 4081.971521810234,
+          "short_liquidation_mean": 6370.796495129999,
+          "long_liquidation_current": 142.34496,
+          "short_liquidation_current": 279.12675,
+          "pressure_ratio": 0.3995978559585886
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "DOGE/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 1.0,
+            "signal_count": 35,
+            "bullish_signals": 35,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 1.0,
+            "signal_count": 33,
+            "bullish_signals": 33,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 1.0,
+            "signal_count": 26,
+            "bullish_signals": 26,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 1.0,
+            "signal_count": 5,
+            "bullish_signals": 5,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 9130111.941666666,
+          "sell_volume_mean": 8069803.558333334,
+          "buy_volume_current": 9012162.0,
+          "sell_volume_current": 6674818.0,
+          "imbalance_ratio": 0.06164613909488874
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.7954545454545454,
+        "enhanced_emotion_index": 0.004812901364836364,
+        "timing_indicator": -0.8002674468193818
+      }
+    },
+    "MATIC/USDT": {
+      "symbol": "MATIC/USDT",
+      "timestamp": "2025-09-25T15:21:05.901937",
+      "data_summary": {
+        "ohlcv_count": 0,
+        "oi_count": 0,
+        "liquidation_total": 0,
+        "orderbook_available": false
+      },
+      "error": "OHLCV数据不可用"
+    },
+    "DOT/USDT": {
+      "symbol": "DOT/USDT",
+      "timestamp": "2025-09-25T15:21:12.137163",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 349039.5973,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "DOT/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 5,
+            "buy_signals": 5,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 101635609.31498891,
+          "current_value": 97350406.8636,
+          "min_value": 96513916.21693656,
+          "max_value": 104054422.67565505,
+          "volatility": 823802.0588444973
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "DOT/USDT",
+        "data_available": true,
+        "total_long": 314267.3469,
+        "total_short": 34772.2504,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": 0.0,
+            "signal_count": 98,
+            "panic_signals": 1,
+            "greed_signals": 97,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 97,
+            "panic_signals": 0,
+            "greed_signals": 97,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 2345.278708208956,
+          "short_liquidation_mean": 1830.1184421052633,
+          "long_liquidation_current": 573.888,
+          "short_liquidation_current": 315.1364,
+          "pressure_ratio": 0.09962265218325128
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "DOT/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 0.0,
+            "signal_count": 102,
+            "bullish_signals": 102,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 0.0,
+            "signal_count": 100,
+            "bullish_signals": 100,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 1.0,
+            "signal_count": 99,
+            "bullish_signals": 99,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 1.0,
+            "signal_count": 71,
+            "bullish_signals": 71,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 55804.6095,
+          "sell_volume_mean": 34360.31066666667,
+          "buy_volume_current": 47355.84,
+          "sell_volume_current": 40420.42,
+          "imbalance_ratio": 0.2378341686954782
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.8409090909090909,
+        "enhanced_emotion_index": -0.04007700225274952,
+        "timing_indicator": -0.8008320886563414
+      }
+    },
+    "AVAX/USDT": {
+      "symbol": "AVAX/USDT",
+      "timestamp": "2025-09-25T15:21:18.617179",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 1509430.2412,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "AVAX/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 3,
+            "buy_signals": 0,
+            "sell_signals": 3,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 1,
+            "buy_signals": 0,
+            "sell_signals": 1,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 402875468.3614289,
+          "current_value": 373037167.18184364,
+          "min_value": 372047021.586,
+          "max_value": 422702788.17,
+          "volatility": 5675345.033628132
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "AVAX/USDT",
+        "data_available": true,
+        "total_long": 1422378.5050000001,
+        "total_short": 87051.7362,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 360,
+            "panic_signals": 13,
+            "greed_signals": 347,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 343,
+            "panic_signals": 7,
+            "greed_signals": 336,
+            "range": [
+              -1.0,
+              1.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 3733.2769160104986,
+          "short_liquidation_mean": 3001.7840068965515,
+          "long_liquidation_current": 1174.732,
+          "short_liquidation_current": 4614.64,
+          "pressure_ratio": 0.05767191740559915
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "AVAX/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "bullish_signals": 0,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 33225.83279166667,
+          "sell_volume_mean": 27885.012666666662,
+          "buy_volume_current": 35759.37,
+          "sell_volume_current": 28019.55,
+          "imbalance_ratio": 0.08739561832181637
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": 0.045454545454545456,
+        "enhanced_emotion_index": -0.3628806992988578,
+        "timing_indicator": 0.40833524475340327
+      }
+    },
+    "LINK/USDT": {
+      "symbol": "LINK/USDT",
+      "timestamp": "2025-09-25T15:21:25.130205",
+      "data_summary": {
+        "ohlcv_count": 712,
+        "oi_count": 96,
+        "liquidation_total": 385311.29763,
+        "orderbook_available": true
+      },
+      "oi_analysis": {
+        "symbol": "LINK/USDT",
+        "data_available": true,
+        "data_count": 96,
+        "indicators": {
+          "oi_divergence_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_divergence_72h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buy_signals": 0,
+            "sell_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_24h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "oi_momentum_168h": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "acceleration_signals": 0,
+            "exhaustion_signals": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "oi_stats": {
+          "mean_value": 165395263.36973363,
+          "current_value": 162063846.93174,
+          "min_value": 160849990.22588077,
+          "max_value": 167559954.00232905,
+          "volatility": 772949.1679479614
+        }
+      },
+      "liquidation_analysis": {
+        "symbol": "LINK/USDT",
+        "data_available": true,
+        "total_long": 319128.47779,
+        "total_short": 66182.81984,
+        "indicators": {
+          "liquidation_pressure_15min": {
+            "latest_value": -1.0,
+            "signal_count": 90,
+            "panic_signals": 0,
+            "greed_signals": 90,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          },
+          "liquidation_pressure_30min": {
+            "latest_value": -1.0,
+            "signal_count": 90,
+            "panic_signals": 0,
+            "greed_signals": 90,
+            "range": [
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        "liquidation_stats": {
+          "long_liquidation_mean": 2615.8071950000003,
+          "short_liquidation_mean": 3483.3063073684207,
+          "long_liquidation_current": 1126.37229,
+          "short_liquidation_current": 38.7872,
+          "pressure_ratio": 0.17176454530942117
+        }
+      },
+      "orderbook_analysis": {
+        "symbol": "LINK/USDT",
+        "data_available": true,
+        "indicators": {
+          "order_flow_imbalance_5": {
+            "latest_value": 1.0,
+            "signal_count": 116,
+            "bullish_signals": 116,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_10": {
+            "latest_value": 1.0,
+            "signal_count": 111,
+            "bullish_signals": 111,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_20": {
+            "latest_value": 1.0,
+            "signal_count": 101,
+            "bullish_signals": 101,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "order_flow_imbalance_50": {
+            "latest_value": 1.0,
+            "signal_count": 71,
+            "bullish_signals": 71,
+            "bearish_signals": 0,
+            "range": [
+              0.0,
+              1.0
+            ]
+          },
+          "bid_ask_pressure_3": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_5": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_10": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          },
+          "bid_ask_pressure_15": {
+            "latest_value": 0.0,
+            "signal_count": 0,
+            "buying_pressure": 0,
+            "selling_pressure": 0,
+            "range": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "orderbook_stats": {
+          "buy_volume_mean": 82248.0420833333,
+          "sell_volume_mean": 33930.57991666667,
+          "buy_volume_current": 78116.19,
+          "sell_volume_current": 35548.69,
+          "imbalance_ratio": 0.41588944105970416
+        }
+      },
+      "overall_indicators": {
+        "enhanced_trend_score": -0.8863636363636364,
+        "enhanced_emotion_index": 0.03063330755499213,
+        "timing_indicator": -0.9169969439186285
+      }
+    }
+  },
+  "summary": {
+    "data_availability": {
+      "oi_available": 9,
+      "liquidation_available": 9,
+      "orderbook_available": 9
+    },
+    "indicator_statistics": {
+      "oi_indicators": {
+        "oi_divergence_24h": {
+          "total_signals": 6,
+          "positive_signals": 1,
+          "negative_signals": 5,
+          "symbols_with_data": 9
+        },
+        "oi_divergence_72h": {
+          "total_signals": 31,
+          "positive_signals": 15,
+          "negative_signals": 16,
+          "symbols_with_data": 9
+        },
+        "oi_momentum_24h": {
+          "total_signals": 0,
+          "positive_signals": 0,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "oi_momentum_168h": {
+          "total_signals": 0,
+          "positive_signals": 0,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        }
+      },
+      "liquidation_indicators": {
+        "liquidation_pressure_15min": {
+          "total_signals": 3022,
+          "positive_signals": 435,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "liquidation_pressure_30min": {
+          "total_signals": 2890,
+          "positive_signals": 318,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        }
+      },
+      "orderbook_indicators": {
+        "order_flow_imbalance_5": {
+          "total_signals": 536,
+          "positive_signals": 536,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "order_flow_imbalance_10": {
+          "total_signals": 523,
+          "positive_signals": 523,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "order_flow_imbalance_20": {
+          "total_signals": 490,
+          "positive_signals": 490,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "order_flow_imbalance_50": {
+          "total_signals": 353,
+          "positive_signals": 353,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "bid_ask_pressure_3": {
+          "total_signals": 153,
+          "positive_signals": 0,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "bid_ask_pressure_5": {
+          "total_signals": 155,
+          "positive_signals": 0,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "bid_ask_pressure_10": {
+          "total_signals": 149,
+          "positive_signals": 0,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        },
+        "bid_ask_pressure_15": {
+          "total_signals": 141,
+          "positive_signals": 0,
+          "negative_signals": 0,
+          "symbols_with_data": 9
+        }
+      }
+    },
+    "signal_distribution": {
+      "buy_signals": 0,
+      "sell_signals": 0,
+      "neutral_signals": 0
+    }
+  }
+}

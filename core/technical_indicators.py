@@ -57,8 +57,8 @@ class TechnicalIndicators:
         # Liquidation indicator parameters
         self.liquidation_periods = [15, 30]  # minutes
         self.liquidation_cascade_periods = [30, 60]  # minutes
-        self.liq_min_total = 10000.0
-        self.liq_pressure_threshold = 0.3
+        self.liq_min_total = 200.0
+        self.liq_pressure_threshold = 0.2
 
         # OI indicator parameters
         self.oi_divergence_periods = [24, 72]  # hours
