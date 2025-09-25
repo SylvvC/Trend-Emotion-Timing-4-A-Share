@@ -318,6 +318,10 @@ class FastScanner:
         
         # 使用与real_time_signals.py完全相同的组件
         self.ti = TechnicalIndicators(enable_enhanced_indicators=enable_enhanced_indicators)
+        if getattr(self.ti, 'enable_enhanced_indicators', False):
+            logger.info("✅ 增强指标已开启：将加载 OI/清算/盘口 增强数据并启用增强计算链路")
+        else:
+            logger.info("ℹ️ 增强指标未开启：使用标准指标计算链路")
         self.am = AnchoringMechanism()
         
         self.scan_interval = 60
