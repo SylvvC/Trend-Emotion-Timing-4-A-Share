@@ -1,8 +1,13 @@
 """
-Plot signal and indicator curves for a symbol and timeframe.
+Plot signal and indicator curves for one or more symbols and a timeframe.
 
 Supports reading from Redis-based history (tet:signal_history:{tf}:{symbol})
 or from CSV files produced by FileBackend (assets/data/signals/{tf}/{symbol}.csv).
+
+Enhancements:
+- Can generate plots for .env DEFAULT_SYMBOLS (via core.config) in batch.
+- When plotting multiple symbols, treats `--out` as an output directory and
+  writes one file per symbol named by the symbol (e.g., BTC_USDT.png).
 """
 
 import argparse
@@ -14,6 +19,35 @@ from typing import List, Dict, Optional
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+try:
+    # Load defaults and Redis URL from unified config (respects .env)
+    from core.config import config as tet_config, DEFAULT_SYMBOLS as TET_DEFAULT_SYMBOLS
+except Exception:
+    tet_config = None
+    TET_DEFAULT_SYMBOLS = []
+
+
+def load_default_symbols() -> List[str]:
+    """Load default symbols from environment or core.config fallback.
+
+    Priority:
+    1) Environment variable DEFAULT_SYMBOLS (comma-separated)
+    2) core.config.DEFAULT_SYMBOLS
+    3) Reasonable crypto defaults
+    """
+    raw = os.getenv("DEFAULT_SYMBOLS")
+    if raw:
+        parts = [s.strip() for s in raw.split(",") if s.strip()]
+        if parts:
+            return parts
+    if TET_DEFAULT_SYMBOLS:
+        return list(TET_DEFAULT_SYMBOLS)
+    return [
+        "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
+        "ADA/USDT", "DOGE/USDT", "DOT/USDT", "AVAX/USDT",
+        "LINK/USDT"
+    ]
 
 
 def load_from_csv(base_dir: str, timeframe: str, symbol: str) -> Optional[pd.DataFrame]:
@@ -116,28 +150,90 @@ def plot_curves(df: pd.DataFrame, symbol: str, timeframe: str, out_path: Optiona
 
 async def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--symbol", required=True)
+    parser.add_argument("--symbol", help="Single symbol (e.g., BTC/USDT) or ALL/DEFAULT", required=False)
+    parser.add_argument("--symbols", help="Comma-separated symbols; overrides --symbol", required=False)
     parser.add_argument("--timeframe", default="15m")
     parser.add_argument("--backend", choices=["redis", "csv"], default="redis")
-    parser.add_argument("--redis-url", default=os.getenv("SIGNAL_DB", "redis://localhost:6388/2"))
+    # Prefer config.signal_db if available; fallback to env or localhost
+    default_signal_db = (
+        tet_config.signal_db if tet_config is not None else os.getenv("SIGNAL_DB", "redis://localhost:6388/2")
+    )
+    parser.add_argument("--redis-url", default=default_signal_db)
     parser.add_argument("--base-dir", default=os.path.join("assets", "data"))
     parser.add_argument("--limit", type=int, default=500)
-    parser.add_argument("--out", default=os.path.join("backtest", "plots", "signal_curve.png"))
+    parser.add_argument(
+        "--out",
+        default=os.path.join("backtest", "plots", "signal_curve.png"),
+        help="Output file path (single) or directory (batch). In batch, files are named by symbol."
+    )
     args = parser.parse_args()
 
-    df: Optional[pd.DataFrame]
-    if args.backend == "csv":
-        df = load_from_csv(args.base_dir, args.timeframe, args.symbol)
+    # Resolve symbols to process
+    symbols: List[str] = []
+    if args.symbols:
+        tokens = [s.strip() for s in args.symbols.split(",") if s.strip()]
+        if len(tokens) == 1 and tokens[0].upper() in {"ALL", "DEFAULT", "*"}:
+            symbols = load_default_symbols()
+        else:
+            symbols = tokens
+    elif args.symbol:
+        if args.symbol.upper() in {"ALL", "DEFAULT", "*"}:
+            symbols = load_default_symbols()
+        else:
+            symbols = [args.symbol]
     else:
-        df = await load_from_redis(args.redis_url, args.timeframe, args.symbol, args.limit)
+        # No symbol specified: use defaults
+        symbols = load_default_symbols()
 
-    if df is None or df.empty:
-        print("No data found for given parameters.")
+    # Determine output directory/file behavior
+    out_is_file = args.out.lower().endswith(".png")
+    if len(symbols) > 1:
+        # Batch mode: treat --out as directory; if file provided, use its directory
+        out_dir = os.path.dirname(args.out) if out_is_file else args.out
+        if not out_dir:
+            out_dir = os.path.join("backtest", "plots")
+        os.makedirs(out_dir, exist_ok=True)
+    else:
+        # Single: allow file or directory
+        if out_is_file:
+            out_dir = os.path.dirname(args.out)
+            if out_dir:
+                os.makedirs(out_dir, exist_ok=True)
+        else:
+            out_dir = args.out
+            os.makedirs(out_dir, exist_ok=True)
+
+    # Process each symbol
+    processed = 0
+    for sym in symbols:
+        if args.backend == "csv":
+            df = load_from_csv(args.base_dir, args.timeframe, sym)
+        else:
+            df = await load_from_redis(args.redis_url, args.timeframe, sym, args.limit)
+
+        if df is None or df.empty:
+            print(f"No data for {sym} ({args.backend}, tf={args.timeframe}). Skipped.")
+            continue
+
+        # Compute output path
+        sym_name = sym.replace("/", "_")
+        if len(symbols) > 1:
+            out_path = os.path.join(out_dir, f"{sym_name}.png")
+        else:
+            if out_is_file:
+                out_path = args.out
+            else:
+                out_path = os.path.join(out_dir, f"{sym_name}.png")
+
+        plot_curves(df, sym, args.timeframe, out_path=out_path)
+        print(f"Saved plot: {out_path}")
+        processed += 1
+
+    if processed == 0:
+        print("No plots generated: no data found for requested symbols.")
         return
-
-    plot_curves(df, args.symbol, args.timeframe, out_path=args.out)
+    print(f"Generated {processed} plot(s) to directory: {out_dir}")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
-
