@@ -9,7 +9,8 @@ Enhancements:
 - When plotting multiple symbols, treats `--out` as an output directory and
   writes one file per symbol named by the symbol (e.g., BTC_USDT.png).
 """
-
+import sys
+sys.path.append("../")
 import argparse
 import asyncio
 import json
@@ -42,6 +43,7 @@ def load_default_symbols() -> List[str]:
         if parts:
             return parts
     if TET_DEFAULT_SYMBOLS:
+
         return list(TET_DEFAULT_SYMBOLS)
     return [
         "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",

@@ -862,7 +862,7 @@ class FuturesTrader:
         signal_type = signal.get('signal_type')
 
         # 只处理买入信号（做多）
-        if signal_type in ['STRONG_BUY', 'BUY']:
+        if signal_type in ['STRONG_BUY', 'STRONG_SELL']:
             price = signal.get('price', 0)
             timing_value = signal.get('timing_value', 0)
             confidence = signal.get('confidence', 0)
