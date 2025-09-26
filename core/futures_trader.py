@@ -1161,12 +1161,68 @@ class FuturesTrader:
 
             logger.info(f"🔄 执行马丁加仓: {symbol}, 价格: {price:.6f}, 数量: {quantity:.6f}, 金额: {next_size_usdt:.2f}U")
 
-            # 执行市价加仓订单
-            order = await self.exchange.create_market_buy_order(
-                symbol=symbol,
-                amount=quantity,
-                params={'type': 'future'}
-            )
+            # 优先使用限价单加仓，失败则回退市价单（多空对称）
+            order = None
+            order_success = False
+
+            if self.use_limit_orders:
+                try:
+                    side_short = str(position.get('side', 'long')).lower() == 'short'
+                    if side_short:
+                        limit_price = price * (1 + self.price_offset_pct)
+                        logger.info(f"尝试挂单马丁加仓(做空): {symbol}, 挂单价: {limit_price:.6f}")
+                        order = await self.exchange.create_limit_sell_order(
+                            symbol=symbol,
+                            amount=quantity,
+                            price=limit_price,
+                            params={'type': 'future'}
+                        )
+                    else:
+                        limit_price = price * (1 - self.price_offset_pct)
+                        logger.info(f"尝试挂单马丁加仓(做多): {symbol}, 挂单价: {limit_price:.6f}")
+                        order = await self.exchange.create_limit_buy_order(
+                            symbol=symbol,
+                            amount=quantity,
+                            price=limit_price,
+                            params={'type': 'future'}
+                        )
+
+                    # 等待挂单成交（最多等30秒）
+                    for _ in range(6):
+                        await asyncio.sleep(5)
+                        order_status = await self.exchange.fetch_order(order['id'], symbol)
+                        if order_status['status'] == 'closed':
+                            order = order_status
+                            order_success = True
+                            logger.info("✓ 马丁挂单成交")
+                            break
+                        elif order_status['status'] == 'canceled':
+                            logger.warning("⚠️ 马丁挂单被取消")
+                            break
+
+                    # 超时未成交则取消
+                    if not order_success and order and order.get('status') == 'open':
+                        logger.warning("⚠️ 马丁挂单超时未成交，取消后改用市价单")
+                        try:
+                            await self.exchange.cancel_order(order['id'], symbol)
+                        except Exception as cancel_error:
+                            logger.warning(f"取消马丁挂单失败: {cancel_error}")
+                except Exception as limit_error:
+                    logger.warning(f"马丁限价加仓失败，改用市价单: {limit_error}")
+
+            if not order_success:
+                if str(position.get('side', 'long')).lower() == 'short':
+                    order = await self.exchange.create_market_sell_order(
+                        symbol=symbol,
+                        amount=quantity,
+                        params={'type': 'future'}
+                    )
+                else:
+                    order = await self.exchange.create_market_buy_order(
+                        symbol=symbol,
+                        amount=quantity,
+                        params={'type': 'future'}
+                    )
 
             if order['status'] == 'closed':
                 # 更新持仓信息
@@ -1233,18 +1289,21 @@ class FuturesTrader:
                 'order_id': new_trade['order_id']  # 更新为最新订单ID
             })
 
-            # 重新计算止损止盈 - 基于新的平均成本
-            new_stop_loss = self._safe_float(average_price * (1 - self.stop_loss_pct))
-            new_take_profit = self._safe_float(average_price * (1 + self.take_profit_pct))
+            # 重新计算止损止盈 - 基于新的平均成本（区分多空）
+            side = str(position.get('side', 'long')).lower()
+            if side == 'short':
+                new_stop_loss = self._safe_float(average_price * (1 + self.stop_loss_pct))
+                new_take_profit = self._safe_float(average_price * (1 - self.take_profit_pct))
+            else:
+                new_stop_loss = self._safe_float(average_price * (1 - self.stop_loss_pct))
+                new_take_profit = self._safe_float(average_price * (1 + self.take_profit_pct))
 
             position.update({
                 'stop_loss_price': new_stop_loss,
                 'take_profit_price': new_take_profit
             })
 
-            logger.info(f"📊 {symbol} 马丁持仓更新: 层级{new_trade['level']}, "
-                       f"总量{total_size:.6f}, 平均成本{average_price:.6f}, "
-                       f"新止损{new_stop_loss:.6f}, 新止盈{new_take_profit:.6f}")
+            logger.info(f"📊 {symbol} 马丁持仓更新: 层级{new_trade['level']}, 总量{total_size:.6f}, 平均成本{average_price:.6f}, 新止损{new_stop_loss:.6f}, 新止盈{new_take_profit:.6f}")
 
             # 保存到Redis
             await self.save_positions()
