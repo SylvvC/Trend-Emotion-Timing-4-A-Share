@@ -563,6 +563,129 @@ class FuturesTrader:
         except Exception as e:
             logger.error(f"开多仓异常: {symbol}, 错误: {e}")
             return False
+
+    async def open_short_position(self, symbol: str, price: float, signal_info: Dict) -> bool:
+        """开空仓"""
+        if not self.trading_enabled:
+            logger.warning("交易功能未启用，跳过开仓(做空)")
+            return False
+
+        if symbol in self.active_positions:
+            logger.info(f"已有 {symbol} 持仓，跳过开仓(做空)")
+            return False
+
+        if len(self.active_positions) >= self.max_positions:
+            logger.warning(f"已达到最大持仓数 {self.max_positions}，跳过开仓(做空)")
+            return False
+
+        # 安全价格检查
+        try:
+            ticker = await self.exchange.fetch_ticker(symbol)
+            current_price = ticker['last']
+            price_diff_pct = abs(price - current_price) / max(current_price, 1e-9) * 100
+            if price_diff_pct > 5:
+                logger.error(f"🚨 价格偏差过大！信号价: {price}, 市场价格: {current_price}, 偏差: {price_diff_pct:.2f}%，拒绝开仓(做空)")
+                return False
+            logger.info(f"✅ 价格检查通过(做空)，信号价: {price}, 市场价格: {current_price}, 偏差: {price_diff_pct:.2f}%")
+            price = current_price
+        except Exception as e:
+            logger.error(f"❌ 获取市场价格失败(做空): {e}，拒绝开仓")
+            return False
+
+        try:
+            await self.set_leverage(symbol, self.leverage)
+
+            quantity = self.calculate_position_size(price)
+            logger.info(f"准备开空仓: {symbol}, 价格: {price}, 数量: {quantity}")
+
+            order = None
+            order_success = False
+
+            if self.use_limit_orders:
+                try:
+                    # 做空限价单通常略高于市价
+                    limit_price = price * (1 + self.price_offset_pct)
+                    logger.info(f"尝试挂单开空: {symbol}, 挂单价: {limit_price:.6f}")
+                    order = await self.exchange.create_limit_sell_order(
+                        symbol=symbol,
+                        amount=quantity,
+                        price=limit_price,
+                        params={'type': 'future'}
+                    )
+                    for _ in range(6):
+                        await asyncio.sleep(5)
+                        order_status = await self.exchange.fetch_order(order['id'], symbol)
+                        if order_status['status'] == 'closed':
+                            order = order_status
+                            order_success = True
+                            logger.info(f"✓ 挂单成交(做空): {symbol}")
+                            break
+                        elif order_status['status'] == 'canceled':
+                            logger.warning(f"⚠️ 挂单被取消(做空): {symbol}")
+                            break
+                    if not order_success and order and order.get('status') == 'open':
+                        logger.warning(f"⚠️ 挂单超时未成交，取消后改用市价单(做空): {symbol}")
+                        try:
+                            await self.exchange.cancel_order(order['id'], symbol)
+                        except Exception as cancel_error:
+                            logger.warning(f"取消挂单失败(做空): {symbol} - {cancel_error}")
+                except Exception as limit_error:
+                    logger.warning(f"限价单失败(做空)，改用市价单: {symbol} - {limit_error}")
+
+            if not order_success:
+                order = await self.exchange.create_market_sell_order(
+                    symbol=symbol,
+                    amount=quantity,
+                    params={'type': 'future'}
+                )
+
+            if order and order.get('status') == 'closed':
+                entry_price = self._safe_float(order.get('average', price), price)
+                position_value = self._safe_float(quantity * entry_price)
+
+                # 做空的止损在上方，止盈在下方
+                stop_loss_price = self._safe_float(entry_price * (1 + self.stop_loss_pct))
+                take_profit_price = self._safe_float(entry_price * (1 - self.take_profit_pct))
+
+                position_info = {
+                    'symbol': str(symbol),
+                    'side': 'short',
+                    'size': self._safe_float(quantity),
+                    'entry_price': entry_price,
+                    'leverage': self._safe_int(self.leverage),
+                    'open_time': datetime.now().isoformat(),
+                    'signal_info': signal_info if isinstance(signal_info, dict) else {},
+                    'order_id': str(order.get('id', '')),
+                    'stop_loss_price': stop_loss_price,
+                    'take_profit_price': take_profit_price,
+                    'is_martingale': False
+                }
+
+                self.active_positions[symbol] = position_info
+                await self.save_positions()
+
+                logger.info(f"开空仓成功: {symbol}, 入场价: {entry_price:.4f}, 数量: {quantity}, 订单ID: {order['id']}")
+
+                signal_strength = signal_info.get('timing_indicator', 0)
+                self.dingtalk.send_trading_notification("open_position", symbol, {
+                    'side': 'short',
+                    'entry_price': entry_price,
+                    'size': quantity,
+                    'leverage': self.leverage,
+                    'position_value': position_value,
+                    'stop_loss_price': stop_loss_price,
+                    'take_profit_price': take_profit_price,
+                    'signal_strength': signal_strength
+                })
+
+                return True
+            else:
+                logger.error(f"开仓失败(做空): {symbol}, 订单状态: {order.get('status')}")
+                return False
+
+        except Exception as e:
+            logger.error(f"开空仓异常: {symbol}, 错误: {e}")
+            return False
     
     async def close_position(self, symbol: str, reason: str = "手动平仓") -> bool:
         """平仓"""
@@ -573,19 +696,30 @@ class FuturesTrader:
         position = self.active_positions[symbol]
         
         try:
-            # 执行平仓（市价单）
-            order = await self.exchange.create_market_sell_order(
-                symbol=symbol,
-                amount=position['size'],
-                params={'type': 'future', 'reduceOnly': True}
-            )
+            # 执行平仓（根据方向选择买/卖，reduceOnly）
+            if position.get('side') == 'short':
+                order = await self.exchange.create_market_buy_order(
+                    symbol=symbol,
+                    amount=position['size'],
+                    params={'type': 'future', 'reduceOnly': True}
+                )
+            else:
+                order = await self.exchange.create_market_sell_order(
+                    symbol=symbol,
+                    amount=position['size'],
+                    params={'type': 'future', 'reduceOnly': True}
+                )
             
             if order['status'] == 'closed':
                 # 计算盈亏
                 entry_price = position['entry_price']
                 exit_price = order.get('average', 0)
-                pnl_pct = ((exit_price - entry_price) / entry_price) * 100 * self.leverage
-                pnl_usdt = (exit_price - entry_price) * position['size']
+                if position.get('side') == 'short':
+                    pnl_pct = ((entry_price - exit_price) / entry_price) * 100 * self.leverage
+                    pnl_usdt = (entry_price - exit_price) * position['size']
+                else:
+                    pnl_pct = ((exit_price - entry_price) / entry_price) * 100 * self.leverage
+                    pnl_usdt = (exit_price - entry_price) * position['size']
                 
                 logger.info(f"平仓成功: {symbol}, 入场: {entry_price:.4f}, "
                           f"出场: {exit_price:.4f}, 盈亏: {pnl_pct:.2f}% ({pnl_usdt:.2f}USDT), "
@@ -645,22 +779,38 @@ class FuturesTrader:
                         logger.error(f"持仓价格数据异常: {symbol}, 入场:{entry_price}, 止损:{stop_loss_price}, 止盈:{take_profit_price}")
                         continue
 
-                    # 检查价格逻辑合理性（止损价应小于入场价，止盈价应大于入场价）
-                    if stop_loss_price >= entry_price or take_profit_price <= entry_price:
-                        logger.error(f"价格逻辑异常: {symbol}, 入场:{entry_price}, 止损:{stop_loss_price}, 止盈:{take_profit_price}")
-                        continue
+                    # 检查价格逻辑合理性（多头: 止损<入场<止盈；空头: 止盈<入场<止损）
+                    position_side = str(position.get('side', 'long')).lower()
+                    if position_side == 'short':
+                        if stop_loss_price <= entry_price or take_profit_price >= entry_price:
+                            logger.error(f"价格逻辑异常(空头): {symbol}, 入场:{entry_price}, 止损:{stop_loss_price}, 止盈:{take_profit_price}")
+                            continue
+                    else:
+                        if stop_loss_price >= entry_price or take_profit_price <= entry_price:
+                            logger.error(f"价格逻辑异常(多头): {symbol}, 入场:{entry_price}, 止损:{stop_loss_price}, 止盈:{take_profit_price}")
+                            continue
 
-                    # 检查止损
-                    if current_price <= stop_loss_price:
-                        logger.warning(f"触发止损: {symbol}, 当前价格: {current_price:.6f}, 止损价: {stop_loss_price:.6f}")
-                        await self.close_position(symbol, "止损")
-                        continue
-
-                    # 检查止盈
-                    if current_price >= take_profit_price:
-                        logger.info(f"触发止盈: {symbol}, 当前价格: {current_price:.6f}, 止盈价: {take_profit_price:.6f}")
-                        await self.close_position(symbol, "止盈")
-                        continue
+                    # 检查止损/止盈触发（根据方向不同比较符不同）
+                    if position_side == 'short':
+                        # 空头：价格上行触发止损，价格下行触发止盈
+                        if current_price >= stop_loss_price:
+                            logger.warning(f"触发止损(空头): {symbol}, 当前价格: {current_price:.6f}, 止损价: {stop_loss_price:.6f}")
+                            await self.close_position(symbol, "止损")
+                            continue
+                        if current_price <= take_profit_price:
+                            logger.info(f"触发止盈(空头): {symbol}, 当前价格: {current_price:.6f}, 止盈价: {take_profit_price:.6f}")
+                            await self.close_position(symbol, "止盈")
+                            continue
+                    else:
+                        # 多头：价格下行触发止损，价格上行触发止盈
+                        if current_price <= stop_loss_price:
+                            logger.warning(f"触发止损(多头): {symbol}, 当前价格: {current_price:.6f}, 止损价: {stop_loss_price:.6f}")
+                            await self.close_position(symbol, "止损")
+                            continue
+                        if current_price >= take_profit_price:
+                            logger.info(f"触发止盈(多头): {symbol}, 当前价格: {current_price:.6f}, 止盈价: {take_profit_price:.6f}")
+                            await self.close_position(symbol, "止盈")
+                            continue
 
                 except Exception as position_error:
                     logger.error(f"检查持仓风险失败: {symbol} - {position_error}")
@@ -862,7 +1012,7 @@ class FuturesTrader:
         signal_type = signal.get('signal_type')
 
         # 只处理买入信号（做多）
-        if signal_type in ['STRONG_BUY', 'STRONG_SELL']:
+        if signal_type in ['STRONG_BUY']:
             price = signal.get('price', 0)
             timing_value = signal.get('timing_value', 0)
             confidence = signal.get('confidence', 0)
@@ -885,6 +1035,21 @@ class FuturesTrader:
                     # 原逻辑：已有持仓时跳过
                     logger.info(f"已有 {symbol} 持仓，跳过开仓")
                     return False
+
+        # 处理卖出信号（做空）
+        if signal_type in ['STRONG_SELL']:
+            price = signal.get('price', 0)
+            timing_value = signal.get('timing_value', 0)
+            confidence = signal.get('confidence', 0)
+
+            logger.info(f"收到交易信号: {symbol} {signal_type}, 价格: {price}, 时机值: {timing_value:.3f}, 置信度: {confidence:.1f}%")
+
+            if symbol not in self.active_positions:
+                success = await self.open_short_position(symbol, price, signal)
+                return success
+            else:
+                logger.info(f"已有 {symbol} 持仓，跳过开仓(做空)")
+                return False
 
         return False
 
