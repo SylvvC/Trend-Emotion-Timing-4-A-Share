@@ -35,6 +35,8 @@ except ImportError:
     # 如果导入失败，使用默认配置
     signal_db = 'redis://localhost:6379/2'
 
+print(signal_db)
+
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,

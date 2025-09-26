@@ -1577,7 +1577,7 @@ class FastScanner:
                 self.last_signals[symbol] = signal_data
 
                 # TET理论增强：先检查反向信号平仓
-                await self._check_counter_signal_exit(symbol, signal_data)
+                # await self._check_counter_signal_exit(symbol, signal_data)
 
                 # 测试交易模式：直接检查交易条件，不依赖通知条件
                 if self.test_trading:
@@ -1594,7 +1594,8 @@ class FastScanner:
 
             # 即使不是新信号，也要检查反向平仓（防止遗漏）
             else:
-                await self._check_counter_signal_exit(symbol, signal_data)
+                # await self._check_counter_signal_exit(symbol, signal_data)
+                pass
             
         except Exception as e:
             logger.error(f"{symbol}: 存储信号结果失败: {e}")
