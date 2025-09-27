@@ -5,7 +5,8 @@ import type {
   VolatilityItem,
   MarketOverview,
   SignalType,
-  Timeframe
+  Timeframe,
+  OpenInterestRankingItem
 } from '../types';
 
 // In dev, use same-origin requests so Vite proxy can forward to the backend.
@@ -80,6 +81,32 @@ export class TETApiService {
   static async getVolatilityRanking(limit: number = 50): Promise<VolatilityItem[]> {
     const response = await apiClient.get<APIResponse<VolatilityItem[]>>(
       '/api/volatility-ranking',
+      {
+        params: { limit }
+      }
+    );
+    return response.data.data || [];
+  }
+
+  /**
+   * 获取爆仓排行榜
+   */
+  static async getLiquidationRanking(limit: number = 50): Promise<import('../types').LiquidationRankingItem[]> {
+    const response = await apiClient.get<APIResponse<import('../types').LiquidationRankingItem[]>>(
+      '/api/liquidation-ranking',
+      {
+        params: { limit }
+      }
+    );
+    return response.data.data || [];
+  }
+
+  /**
+   * 获取持仓量排行榜
+   */
+  static async getOpenInterestRanking(limit: number = 50): Promise<OpenInterestRankingItem[]> {
+    const response = await apiClient.get<APIResponse<any[]>>(
+      '/api/open-interest-ranking',
       {
         params: { limit }
       }

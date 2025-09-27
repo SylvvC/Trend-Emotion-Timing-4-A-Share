@@ -1,0 +1,389 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  Button,
+  Chip,
+  Select,
+  SelectItem,
+  Divider,
+  Spinner,
+  Tabs,
+  Tab,
+} from '@nextui-org/react';
+import {
+  useSymbolOverview,
+  useSymbolPriceHistory,
+  useSymbolSignalHistory,
+  useSymbolEmotionHistory,
+  useSymbolOpenInterest,
+  useSymbolLiquidation,
+  useSymbolScanHistory,
+  useSymbolOrderbook,
+} from '../hooks/useSymbolApi';
+import { PriceChart } from '../components/Charts/PriceChart';
+import { LineChart } from '../components/Charts/LineChart';
+import type { Timeframe } from '../types';
+
+function SymbolDetailPage() {
+  const { symbol } = useParams<{ symbol: string }>();
+  const navigate = useNavigate();
+  const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('15m');
+
+  if (!symbol) {
+    return (
+      <Card className="tet-card">
+        <CardBody className="text-center p-8">
+          <div className="text-red-500 text-lg font-semibold">⚠️ 无效的交易对</div>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  const decodedSymbol = decodeURIComponent(symbol);
+
+  // 获取各种数据
+  const { data: overview, isLoading: overviewLoading, error: overviewError } = useSymbolOverview(
+    decodedSymbol,
+    selectedTimeframe,
+  );
+  const { data: priceHistory, isLoading: priceLoading } = useSymbolPriceHistory(
+    decodedSymbol,
+    selectedTimeframe,
+  );
+  const { data: signalHistory } = useSymbolSignalHistory(decodedSymbol, selectedTimeframe);
+  const { data: emotionHistory, isLoading: emotionLoading } = useSymbolEmotionHistory(
+    decodedSymbol,
+    selectedTimeframe,
+  );
+  const { data: openInterest, isLoading: oiLoading } = useSymbolOpenInterest(decodedSymbol);
+  const { data: liquidation, isLoading: liquidationLoading } = useSymbolLiquidation(decodedSymbol);
+  const { data: scanHistory, isLoading: scanLoading } = useSymbolScanHistory(
+    decodedSymbol,
+    selectedTimeframe,
+  );
+  const { data: orderbook, isLoading: orderbookLoading } = useSymbolOrderbook(decodedSymbol);
+
+  const getSignalColor = (signalType: string) => {
+    if (signalType?.includes('BUY')) return 'success';
+    if (signalType?.includes('SELL')) return 'danger';
+    return 'default';
+  };
+
+  const formatPrice = (price: number) => `$${price.toFixed(6)}`;
+  const timeframes: Timeframe[] = ['15m', '1h', '4h', '1d'];
+
+  if (overviewLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[400px]">
+        <Spinner size="lg" label="正在加载币种详情..." />
+      </div>
+    );
+  }
+
+  if (overviewError) {
+    return (
+      <Card className="tet-card">
+        <CardBody className="text-center p-8">
+          <div className="text-red-500 text-lg font-semibold mb-2">⚠️ 数据加载失败</div>
+          <p className="text-gray-600 mb-4">无法获取 {decodedSymbol} 的详情数据</p>
+          <Button color="primary" variant="bordered" onPress={() => navigate(-1)}>
+            返回
+          </Button>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* 页面头部 */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <Button color="default" variant="light" size="sm" onPress={() => navigate(-1)}>
+            返回
+          </Button>
+          <h1 className="text-3xl font-bold text-gray-800">📊 {decodedSymbol} 详情分析</h1>
+        </div>
+
+        <div className="flex items-center space-x-4">
+          <Select
+            placeholder="选择时间框架"
+            selectedKeys={new Set([selectedTimeframe])}
+            onSelectionChange={(keys) => {
+              const k = keys === 'all' ? selectedTimeframe : (Array.from(keys as Set<string>)[0] as Timeframe);
+              if (k) setSelectedTimeframe(k);
+            }}
+            className="w-32"
+            size="sm"
+          >
+            {timeframes.map((tf) => (
+              <SelectItem key={tf} value={tf}>
+                {tf}
+              </SelectItem>
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      {/* 概览信息卡片 */}
+      {overview && (
+        <Card className="tet-card">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl">
+            <h3 className="text-xl font-semibold flex items-center gap-2">
+              🎯 信号概览
+              <Chip size="sm" variant="flat" color="primary">
+                {selectedTimeframe}
+              </Chip>
+            </h3>
+          </CardHeader>
+          <CardBody>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center">
+                <div className="text-sm text-gray-600">信号类型</div>
+                <Chip color={getSignalColor(overview.signal_type)} variant="solid" size="lg">
+                  {overview.signal_type}
+                </Chip>
+              </div>
+              <div className="text-center">
+                <div className="text-sm text-gray-600">当前价格</div>
+                <div className="text-lg font-bold font-mono">{formatPrice(overview.price)}</div>
+              </div>
+              <div className="text-center">
+                <div className="text-sm text-gray-600">时机指标</div>
+                <div className="text-lg font-bold font-mono tet-timing">
+                  {overview.timing_indicator.toFixed(3)}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-sm text-gray-600">置信度</div>
+                <div className="text-lg font-bold">{(overview.confidence * 100).toFixed(1)}%</div>
+              </div>
+            </div>
+
+            <Divider className="my-4" />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="text-center">
+                <div className="text-sm text-gray-600">锚定趋势</div>
+                <div className="text-lg font-bold font-mono tet-trend">
+                  {overview.anchored_trend.toFixed(3)}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-sm text-gray-600">情绪指数</div>
+                <div className="text-lg font-bold font-mono tet-emotion">
+                  {overview.emotion_index.toFixed(3)}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-sm text-gray-600">波动率水平</div>
+                <Chip color="warning" variant="bordered">{overview.volatility.level}</Chip>
+              </div>
+            </div>
+
+            {overview.explanation && (
+              <>
+                <Divider className="my-4" />
+                <div>
+                  <div className="text-sm text-gray-600 mb-2">信号说明</div>
+                  <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">{overview.explanation}</p>
+                </div>
+              </>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
+      {/* 图表区域 */}
+      <Card className="tet-card">
+        <CardHeader>
+          <h3 className="text-lg font-semibold">📈 指标图表</h3>
+        </CardHeader>
+        <CardBody>
+          <Tabs aria-label="charts" size="sm" color="primary" variant="underlined">
+            <Tab key="charts" title="图表">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* 价格走势 */}
+                <Card className="tet-card">
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">📈 价格走势</h3>
+                  </CardHeader>
+                  <CardBody>
+                    {priceLoading ? (
+                      <div className="flex justify-center items-center h-64">
+                        <Spinner size="md" />
+                      </div>
+                    ) : priceHistory && priceHistory.length > 0 ? (
+                      <PriceChart data={priceHistory} />
+                    ) : (
+                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                        暂无价格数据
+                      </div>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {/* 持仓量图表 */}
+                <Card className="tet-card">
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">📊 持仓量 (OI)</h3>
+                  </CardHeader>
+                  <CardBody>
+                    {oiLoading ? (
+                      <div className="flex justify-center items-center h-64">
+                        <Spinner size="md" />
+                      </div>
+                    ) : openInterest && openInterest.length > 0 ? (
+                      <LineChart data={openInterest} dataKey="open_interest" color="#f59e0b" label="持仓量" />
+                    ) : (
+                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                        暂无持仓量数据
+                      </div>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {/* 情绪指数图表 */}
+                <Card className="tet-card">
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">😊 情绪指数</h3>
+                  </CardHeader>
+                  <CardBody>
+                    {emotionLoading ? (
+                      <div className="flex justify-center items-center h-64">
+                        <Spinner size="md" />
+                      </div>
+                    ) : emotionHistory && emotionHistory.length > 0 ? (
+                      <LineChart data={emotionHistory} dataKey="emotion_index" color="#10b981" label="情绪指数" />
+                    ) : (
+                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                        暂无情绪数据
+                      </div>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {/* 爆仓图表 */}
+                <Card className="tet-card">
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">💥 爆仓总额</h3>
+                  </CardHeader>
+                  <CardBody>
+                    {liquidationLoading ? (
+                      <div className="flex justify-center items-center h-64">
+                        <Spinner size="md" />
+                      </div>
+                    ) : liquidation && liquidation.length > 0 ? (
+                      <LineChart data={liquidation} dataKey="total_liquidation" color="#ef4444" label="爆仓总额" />
+                    ) : (
+                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                        暂无爆仓数据
+                      </div>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {/* 扫描历史图表 */}
+                <Card className="tet-card">
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">🔍 实时扫描</h3>
+                  </CardHeader>
+                  <CardBody>
+                    {scanLoading ? (
+                      <div className="flex justify-center items-center h-64">
+                        <Spinner size="md" />
+                      </div>
+                    ) : scanHistory && scanHistory.length > 0 ? (
+                      <LineChart data={scanHistory} dataKey="scan_score" color="#8dd1e1" label="扫描评分" />
+                    ) : (
+                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                        暂无扫描数据
+                      </div>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {/* 订单簿信号图表 */}
+                <Card className="tet-card">
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">📋 订单簿信号</h3>
+                  </CardHeader>
+                  <CardBody>
+                    {orderbookLoading ? (
+                      <div className="flex justify-center items-center h-64">
+                        <Spinner size="md" />
+                      </div>
+                    ) : orderbook && orderbook.length > 0 ? (
+                      <LineChart data={orderbook} dataKey="imbalance" color="#d084d0" label="订单不平衡" />
+                    ) : (
+                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                        暂无订单簿数据
+                      </div>
+                    )}
+                  </CardBody>
+                </Card>
+              </div>
+            </Tab>
+          </Tabs>
+        </CardBody>
+      </Card>
+
+      {/* 信号历史表格 */}
+      {signalHistory && signalHistory.length > 0 && (
+        <Card className="tet-card">
+          <CardHeader>
+            <h3 className="text-lg font-semibold">📋 信号历史</h3>
+          </CardHeader>
+          <CardBody>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left p-2">时间</th>
+                    <th className="text-left p-2">信号类型</th>
+                    <th className="text-left p-2">价格</th>
+                    <th className="text-left p-2">锚定趋势</th>
+                    <th className="text-left p-2">情绪指数</th>
+                    <th className="text-left p-2">时机指标</th>
+                    <th className="text-left p-2">置信度</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {signalHistory.slice(0, 10).map((signal, index) => (
+                    <tr key={index} className="border-b">
+                      <td className="p-2 font-mono text-xs">
+                        {new Date(signal.timestamp).toLocaleString('zh-CN')}
+                      </td>
+                      <td className="p-2">
+                        <Chip color={getSignalColor(signal.signal_type)} variant="solid" size="sm">
+                          {signal.signal_type}
+                        </Chip>
+                      </td>
+                      <td className="p-2 font-mono">{formatPrice(signal.price)}</td>
+                      <td className="p-2 font-mono tet-trend">{signal.anchored_trend.toFixed(3)}</td>
+                      <td className="p-2 font-mono tet-emotion">{signal.emotion_index.toFixed(3)}</td>
+                      <td className="p-2 font-mono tet-timing">{signal.timing_indicator.toFixed(3)}</td>
+                      <td className="p-2">{(signal.confidence * 100).toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
+      {/* 页面底部信息 */}
+      <div className="text-center text-sm text-gray-500 mt-8 py-4 border-t border-gray-200">
+        <div>
+          📅 更新时间: {new Date().toLocaleString('zh-CN')} | 🚀 TET Framework - {decodedSymbol} 详情分析
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default SymbolDetailPage;

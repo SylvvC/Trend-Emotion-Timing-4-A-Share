@@ -98,3 +98,111 @@ export interface AppStore {
   toggleRefresh: () => void;
   updateCountdown: (countdown: number) => void;
 }
+
+// 币种详情页相关类型定义
+export interface SymbolOverview {
+  symbol: string;
+  timeframe: string;
+  data_available: boolean;
+  signal_type: string;
+  confidence: number;
+  price: number;
+  explanation: string;
+  anchored_trend: number;
+  emotion_index: number;
+  timing_indicator: number;
+  calculated_at: string;
+  volatility: {
+    level: string;
+    atr_24h_pct: number;
+    io_24h: number;
+    turnover_24h: number;
+  };
+}
+
+export interface PriceHistoryItem {
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface SignalHistoryItem {
+  timestamp: string;
+  signal_type: string;
+  confidence: number;
+  price: number;
+  anchored_trend: number;
+  emotion_index: number;
+  timing_indicator: number;
+  explanation: string;
+}
+
+export interface EmotionHistoryItem {
+  timestamp: string;
+  emotion_index: number;
+  emotion_change: number;
+  volatility_level: string;
+  sentiment_bias: string;
+  anchored_trend: number;
+}
+
+export interface OpenInterestItem {
+  timestamp: string;
+  open_interest: number;
+  oi_change: number;
+  oi_change_pct: number;
+  price: number;
+}
+
+// 持仓排行榜项（用于排行榜组件）
+export interface OpenInterestRankingItem {
+  rank: number;
+  symbol: string;
+  open_interest_current: number;
+  open_interest_24h_change: number;
+  open_interest_24h_change_pct: number;
+  open_interest_7d_change_pct: number;
+  funding_rate: number;
+  long_short_ratio: number;
+}
+
+export interface LiquidationItem {
+  timestamp: string;
+  liquidation_long: number;
+  liquidation_short: number;
+  total_liquidation: number;
+  price: number;
+}
+
+// 爆仓排行榜项（用于 LiquidationRanking 组件）
+export interface LiquidationRankingItem {
+  rank: number;
+  symbol: string;
+  liquidation_volume_24h: number;
+  liquidation_count_24h: number;
+  avg_liquidation_amount: number;
+  liquidation_type: string; // 'long' | 'short' | 'both'
+  price_impact: number; // -1..1, 正负代表方向
+}
+
+export interface ScanHistoryItem {
+  timestamp: string;
+  scan_score: number;
+  trend_strength: number;
+  emotion_strength: number;
+  timing_quality: number;
+  confidence_level: number;
+}
+
+export interface OrderbookItem {
+  timestamp: string;
+  bid_strength: number;
+  ask_strength: number;
+  spread: number;
+  imbalance: number;
+  depth_ratio: number;
+  price: number;
+}

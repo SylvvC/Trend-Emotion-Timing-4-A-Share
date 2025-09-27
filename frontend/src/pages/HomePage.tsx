@@ -1,16 +1,18 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { RefreshControls } from '../components/ControlPanel/RefreshControls';
 import { MarketRegimeCards } from '../components/MarketOverview/MarketRegimeCards';
 import { MarketAnalysis } from '../components/MarketOverview/MarketAnalysis';
 import { TimeframeTable } from '../components/MarketOverview/TimeframeTable';
 import { LeaderboardSection } from '../components/Leaderboard/LeaderboardSection';
 import { VolatilityRanking } from '../components/VolatilityRanking/VolatilityRanking';
-import { useMarketOverview } from '../hooks/useApi';
+import { useMarketOverview, useHealthCheck } from '../hooks/useApi';
 import { Card, CardBody, Spinner, Button } from '@nextui-org/react';
 
 function HomePage() {
   const navigate = useNavigate();
   const { data: marketOverview, isLoading: isMarketLoading, error: marketError } = useMarketOverview();
+  const { data: isHealthy } = useHealthCheck();
 
   if (isMarketLoading) {
     return (
@@ -33,6 +35,11 @@ function HomePage() {
           <div className="text-sm text-gray-500">
             错误信息: {marketError.message}
           </div>
+          {!isHealthy && (
+            <div className="mt-4 text-sm text-orange-600">
+              🔴 后端服务健康检查失败
+            </div>
+          )}
         </CardBody>
       </Card>
     );
@@ -48,6 +55,9 @@ function HomePage() {
 
   return (
     <>
+      {/* 控制面板 */}
+      <RefreshControls />
+
       {/* TET市场制度看板 */}
       <div className="space-y-6">
         <div className="text-center">
@@ -68,7 +78,7 @@ function HomePage() {
 
       {/* 波动率排行榜 */}
       <div className="space-y-4">
-        <VolatilityRanking limit={10} />
+        <VolatilityRanking limit={20} />
         <div className="text-center">
           <Button
             color="primary"
@@ -90,7 +100,7 @@ function HomePage() {
             signalType="buy"
             title="买入信号榜单"
             icon="📈"
-            limit={10}
+            limit={20}
           />
           <div className="text-center">
             <Button
@@ -111,7 +121,7 @@ function HomePage() {
             signalType="sell"
             title="卖出信号榜单"
             icon="📉"
-            limit={10}
+            limit={20}
           />
           <div className="text-center">
             <Button
@@ -132,7 +142,7 @@ function HomePage() {
             signalType="all"
             title="全部信号榜单"
             icon="📊"
-            limit={10}
+            limit={25}
           />
           <div className="text-center">
             <Button

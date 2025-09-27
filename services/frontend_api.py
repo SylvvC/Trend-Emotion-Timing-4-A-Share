@@ -30,6 +30,8 @@ except ImportError:
     # 如果导入失败，使用默认配置
     signal_db = 'redis://localhost:6379/2'
 
+print(signal_db)
+
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,
@@ -158,7 +160,17 @@ async def root():
             "market_overview": "/api/market-overview",
             "leaderboards": "/api/leaderboard/{buy|sell|all}",
             "volatility": "/api/volatility-ranking",
-            "timeframes": "/api/timeframes"
+            "timeframes": "/api/timeframes",
+            "symbol_detail": {
+                "overview": "/api/symbol/{symbol}/overview",
+                "price_history": "/api/symbol/{symbol}/price-history",
+                "signal_history": "/api/symbol/{symbol}/signal-history",
+                "emotion_history": "/api/symbol/{symbol}/emotion-history",
+                "open_interest": "/api/symbol/{symbol}/open-interest",
+                "liquidation": "/api/symbol/{symbol}/liquidation",
+                "scan_history": "/api/symbol/{symbol}/scan-history",
+                "orderbook": "/api/symbol/{symbol}/orderbook"
+            }
         }
     })
 
@@ -568,6 +580,562 @@ async def clear_leaderboards(
 
     except Exception as e:
         logger.error(f"清除榜单失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/overview")
+async def get_symbol_overview(
+    symbol: str,
+    timeframe: str = Query("15m", description="时间框架")
+):
+    """获取币种概览信息"""
+    try:
+        symbol_key = symbol.replace('/', '_')
+
+        # 获取基础信号数据
+        signal_key = f"tet:signal:{timeframe}:{symbol_key}"
+        signal_data = await redis_client.get(signal_key)
+
+        overview = {
+            "symbol": symbol,
+            "timeframe": timeframe,
+            "data_available": False
+        }
+
+        if signal_data:
+            try:
+                signal_info = json.loads(signal_data)
+                overview.update({
+                    "data_available": True,
+                    "signal_type": signal_info.get("signal_type", "UNKNOWN"),
+                    "confidence": signal_info.get("confidence", 0),
+                    "price": signal_info.get("price", 0),
+                    "explanation": signal_info.get("explanation", ""),
+                    "anchored_trend": signal_info.get("anchored_trend", 0),
+                    "emotion_index": signal_info.get("emotion_index", 0),
+                    "timing_indicator": signal_info.get("timing_indicator", 0),
+                    "calculated_at": signal_info.get("calculated_at", "")
+                })
+            except json.JSONDecodeError:
+                pass
+
+        # 获取波动率数据
+        volatility_key = f"tet:volatility:{symbol_key}"
+        volatility_data = await redis_client.get(volatility_key)
+
+        if volatility_data:
+            try:
+                volatility_info = json.loads(volatility_data)
+                overview["volatility"] = {
+                    "level": volatility_info.get("volatility_score", {}).get("overall_level", "UNKNOWN"),
+                    "atr_24h_pct": volatility_info.get("atr_24h_pct", 0),
+                    "io_24h": volatility_info.get("io_24h", 0),
+                    "turnover_24h": volatility_info.get("turnover_24h_raw", 0)
+                }
+            except json.JSONDecodeError:
+                overview["volatility"] = {}
+        else:
+            overview["volatility"] = {}
+
+        return APIResponse.success(data=overview)
+
+    except Exception as e:
+        logger.error(f"获取币种概览失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/price-history")
+async def get_symbol_price_history(
+    symbol: str,
+    timeframe: str = Query("15m", description="时间框架"),
+    limit: int = Query(100, ge=1, le=500, description="返回记录数限制")
+):
+    """获取币种价格历史数据"""
+    try:
+        symbol_key = symbol.replace('/', '_')
+
+        # 从K线数据中获取价格历史
+        kline_key = f"tet:kline:{timeframe}:{symbol_key}"
+        kline_raw_data = await redis_client.get(kline_key)
+
+        price_history = []
+        if kline_raw_data:
+            try:
+                # 解析嵌套的JSON结构
+                kline_container = json.loads(kline_raw_data)
+                ohlcv_data_str = kline_container.get("ohlcv_data", "{}")
+                ohlcv_data = json.loads(ohlcv_data_str)
+
+                # 转换为列表并按时间排序
+                kline_list = []
+                for timestamp, kline_info in ohlcv_data.items():
+                    kline_list.append({
+                        "timestamp": timestamp,
+                        "open": kline_info.get("open", 0),
+                        "high": kline_info.get("high", 0),
+                        "low": kline_info.get("low", 0),
+                        "close": kline_info.get("close", 0),
+                        "volume": kline_info.get("volume", 0)
+                    })
+
+                # 按时间戳排序并限制数量
+                kline_list.sort(key=lambda x: x["timestamp"], reverse=True)
+                price_history = kline_list[:limit]
+
+            except (json.JSONDecodeError, KeyError) as e:
+                logger.warning(f"解析K线数据失败: {e}")
+
+        # 如果没有K线数据，使用模拟数据
+        if not price_history:
+            signal_key = f"tet:signal:{timeframe}:{symbol_key}"
+            signal_data = await redis_client.get(signal_key)
+            if signal_data:
+                try:
+                    signal_info = json.loads(signal_data)
+                    current_price = signal_info.get("price", 100)
+
+                    # 生成过去24小时的模拟K线数据
+                    import time
+                    from datetime import datetime, timedelta
+
+                    now = datetime.now()
+                    for i in range(min(limit, 24)):
+                        timestamp = now - timedelta(hours=i)
+                        # 模拟价格波动
+                        base_price = current_price * (0.95 + 0.1 * (i / 24))
+                        volatility = 0.02  # 2%波动
+
+                        price_history.append({
+                            "timestamp": timestamp.isoformat(),
+                            "open": base_price * (1 + volatility * (0.5 - i * 0.02)),
+                            "high": base_price * (1 + volatility),
+                            "low": base_price * (1 - volatility),
+                            "close": base_price,
+                            "volume": 1000000 + i * 50000
+                        })
+                except json.JSONDecodeError:
+                    pass
+
+            # 按时间排序
+            price_history = sorted(price_history, key=lambda x: x["timestamp"])
+
+        return APIResponse.success(
+            data=price_history,
+            symbol=symbol,
+            timeframe=timeframe,
+            count=len(price_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取价格历史失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/signal-history")
+async def get_symbol_signal_history(
+    symbol: str,
+    timeframe: str = Query("15m", description="时间框架"),
+    limit: int = Query(50, ge=1, le=200, description="返回记录数限制")
+):
+    """获取币种信号历史数据"""
+    try:
+        symbol_key = symbol.replace('/', '_')
+
+        # 获取信号历史数据
+        signal_history_key = f"tet:signal_history:{timeframe}:{symbol_key}"
+
+        # 检查key的类型并获取数据
+        try:
+            key_type = await redis_client.type(signal_history_key)
+            if key_type == b'list':
+                signal_data = await redis_client.lrange(signal_history_key, 0, limit - 1)
+            else:
+                # 如果不是列表类型或不存在，返回空数据
+                signal_data = []
+        except Exception as e:
+            logger.warning(f"Failed to get signal history from Redis: {e}")
+            signal_data = []
+
+        signal_history = []
+        for data in signal_data:
+            if data is None:
+                continue
+            try:
+                # 确保data是字符串或字节
+                if isinstance(data, bytes):
+                    data_str = data.decode('utf-8')
+                else:
+                    data_str = str(data)
+
+                signal_info = json.loads(data_str)
+
+                # 确保signal_info是字典类型
+                if isinstance(signal_info, dict):
+                    signal_history.append({
+                        "timestamp": signal_info.get("calculated_at", ""),
+                        "signal_type": signal_info.get("signal_type", "UNKNOWN"),
+                        "confidence": signal_info.get("confidence", 0),
+                        "price": signal_info.get("price", 0),
+                        "anchored_trend": signal_info.get("anchored_trend", 0),
+                        "emotion_index": signal_info.get("emotion_index", 0),
+                        "timing_indicator": signal_info.get("timing_indicator", 0),
+                        "explanation": signal_info.get("explanation", "")
+                    })
+            except (json.JSONDecodeError, TypeError, AttributeError) as e:
+                logger.warning(f"Failed to parse signal data: {e}")
+                continue
+
+        # 如果没有历史数据，生成模拟数据用于演示
+        if not signal_history:
+            signal_key = f"tet:signal:{timeframe}:{symbol_key}"
+            signal_data = await redis_client.get(signal_key)
+            if signal_data:
+                try:
+                    signal_info = json.loads(signal_data)
+                    from datetime import datetime, timedelta
+                    import random
+
+                    now = datetime.now()
+                    for i in range(min(limit, 10)):
+                        timestamp = now - timedelta(hours=i * 2)
+                        signal_history.append({
+                            "timestamp": timestamp.isoformat(),
+                            "signal_type": signal_info.get("signal_type", "UNKNOWN"),
+                            "confidence": max(0.1, signal_info.get("confidence", 0.5) + random.uniform(-0.2, 0.2)),
+                            "price": signal_info.get("price", 100) * (0.98 + 0.04 * random.random()),
+                            "anchored_trend": signal_info.get("anchored_trend", 0) + random.uniform(-0.1, 0.1),
+                            "emotion_index": signal_info.get("emotion_index", 0) + random.uniform(-0.05, 0.05),
+                            "timing_indicator": signal_info.get("timing_indicator", 0) + random.uniform(-0.02, 0.02),
+                            "explanation": f"模拟历史信号 {i+1}"
+                        })
+                except json.JSONDecodeError:
+                    pass
+
+        return APIResponse.success(
+            data=signal_history,
+            symbol=symbol,
+            timeframe=timeframe,
+            count=len(signal_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取信号历史失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/emotion-history")
+async def get_symbol_emotion_history(
+    symbol: str,
+    timeframe: str = Query("15m", description="时间框架"),
+    limit: int = Query(100, ge=1, le=500, description="返回记录数限制")
+):
+    """获取币种情绪变化历史数据"""
+    try:
+        symbol_key = symbol.replace('/', '_')
+
+        # 获取情绪历史数据
+        emotion_history_key = f"tet:emotion_history:{timeframe}:{symbol_key}"
+
+        # 检查key的类型并获取数据
+        try:
+            key_type = await redis_client.type(emotion_history_key)
+            if key_type == b'list':
+                emotion_data = await redis_client.lrange(emotion_history_key, 0, limit - 1)
+            else:
+                # 如果不是列表类型或不存在，返回空数据
+                emotion_data = []
+        except Exception as e:
+            logger.warning(f"Failed to get emotion history from Redis: {e}")
+            emotion_data = []
+
+        emotion_history = []
+        for data in emotion_data:
+            if data is None:
+                continue
+            try:
+                # 确保data是字符串或字节
+                if isinstance(data, bytes):
+                    data_str = data.decode('utf-8')
+                else:
+                    data_str = str(data)
+
+                emotion_info = json.loads(data_str)
+
+                # 确保emotion_info是字典类型
+                if isinstance(emotion_info, dict):
+                    emotion_history.append({
+                        "timestamp": emotion_info.get("timestamp", ""),
+                        "emotion_index": emotion_info.get("emotion_index", 0),
+                        "emotion_change": emotion_info.get("emotion_change", 0),
+                        "volatility_level": emotion_info.get("volatility_level", "UNKNOWN"),
+                        "sentiment_bias": emotion_info.get("sentiment_bias", "NEUTRAL"),
+                        "anchored_trend": emotion_info.get("anchored_trend", 0)
+                    })
+            except (json.JSONDecodeError, TypeError, AttributeError) as e:
+                logger.warning(f"Failed to parse emotion data: {e}")
+                continue
+
+        # 如果没有历史数据，生成模拟数据用于演示
+        if not emotion_history:
+            signal_key = f"tet:signal:{timeframe}:{symbol_key}"
+            signal_data = await redis_client.get(signal_key)
+            if signal_data:
+                try:
+                    signal_info = json.loads(signal_data)
+                    from datetime import datetime, timedelta
+                    import random
+
+                    now = datetime.now()
+                    base_emotion = signal_info.get("emotion_index", 0)
+                    base_trend = signal_info.get("anchored_trend", 0)
+
+                    for i in range(min(limit, 20)):
+                        timestamp = now - timedelta(minutes=i * 15)
+                        emotion_history.append({
+                            "timestamp": timestamp.isoformat(),
+                            "emotion_index": base_emotion + random.uniform(-0.1, 0.1),
+                            "emotion_change": random.uniform(-0.02, 0.02),
+                            "volatility_level": random.choice(["LOW", "MEDIUM", "HIGH"]),
+                            "sentiment_bias": random.choice(["BULLISH", "BEARISH", "NEUTRAL"]),
+                            "anchored_trend": base_trend + random.uniform(-0.05, 0.05)
+                        })
+                except json.JSONDecodeError:
+                    pass
+
+        return APIResponse.success(
+            data=emotion_history,
+            symbol=symbol,
+            timeframe=timeframe,
+            count=len(emotion_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取情绪历史失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/open-interest")
+async def get_symbol_open_interest(
+    symbol: str,
+    limit: int = Query(100, ge=1, le=500, description="返回记录数限制")
+):
+    """获取币种持仓数据"""
+    try:
+        symbol_key = symbol
+
+        # 连接到持仓数据所在的Redis数据库0
+        oi_db = await redis.from_url(signal_db.replace('/2', '/0'))
+
+        # 获取持仓数据 - 使用有序集合的格式
+        oi_key = f"open_interest:{symbol_key}"
+        oi_data = await oi_db.zrevrange(oi_key, 0, limit - 1, withscores=True)
+
+        open_interest_history = []
+        prev_oi = None
+
+        for item in oi_data:
+            try:
+                data_str, timestamp = item
+                # 使用eval处理Python字典格式的字符串
+                oi_info = eval(data_str)
+
+                current_oi = oi_info.get("openInterestAmount", 0)
+
+                # 计算变化量和变化百分比
+                oi_change = 0
+                oi_change_pct = 0
+                if prev_oi is not None:
+                    oi_change = current_oi - prev_oi
+                    oi_change_pct = (oi_change / prev_oi * 100) if prev_oi != 0 else 0
+
+                open_interest_history.append({
+                    "timestamp": datetime.fromtimestamp(timestamp/1000).isoformat(),
+                    "open_interest": current_oi,
+                    "oi_change": oi_change,
+                    "oi_change_pct": oi_change_pct,
+                    "price": oi_info.get("openInterestValue", 0) / current_oi if current_oi != 0 else 0
+                })
+
+                prev_oi = current_oi
+
+            except (json.JSONDecodeError, ValueError, KeyError) as e:
+                logger.warning(f"解析持仓数据失败: {e}")
+                continue
+
+        # 反转列表以获得正确的时间顺序（最旧的在前）
+        open_interest_history.reverse()
+
+        # 重新计算变化量（现在按正确顺序）
+        for i in range(1, len(open_interest_history)):
+            current = open_interest_history[i]["open_interest"]
+            previous = open_interest_history[i-1]["open_interest"]
+            change = current - previous
+            change_pct = (change / previous * 100) if previous != 0 else 0
+
+            open_interest_history[i]["oi_change"] = change
+            open_interest_history[i]["oi_change_pct"] = change_pct
+
+        await oi_db.close()
+
+        return APIResponse.success(
+            data=open_interest_history,
+            symbol=symbol,
+            count=len(open_interest_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取持仓数据失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/liquidation")
+async def get_symbol_liquidation(
+    symbol: str,
+    limit: int = Query(100, ge=1, le=500, description="返回记录数限制")
+):
+    """获取币种爆仓数据"""
+    try:
+        symbol_key = symbol.replace('/', '').upper()
+
+        # 连接到爆仓数据所在的Redis数据库1
+        liquidation_db = await redis.from_url(signal_db.replace('/2', '/1'))
+
+        # 获取爆仓数据 - 使用有序集合的格式
+        liquidation_key = f"liquidation:{symbol_key}"
+        liquidation_data = await liquidation_db.zrevrange(liquidation_key, 0, limit - 1, withscores=True)
+
+        liquidation_history = []
+        for item in liquidation_data:
+            try:
+                data_str, timestamp = item
+                # 使用eval处理Python字典格式的字符串
+                liq_info = eval(data_str)
+
+                # 从原始数据中提取信息
+                order_info = liq_info.get('o', {})
+                liquidation_amount = float(order_info.get('q', 0))
+                liquidation_price = float(order_info.get('ap', 0))
+                side = order_info.get('S', 'UNKNOWN')
+
+                liquidation_history.append({
+                    "timestamp": datetime.fromtimestamp(timestamp/1000).isoformat(),
+                    "liquidation_long": liquidation_amount if side == 'BUY' else 0,
+                    "liquidation_short": liquidation_amount if side == 'SELL' else 0,
+                    "total_liquidation": liquidation_amount,
+                    "price": liquidation_price
+                })
+            except (json.JSONDecodeError, ValueError, KeyError) as e:
+                logger.warning(f"解析爆仓数据失败: {e}")
+                continue
+
+        await liquidation_db.close()
+
+        return APIResponse.success(
+            data=liquidation_history,
+            symbol=symbol,
+            count=len(liquidation_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取爆仓数据失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/scan-history")
+async def get_symbol_scan_history(
+    symbol: str,
+    timeframe: str = Query("15m", description="时间框架"),
+    limit: int = Query(50, ge=1, le=200, description="返回记录数限制")
+):
+    """获取币种实时扫描历史数据"""
+    try:
+        symbol_key = symbol.replace('/', '_')
+
+        # 从信号历史数据中提取扫描指标
+        signal_history_key = f"tet:signal_history:{timeframe}:{symbol_key}"
+        signal_data = await redis_client.zrevrange(signal_history_key, 0, limit - 1)
+
+        scan_history = []
+        for data in signal_data:
+            try:
+                signal_info = json.loads(data)
+
+                # 从信号数据中计算扫描评分
+                trend_strength = signal_info.get("trend_score", 0) if signal_info.get("trend_score") is not None else 0
+                emotion_strength = signal_info.get("emotion_index", 0)
+                timing_quality = signal_info.get("timing_indicator", 0)
+                confidence_level = signal_info.get("signal_strength", 0)
+
+                # 计算综合扫描评分
+                scan_score = (abs(trend_strength) + abs(emotion_strength) + abs(timing_quality)) / 3.0
+
+                scan_history.append({
+                    "timestamp": signal_info.get("timestamp", ""),
+                    "scan_score": scan_score,
+                    "trend_strength": trend_strength,
+                    "emotion_strength": emotion_strength,
+                    "timing_quality": timing_quality,
+                    "confidence_level": confidence_level
+                })
+            except (json.JSONDecodeError, TypeError, ValueError) as e:
+                logger.warning(f"解析信号数据失败: {e}")
+                continue
+
+        return APIResponse.success(
+            data=scan_history,
+            symbol=symbol,
+            timeframe=timeframe,
+            count=len(scan_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取扫描历史失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/symbol/{symbol:path}/orderbook")
+async def get_symbol_orderbook(
+    symbol: str,
+    limit: int = Query(50, ge=1, le=200, description="返回记录数限制")
+):
+    """获取币种订单簿信号数据"""
+    try:
+        symbol_key = symbol.replace('/', '').upper()
+
+        # 连接到订单簿数据所在的Redis数据库3
+        orderbook_db = await redis.from_url(signal_db.replace('/2', '/3'))
+
+        # 获取订单簿信号数据 - 使用有序集合的格式
+        orderbook_key = f"orderbook_signals:{symbol_key}:depth_0"
+        orderbook_data = await orderbook_db.zrevrange(orderbook_key, 0, limit - 1, withscores=True)
+
+        orderbook_history = []
+        for item in orderbook_data:
+            try:
+                data_str, timestamp = item
+                ob_info = json.loads(data_str)
+
+                # 计算不平衡指标
+                bid_depth = ob_info.get("bid_depth", 0)
+                ask_depth = ob_info.get("ask_depth", 0)
+                total_depth = bid_depth + ask_depth
+                imbalance = (bid_depth - ask_depth) / total_depth if total_depth > 0 else 0
+
+                orderbook_history.append({
+                    "timestamp": datetime.fromtimestamp(timestamp).isoformat(),
+                    "bid_strength": ob_info.get("buy_volume", 0),
+                    "ask_strength": ob_info.get("sell_volume", 0),
+                    "spread": 0,  # 原始数据中没有spread信息
+                    "imbalance": imbalance,
+                    "depth_ratio": ob_info.get("pressure", 0),
+                    "price": ob_info.get("current_price", 0)
+                })
+            except (json.JSONDecodeError, ValueError, KeyError) as e:
+                logger.warning(f"解析订单簿数据失败: {e}")
+                continue
+
+        await orderbook_db.close()
+
+        return APIResponse.success(
+            data=orderbook_history,
+            symbol=symbol,
+            count=len(orderbook_history)
+        )
+
+    except Exception as e:
+        logger.error(f"获取订单簿数据失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/health")

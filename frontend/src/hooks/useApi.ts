@@ -7,6 +7,8 @@ export const queryKeys = {
   timeframes: ['timeframes'] as const,
   leaderboard: (type: SignalType, timeframe: Timeframe) => ['leaderboard', type, timeframe] as const,
   volatilityRanking: (limit: number) => ['volatilityRanking', limit] as const,
+  liquidationRanking: (limit: number) => ['liquidationRanking', limit] as const,
+  openInterestRanking: (limit: number) => ['openInterestRanking', limit] as const,
   marketOverview: (timeframes: Timeframe[]) => ['marketOverview', timeframes] as const,
   health: ['health'] as const,
 };
@@ -35,6 +37,26 @@ export function useVolatilityRanking(limit: number = 50) {
   return useQuery({
     queryKey: queryKeys.volatilityRanking(limit),
     queryFn: () => TETApiService.getVolatilityRanking(limit),
+    staleTime: 30 * 1000, // 30 seconds
+    refetchInterval: 60 * 1000, // 1 minute
+  });
+}
+
+// Liquidation Ranking Query
+export function useLiquidationRanking(limit: number = 50) {
+  return useQuery({
+    queryKey: queryKeys.liquidationRanking(limit),
+    queryFn: () => TETApiService.getLiquidationRanking(limit),
+    staleTime: 30 * 1000, // 30 seconds
+    refetchInterval: 60 * 1000, // 1 minute
+  });
+}
+
+// Open Interest Ranking Query
+export function useOpenInterestRanking(limit: number = 50) {
+  return useQuery({
+    queryKey: queryKeys.openInterestRanking(limit),
+    queryFn: () => TETApiService.getOpenInterestRanking(limit),
     staleTime: 30 * 1000, // 30 seconds
     refetchInterval: 60 * 1000, // 1 minute
   });

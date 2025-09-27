@@ -4,7 +4,21 @@
       "Bash(dir:*)",
       "Bash(python:*)",
       "Bash(find:*)",
-      "Bash(redis-cli:*)"
+      "Bash(redis-cli:*)",
+      "Bash(npm install:*)",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTCUSDT/open-interest?limit=5\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTCUSDT/liquidation?limit=5\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTCUSDT/orderbook?limit=5\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTC/USDT/open-interest?limit=3\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTCUSDT/liquidation?limit=3\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTCUSDT/orderbook?limit=3\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTC%2FUSDT/open-interest?limit=3\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTC%2FUSDT/liquidation?limit=3\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTC%2FUSDT/scan-history?timeframe=15m&limit=3\")",
+      "Bash(echo:*)",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTC%2FUSDT/price-history?timeframe=15m&limit=3\")",
+      "Bash(curl \"http://localhost:8002/api/symbol/BTC/USDT/price-history?timeframe=15m&limit=3\")",
+      "Bash(curl http://localhost:5173)"
     ],
     "deny": [],
     "ask": []

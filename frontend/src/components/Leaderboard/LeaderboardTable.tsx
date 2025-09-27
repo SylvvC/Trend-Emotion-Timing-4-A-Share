@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Table,
   TableHeader,
@@ -7,7 +8,8 @@ import {
   TableRow,
   TableCell,
   Chip,
-  Tooltip
+  Tooltip,
+  Button
 } from '@nextui-org/react';
 import type { LeaderboardItem } from '../../types';
 
@@ -17,10 +19,16 @@ interface LeaderboardTableProps {
 }
 
 export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
+  const navigate = useNavigate();
+
   const getSignalColor = (signalType: string) => {
     if (signalType.includes('BUY')) return 'success';
     if (signalType.includes('SELL')) return 'danger';
     return 'default';
+  };
+
+  const handleSymbolClick = (symbol: string) => {
+    navigate(`/symbol/${encodeURIComponent(symbol)}`);
   };
 
   const formatPrice = (price: number) => {
@@ -69,9 +77,15 @@ export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
               </span>
             </TableCell>
             <TableCell>
-              <span className="font-bold text-gray-800">
-                {item.symbol}
-              </span>
+              <Button
+                variant="light"
+                color="primary"
+                size="sm"
+                className="font-bold text-gray-800 hover:text-blue-600 min-w-0 h-auto p-1"
+                onPress={() => handleSymbolClick(item.symbol)}
+              >
+                {item.symbol} 📊
+              </Button>
             </TableCell>
             <TableCell>
               <span className="tet-timing font-mono">

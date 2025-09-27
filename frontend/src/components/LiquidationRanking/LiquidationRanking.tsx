@@ -13,7 +13,7 @@ import {
   Spinner
 } from '@nextui-org/react';
 import { useLiquidationRanking } from '../../hooks/useApi';
-import type { LiquidationItem } from '../../types';
+import type { LiquidationRankingItem } from '../../types';
 
 interface LiquidationRankingProps {
   limit?: number;
@@ -84,7 +84,7 @@ export function LiquidationRanking({ limit = 50 }: LiquidationRankingProps) {
             <TableColumn>价格影响</TableColumn>
           </TableHeader>
           <TableBody>
-            {liquidationData.map((item: LiquidationItem) => (
+            {liquidationData.map((item: LiquidationRankingItem) => (
               <TableRow key={item.symbol}>
                 <TableCell>
                   <div className="flex items-center gap-2">

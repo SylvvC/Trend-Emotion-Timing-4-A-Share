@@ -13,7 +13,7 @@ import {
   Spinner
 } from '@nextui-org/react';
 import { useOpenInterestRanking } from '../../hooks/useApi';
-import type { OpenInterestItem } from '../../types';
+import type { OpenInterestRankingItem } from '../../types';
 
 interface OpenInterestRankingProps {
   limit?: number;
