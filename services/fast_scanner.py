@@ -326,12 +326,12 @@ class FastScanner:
             logger.info("ℹ️ 增强指标未开启：使用标准指标计算链路")
         self.am = AnchoringMechanism()
         
-        self.scan_interval = 60
+        self.scan_interval = 5
         self.is_running = False
         
         # 并发优化参数
         self.batch_size = 10
-        self.max_concurrent_batches = 5
+        self.max_concurrent_batches = 15
         self.semaphore = Semaphore(self.max_concurrent_batches)
         
         # 线程池用于CPU密集型计算

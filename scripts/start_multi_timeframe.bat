@@ -14,16 +14,18 @@ echo [1] Quick mode - 15m + 1h dual timeframe
 echo [2] Full mode - 15m + 30m + 1h triple timeframe
 echo [3] All mode - 15m + 30m + 1h + 4h quad timeframe
 echo [4] Custom mode
+echo [5] Scanner-only mode (only fast_scanner)
 echo [0] Exit
 echo.
 
-set /p choice="Please choose (0-4): "
+set /p choice="Please choose (0-5): "
 
 if "%choice%"=="0" goto :end
 if "%choice%"=="1" goto :quick
 if "%choice%"=="2" goto :full
 if "%choice%"=="3" goto :all
 if "%choice%"=="4" goto :custom
+if "%choice%"=="5" goto :scanner_only
 goto :invalid
 
 :quick
@@ -66,6 +68,18 @@ for %%i in (%timeframes%) do (
 )
 goto :finish
 
+:scanner_only
+echo.
+echo Scanner-only mode - Enter timeframes to scan
+echo Supported: 15m, 30m, 1h, 4h
+echo Example: 15m 1h (separated by spaces)
+echo.
+set /p timeframes="Please enter timeframes: "
+for %%i in (%timeframes%) do (
+    call :start_scanner_only_timeframe %%i
+)
+goto :finish
+
 :start_timeframe
 set tf=%1
 echo.
@@ -85,6 +99,19 @@ start "TET-Dashboard-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & 
 
 echo Success: %tf% timeframe services started
 timeout /t 3 /nobreak > nul
+goto :eof
+
+:start_scanner_only_timeframe
+set tf=%1
+echo.
+echo Starting scanner-only for %tf% timeframe...
+echo.
+
+echo Fast scanner service (%tf%) [no data updater, no dashboard]
+start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% & pause"
+
+echo Success: %tf% timeframe scanner started
+timeout /t 2 /nobreak > nul
 goto :eof
 
 :finish

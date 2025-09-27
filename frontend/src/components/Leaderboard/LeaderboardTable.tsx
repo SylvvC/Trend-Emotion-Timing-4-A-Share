@@ -49,7 +49,7 @@ export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
   }
 
   return (
-    <Table aria-label="信号榜单" className="min-h-[400px]">
+    <Table aria-label="信号榜单">
       <TableHeader>
         <TableColumn>排名</TableColumn>
         <TableColumn>交易对</TableColumn>
