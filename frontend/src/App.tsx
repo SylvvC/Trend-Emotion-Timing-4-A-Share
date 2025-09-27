@@ -1,6 +1,6 @@
 import React from 'react';
 import { MainLayout } from './components/Layout/MainLayout';
-import { RefreshControls } from './components/ControlPanel/RefreshControls';
+import { HealthStatus } from './components/ControlPanel/RefreshControls';
 import { MarketRegimeCards } from './components/MarketOverview/MarketRegimeCards';
 import { MarketAnalysis } from './components/MarketOverview/MarketAnalysis';
 import { TimeframeTable } from './components/MarketOverview/TimeframeTable';
@@ -61,7 +61,7 @@ function App() {
   return (
     <MainLayout>
       {/* 控制面板 */}
-      <RefreshControls />
+      <HealthStatus />
 
       {/* TET市场制度看板 */}
       <div className="space-y-6">
@@ -69,10 +69,6 @@ function App() {
           <h2 className="text-2xl font-bold text-gray-800 mb-2">
             🌍 TET市场制度看板
           </h2>
-          <div className="flex items-center justify-center gap-2 text-sm text-gray-600">
-            <div className={`w-2 h-2 rounded-full ${isHealthy ? 'bg-green-500' : 'bg-red-500'}`} />
-            <span>服务状态: {isHealthy ? '正常' : '异常'}</span>
-          </div>
         </div>
 
         {/* 市场制度卡片 */}

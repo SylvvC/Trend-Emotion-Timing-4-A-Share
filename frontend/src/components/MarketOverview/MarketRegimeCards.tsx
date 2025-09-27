@@ -60,7 +60,7 @@ export function MarketRegimeCards({ marketOverview }: MarketRegimeCardsProps) {
             color={getRegimeColor(summary.dominant_regime)}
             variant="solid"
             size="lg"
-            className="mb-2 font-bold"
+            className="mb-2 font-bold mx-auto"
           >
             {summary.dominant_regime}
           </Chip>
@@ -79,7 +79,7 @@ export function MarketRegimeCards({ marketOverview }: MarketRegimeCardsProps) {
             color={getHealthColor(summary.market_health)}
             variant="solid"
             size="lg"
-            className="mb-2 font-bold"
+            className="mb-2 font-bold mx-auto"
           >
             {summary.market_health}
           </Chip>
@@ -98,7 +98,7 @@ export function MarketRegimeCards({ marketOverview }: MarketRegimeCardsProps) {
             color={getSentimentColor(summary.sentiment_bias)}
             variant="solid"
             size="lg"
-            className="mb-2 font-bold"
+            className="mb-2 font-bold mx-auto"
           >
             {summary.sentiment_bias}
           </Chip>

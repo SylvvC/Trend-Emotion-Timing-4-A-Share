@@ -1,11 +1,5 @@
 import { create } from 'zustand';
-import type { AppStore, Timeframe, SignalType, RefreshSettings } from '../types';
-
-const DEFAULT_REFRESH_SETTINGS: RefreshSettings = {
-  enabled: true,
-  interval: 30,
-  countdown: 30,
-};
+import type { AppStore, Timeframe, SignalType } from '../types';
 
 export const useAppStore = create<AppStore>()((set, get) => ({
   timeframeBySignal: {
@@ -13,7 +7,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     sell: (localStorage.getItem('activeSellTimeframe') as Timeframe) || '15m',
     all: (localStorage.getItem('activeAllTimeframe') as Timeframe) || '15m',
   },
-  refreshSettings: DEFAULT_REFRESH_SETTINGS,
   selectedSignalType: 'all',
 
   setSignalTimeframe: (type: SignalType, timeframe: Timeframe) => {
@@ -26,35 +19,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     localStorage.setItem(`active${type.charAt(0).toUpperCase() + type.slice(1)}Timeframe`, timeframe);
   },
 
-  setRefreshSettings: (settings: Partial<RefreshSettings>) => {
-    set((state) => ({
-      refreshSettings: {
-        ...state.refreshSettings,
-        ...settings,
-      },
-    }));
-  },
-
   setSelectedSignalType: (type: SignalType) => {
     set({ selectedSignalType: type });
-  },
-
-  toggleRefresh: () => {
-    set((state) => ({
-      refreshSettings: {
-        ...state.refreshSettings,
-        enabled: !state.refreshSettings.enabled,
-        countdown: state.refreshSettings.enabled ? 0 : state.refreshSettings.interval,
-      },
-    }));
-  },
-
-  updateCountdown: (countdown: number) => {
-    set((state) => ({
-      refreshSettings: {
-        ...state.refreshSettings,
-        countdown,
-      },
-    }));
   },
 }));

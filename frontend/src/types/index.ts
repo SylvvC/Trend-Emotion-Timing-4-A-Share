@@ -80,20 +80,10 @@ export interface MarketOverview {
 export type SignalType = 'buy' | 'sell' | 'all';
 export type Timeframe = '15m' | '1h' | '4h' | '1d';
 
-export interface RefreshSettings {
-  enabled: boolean;
-  interval: number;
-  countdown: number;
-}
-
 export interface AppStore {
   timeframeBySignal: Record<SignalType, Timeframe>;
-  refreshSettings: RefreshSettings;
   selectedSignalType: SignalType;
 
   setSignalTimeframe: (type: SignalType, timeframe: Timeframe) => void;
-  setRefreshSettings: (settings: Partial<RefreshSettings>) => void;
   setSelectedSignalType: (type: SignalType) => void;
-  toggleRefresh: () => void;
-  updateCountdown: (countdown: number) => void;
 }
