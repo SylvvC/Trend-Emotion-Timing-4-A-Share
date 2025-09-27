@@ -10,7 +10,11 @@ Enhancements:
   writes one file per symbol named by the symbol (e.g., BTC_USDT.png).
 """
 import sys
-sys.path.append("../")
+import os
+# Add the project root directory to the path
+current_dir = os.path.dirname(os.path.abspath(__file__))  # analysis/
+project_root = os.path.dirname(current_dir)  # trend_emotion_timing/
+sys.path.insert(0, project_root)
 import argparse
 import asyncio
 import json
@@ -23,11 +27,12 @@ import pandas as pd
 
 try:
     # Load defaults and Redis URL from unified config (respects .env)
-    from core.config import config as tet_config, DEFAULT_SYMBOLS as TET_DEFAULT_SYMBOLS
-except Exception:
+    from core.config import config as tet_config
+    from core.config import DEFAULT_SYMBOLS as TET_DEFAULT_SYMBOLS
+except Exception as e:
+    print(f"Warning: Could not import config: {e}")
     tet_config = None
     TET_DEFAULT_SYMBOLS = []
-
 
 def load_default_symbols() -> List[str]:
     """Load default symbols from environment or core.config fallback.
@@ -42,9 +47,11 @@ def load_default_symbols() -> List[str]:
         parts = [s.strip() for s in raw.split(",") if s.strip()]
         if parts:
             return parts
-    if TET_DEFAULT_SYMBOLS:
 
+    if TET_DEFAULT_SYMBOLS:
         return list(TET_DEFAULT_SYMBOLS)
+
+    # Fallback defaults (only used if config import fails)
     return [
         "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
         "ADA/USDT", "DOGE/USDT", "DOT/USDT", "AVAX/USDT",

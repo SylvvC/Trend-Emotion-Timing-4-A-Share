@@ -1,0 +1,124 @@
+import React from 'react';
+import {
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+  Chip,
+  Tooltip
+} from '@nextui-org/react';
+import type { LeaderboardItem } from '../../types';
+
+interface LeaderboardTableProps {
+  data: LeaderboardItem[];
+  isLoading?: boolean;
+}
+
+export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
+  const getSignalColor = (signalType: string) => {
+    if (signalType.includes('BUY')) return 'success';
+    if (signalType.includes('SELL')) return 'danger';
+    return 'default';
+  };
+
+  const formatPrice = (price: number) => {
+    return `$${price.toFixed(6)}`;
+  };
+
+  const truncateText = (text: string, maxLength: number = 25) => {
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center p-8">
+        <div className="animate-pulse text-gray-500">加载中...</div>
+      </div>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <div className="text-center p-8 text-gray-500">
+        暂无数据
+      </div>
+    );
+  }
+
+  return (
+    <Table aria-label="信号榜单" className="min-h-[400px]">
+      <TableHeader>
+        <TableColumn>排名</TableColumn>
+        <TableColumn>交易对</TableColumn>
+        <TableColumn>时机指标</TableColumn>
+        <TableColumn>锚定趋势</TableColumn>
+        <TableColumn>情绪指数</TableColumn>
+        <TableColumn>信号类型</TableColumn>
+        <TableColumn>价格</TableColumn>
+        <TableColumn>说明</TableColumn>
+      </TableHeader>
+      <TableBody>
+        {data.map((item) => (
+          <TableRow key={`${item.symbol}-${item.rank}`}>
+            <TableCell>
+              <span className="rank-gradient text-lg font-bold">
+                #{item.rank}
+              </span>
+            </TableCell>
+            <TableCell>
+              <span className="font-bold text-gray-800">
+                {item.symbol}
+              </span>
+            </TableCell>
+            <TableCell>
+              <span className="tet-timing font-mono">
+                {(item.timing_indicator || item.score).toFixed(3)}
+              </span>
+            </TableCell>
+            <TableCell>
+              <span className="tet-trend font-mono">
+                {item.anchored_trend.toFixed(3)}
+              </span>
+            </TableCell>
+            <TableCell>
+              <span className="tet-emotion font-mono">
+                {item.emotion_index.toFixed(3)}
+              </span>
+            </TableCell>
+            <TableCell>
+              <Chip
+                color={getSignalColor(item.signal_type)}
+                variant="solid"
+                size="sm"
+              >
+                {item.signal_type}
+              </Chip>
+            </TableCell>
+            <TableCell>
+              <span className="font-mono">
+                {formatPrice(item.price)}
+              </span>
+            </TableCell>
+            <TableCell>
+              {item.explanation ? (
+                <Tooltip
+                  content={item.explanation}
+                  className="max-w-md"
+                >
+                  <span className="cursor-help text-blue-600 hover:text-blue-800">
+                    {truncateText(item.explanation)}
+                  </span>
+                </Tooltip>
+              ) : (
+                <span className="text-gray-400">无说明</span>
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

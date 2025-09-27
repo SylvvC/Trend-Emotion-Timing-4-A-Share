@@ -286,7 +286,7 @@ class FastScanner:
         self.futures_trader = None
 
         # 交易风控参数 (如果未提供则使用默认值)
-        self.max_positions = max_positions if max_positions is not None else 5
+        self.max_positions = max_positions if max_positions is not None else 10
         self.stop_loss_pct = stop_loss_pct if stop_loss_pct is not None else 0.03  # 3%
         self.take_profit_pct = take_profit_pct if take_profit_pct is not None else 0.08  # 8%
 
@@ -2146,7 +2146,7 @@ async def main():
     parser.add_argument('--api-secret', type=str, help='币安API密文')
 
     # 风控参数
-    parser.add_argument('--max-positions', type=int, default=5, help='最大同时持仓数量 (默认: 5)')
+    parser.add_argument('--max-positions', type=int, default=10, help='最大同时持仓数量 (默认: 5)')
     parser.add_argument('--stop-loss', type=float, default=3.0, help='止损百分比 (默认: 3.0%)')
     parser.add_argument('--take-profit', type=float, default=8.0, help='止盈百分比 (默认: 8.0%)')
 

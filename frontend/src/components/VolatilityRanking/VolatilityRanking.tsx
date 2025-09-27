@@ -1,0 +1,150 @@
+import React from 'react';
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+  Chip
+} from '@nextui-org/react';
+import { useVolatilityRanking } from '../../hooks/useApi';
+import type { VolatilityItem } from '../../types';
+
+interface VolatilityRankingProps {
+  limit?: number;
+}
+
+export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
+  const { data: volatilityData = [], isLoading } = useVolatilityRanking(limit);
+
+  const getLevelColor = (level: string) => {
+    const colors = {
+      'EXTREME': 'danger',
+      'HIGH': 'warning',
+      'MEDIUM': 'primary',
+      'LOW': 'success',
+      'MINIMAL': 'default'
+    } as const;
+
+    return colors[level as keyof typeof colors] || 'default';
+  };
+
+  const formatTurnover = (turnover: number) => {
+    if (turnover > 0) {
+      return `${turnover.toFixed(2)}x`;
+    }
+    return 'N/A';
+  };
+
+  const formatPrice = (price: number) => {
+    return `$${price.toFixed(6)}`;
+  };
+
+  if (isLoading) {
+    return (
+      <Card className="tet-card">
+        <CardHeader>
+          <h2 className="text-xl font-semibold">📈 波动率排行榜</h2>
+        </CardHeader>
+        <CardBody>
+          <div className="flex justify-center items-center p-8">
+            <div className="animate-pulse text-gray-500">加载中...</div>
+          </div>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="tet-card">
+      <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+        <h2 className="text-xl font-semibold text-gray-700">
+          📈 波动率排行榜（TOP {Math.min(limit, volatilityData.length)}）
+        </h2>
+      </CardHeader>
+      <CardBody className="p-6">
+        {volatilityData.length > 0 ? (
+          <>
+            <Table aria-label="波动率排行榜" className="min-h-[400px]">
+              <TableHeader>
+                <TableColumn>排名</TableColumn>
+                <TableColumn>交易对</TableColumn>
+                <TableColumn>波动等级</TableColumn>
+                <TableColumn>波动评分</TableColumn>
+                <TableColumn>ATR 24h%</TableColumn>
+                <TableColumn>IO 24h%</TableColumn>
+                <TableColumn>换手率</TableColumn>
+                <TableColumn>当前价格</TableColumn>
+              </TableHeader>
+              <TableBody>
+                {volatilityData.slice(0, limit).map((item: VolatilityItem) => (
+                  <TableRow key={`${item.symbol}-${item.rank}`}>
+                    <TableCell>
+                      <span className="rank-gradient text-lg font-bold">
+                        #{item.rank}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-bold text-gray-800">
+                        {item.symbol}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        color={getLevelColor(item.level)}
+                        variant="solid"
+                        size="sm"
+                      >
+                        {item.level}
+                      </Chip>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-mono font-semibold">
+                        {item.score.toFixed(1)}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-mono">
+                        {item.atr_24h_pct.toFixed(2)}%
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`font-mono ${
+                        item.io_24h >= 0 ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {item.io_24h >= 0 ? '+' : ''}{item.io_24h.toFixed(2)}%
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-mono">
+                        {formatTurnover(item.turnover_24h_raw)}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-mono">
+                        {formatPrice(item.current_price)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            {/* 数据统计信息 */}
+            <div className="mt-4 text-center text-sm text-gray-500">
+              显示 {Math.min(limit, volatilityData.length)} 条波动率记录
+            </div>
+          </>
+        ) : (
+          <div className="text-center p-8 text-gray-500">
+            暂无波动率数据
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}

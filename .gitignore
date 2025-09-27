@@ -212,3 +212,4 @@ plots/*
 *.log
 
 *.pub
+*.png
