@@ -1,6 +1,6 @@
 import React from 'react';
 import { MainLayout } from './components/Layout/MainLayout';
-import { HealthStatus } from './components/ControlPanel/RefreshControls';
+import { RefreshControls } from './components/ControlPanel/RefreshControls';
 import { MarketRegimeCards } from './components/MarketOverview/MarketRegimeCards';
 import { MarketAnalysis } from './components/MarketOverview/MarketAnalysis';
 import { TimeframeTable } from './components/MarketOverview/TimeframeTable';
@@ -61,7 +61,7 @@ function App() {
   return (
     <MainLayout>
       {/* 控制面板 */}
-      <HealthStatus />
+      <RefreshControls />
 
       {/* TET市场制度看板 */}
       <div className="space-y-6">
