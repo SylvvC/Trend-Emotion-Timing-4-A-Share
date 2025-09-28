@@ -50,12 +50,60 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
   if (isLoading) {
     return (
       <Card className="tet-card">
-        <CardHeader>
-          <h2 className="text-xl font-semibold">📈 波动率排行榜</h2>
+        <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+          <h2 className="text-xl font-semibold text-gray-700">
+            📈 波动率排行榜
+          </h2>
         </CardHeader>
-        <CardBody>
-          <div className="flex justify-center items-center p-8">
-            <div className="animate-pulse text-gray-500">加载中...</div>
+        <CardBody className="p-6">
+          <div className="space-y-4">
+            {/* 加载状态的表格骨架 */}
+            <Table aria-label="加载中的波动率排行榜" className="min-h-[400px]">
+              <TableHeader>
+                <TableColumn>排名</TableColumn>
+                <TableColumn>交易对</TableColumn>
+                <TableColumn>波动等级</TableColumn>
+                <TableColumn>波动评分</TableColumn>
+                <TableColumn>ATR 24h%</TableColumn>
+                <TableColumn>IO 24h%</TableColumn>
+                <TableColumn>换手率</TableColumn>
+                <TableColumn>当前价格</TableColumn>
+              </TableHeader>
+              <TableBody>
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-8 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-20 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-6 w-16 rounded-full"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-12 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-16 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-12 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-16 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-20 rounded"></div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <div className="text-center">
+              <div className="animate-pulse text-gray-500">正在加载波动率数据...</div>
+            </div>
           </div>
         </CardBody>
       </Card>

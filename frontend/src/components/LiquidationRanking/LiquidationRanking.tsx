@@ -50,8 +50,57 @@ export function LiquidationRanking({ limit = 50 }: LiquidationRankingProps) {
   if (isLoading) {
     return (
       <Card className="tet-card">
-        <CardBody className="flex justify-center items-center p-8">
-          <Spinner size="lg" label="正在加载爆仓数据..." />
+        <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50">
+          <h2 className="text-xl font-semibold text-gray-700">
+            💥 爆仓排行榜
+          </h2>
+        </CardHeader>
+        <CardBody className="p-6">
+          <div className="space-y-4">
+            {/* 加载状态的表格骨架 */}
+            <Table aria-label="加载中的爆仓排行榜" className="min-h-[400px]">
+              <TableHeader>
+                <TableColumn>排名</TableColumn>
+                <TableColumn>交易对</TableColumn>
+                <TableColumn>爆仓类型</TableColumn>
+                <TableColumn>爆仓金额(USDT)</TableColumn>
+                <TableColumn>爆仓价格</TableColumn>
+                <TableColumn>24h爆仓量</TableColumn>
+                <TableColumn>更新时间</TableColumn>
+              </TableHeader>
+              <TableBody>
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-8 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-20 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-6 w-16 rounded-full"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-16 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-16 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-12 rounded"></div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="animate-pulse bg-gray-200 h-4 w-20 rounded"></div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <div className="text-center">
+              <div className="animate-pulse text-gray-500">正在加载爆仓数据...</div>
+            </div>
+          </div>
         </CardBody>
       </Card>
     );

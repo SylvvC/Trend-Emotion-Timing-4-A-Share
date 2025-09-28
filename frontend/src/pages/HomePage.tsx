@@ -1,54 +1,12 @@
 import React from 'react';
-import { MarketRegimeCards } from '../components/MarketOverview/MarketRegimeCards';
-import { MarketAnalysis } from '../components/MarketOverview/MarketAnalysis';
-import { TimeframeTable } from '../components/MarketOverview/TimeframeTable';
+import { MarketOverviewSection } from '../components/MarketOverview/MarketOverviewSection';
 import { LeaderboardSection } from '../components/Leaderboard/LeaderboardSection';
 import { VolatilityRanking } from '../components/VolatilityRanking/VolatilityRanking';
-import { useMarketOverview, useHealthCheck } from '../hooks/useApi';
-import { Card, CardBody, Spinner } from '@nextui-org/react';
+import { useHealthCheck } from '../hooks/useApi';
+import { Card, CardBody } from '@nextui-org/react';
 
 function HomePage() {
-  const { data: marketOverview, isLoading: isMarketLoading, error: marketError } = useMarketOverview();
   const { data: isHealthy } = useHealthCheck();
-
-  if (isMarketLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <Spinner size="lg" label="正在加载TET分析数据..." />
-      </div>
-    );
-  }
-
-  if (marketError) {
-    return (
-      <Card className="tet-card">
-        <CardBody className="text-center p-8">
-          <div className="text-red-500 text-lg font-semibold mb-2">
-            ⚠️ 数据加载失败
-          </div>
-          <p className="text-gray-600 mb-4">
-            无法连接到TET分析服务，请检查后端服务是否正常运行。
-          </p>
-          <div className="text-sm text-gray-500">
-            错误信息: {marketError.message}
-          </div>
-          {!isHealthy && (
-            <div className="mt-4 text-sm text-orange-600">
-              🔴 后端服务健康检查失败
-            </div>
-          )}
-        </CardBody>
-      </Card>
-    );
-  }
-
-  if (!marketOverview) {
-    return (
-      <div className="text-center text-gray-500">
-        暂无市场数据
-      </div>
-    );
-  }
 
   return (
     <>
@@ -69,17 +27,7 @@ function HomePage() {
       </Card>
 
       {/* TET市场制度看板 */}
-      <div className="space-y-6">
-
-        {/* 市场制度卡片 */}
-        <MarketRegimeCards marketOverview={marketOverview} />
-
-        {/* TET综合分析 */}
-        <MarketAnalysis marketOverview={marketOverview} />
-
-        {/* 多时间框架制度分布表格 */}
-        <TimeframeTable marketOverview={marketOverview} />
-      </div>
+      <MarketOverviewSection />
 
       {/* 波动率排行榜 */}
       <VolatilityRanking limit={20} />
