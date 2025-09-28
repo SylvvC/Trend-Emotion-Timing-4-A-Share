@@ -140,58 +140,95 @@ function SymbolDetailPage() {
             </h3>
           </CardHeader>
           <CardBody>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="text-center">
-                <div className="text-sm text-gray-600">信号类型</div>
-                <Chip color={getSignalColor(overview.signal_type)} variant="solid" size="lg">
-                  {overview.signal_type}
-                </Chip>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-gray-600">当前价格</div>
-                <div className="text-lg font-bold font-mono">{formatPrice(overview.price)}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-gray-600">时机指标</div>
-                <div className="text-lg font-bold font-mono tet-timing">
-                  {overview.timing_indicator.toFixed(3)}
+            {/* 核心信息区域 */}
+            <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">信号类型</div>
+                  <Chip color={getSignalColor(overview.signal_type)} variant="solid" size="lg" className="w-full justify-center">
+                    {overview.signal_type}
+                  </Chip>
                 </div>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-gray-600">置信度</div>
-                <div className="text-lg font-bold">{(overview.confidence * 100).toFixed(1)}%</div>
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">当前价格</div>
+                  <div className="text-xl font-bold font-mono text-gray-900">{formatPrice(overview.price)}</div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">置信度</div>
+                  <div className="flex items-center space-x-2">
+                    <div className="text-xl font-bold text-blue-600">{(overview.confidence * 100).toFixed(1)}%</div>
+                    <div className="flex-1 bg-gray-200 rounded-full h-2">
+                      <div
+                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${overview.confidence * 100}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">波动率水平</div>
+                  <div className="flex items-center space-x-2">
+                    <Chip
+                      color={overview.volatility?.level === 'HIGH' ? 'danger' : overview.volatility?.level === 'MEDIUM' ? 'warning' : 'success'}
+                      variant="solid"
+                      size="sm"
+                    >
+                      {overview.volatility?.level || 'N/A'}
+                    </Chip>
+                    {overview.volatility?.value && (
+                      <span className="text-sm font-mono text-gray-600">({(overview.volatility.value * 100).toFixed(2)}%)</span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <Divider className="my-4" />
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center">
-                <div className="text-sm text-gray-600">锚定趋势</div>
-                <div className="text-lg font-bold font-mono tet-trend">
-                  {overview.anchored_trend.toFixed(3)}
+            {/* 技术指标区域 */}
+            <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-6">
+              <h4 className="text-sm uppercase tracking-wider text-gray-700 font-semibold mb-4">技术指标</h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-white rounded-lg p-4 shadow-sm border-l-4 border-green-500">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">锚定趋势</div>
+                  <div className="text-2xl font-bold font-mono tet-trend">
+                    {overview.anchored_trend.toFixed(4)}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    {overview.anchored_trend > 0 ? '📈 上升趋势' : '📉 下降趋势'}
+                  </div>
                 </div>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-gray-600">情绪指数</div>
-                <div className="text-lg font-bold font-mono tet-emotion">
-                  {overview.emotion_index.toFixed(3)}
+                <div className="bg-white rounded-lg p-4 shadow-sm border-l-4 border-blue-500">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">情绪指数</div>
+                  <div className="text-2xl font-bold font-mono tet-emotion">
+                    {overview.emotion_index.toFixed(4)}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    {overview.emotion_index > 0.5 ? '😊 积极情绪' : overview.emotion_index > 0 ? '😐 中性情绪' : '😟 消极情绪'}
+                  </div>
                 </div>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-gray-600">波动率水平</div>
-                <Chip color="warning" variant="bordered">{overview.volatility.level}</Chip>
+                <div className="bg-white rounded-lg p-4 shadow-sm border-l-4 border-purple-500">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">时机指标</div>
+                  <div className="text-2xl font-bold font-mono tet-timing">
+                    {overview.timing_indicator.toFixed(4)}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    {overview.timing_indicator > 0.6 ? '🎯 最佳时机' : overview.timing_indicator > 0.3 ? '⚡ 适中时机' : '⏰ 等待时机'}
+                  </div>
+                </div>
               </div>
             </div>
 
             {overview.explanation && (
-              <>
-                <Divider className="my-4" />
-                <div>
-                  <div className="text-sm text-gray-600 mb-2">信号说明</div>
-                  <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">{overview.explanation}</p>
+              <div className="mt-6">
+                <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl p-6 border border-amber-200">
+                  <div className="flex items-center space-x-2 mb-3">
+                    <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
+                    <h4 className="text-sm uppercase tracking-wider text-amber-700 font-semibold">信号说明</h4>
+                  </div>
+                  <div className="bg-white rounded-lg p-4 shadow-sm">
+                    <p className="text-gray-800 leading-relaxed">{overview.explanation}</p>
+                  </div>
                 </div>
-              </>
+              </div>
             )}
           </CardBody>
         </Card>
@@ -203,9 +240,10 @@ function SymbolDetailPage() {
           <h3 className="text-lg font-semibold">📈 指标图表</h3>
         </CardHeader>
         <CardBody>
-          <Tabs aria-label="charts" size="sm" color="primary" variant="underlined">
-            <Tab key="charts" title="图表">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Tabs aria-label="charts" size="md" color="primary" variant="underlined" className="w-full">
+            {/* 指标 Tab */}
+            <Tab key="indicators" title="🎯 指标">
+              <div className="space-y-6">
                 {/* 价格走势 */}
                 <Card className="tet-card">
                   <CardHeader>
@@ -226,105 +264,165 @@ function SymbolDetailPage() {
                   </CardBody>
                 </Card>
 
-                {/* 持仓量图表 */}
-                <Card className="tet-card">
-                  <CardHeader>
-                    <h3 className="text-lg font-semibold">📊 持仓量 (OI)</h3>
-                  </CardHeader>
-                  <CardBody>
-                    {oiLoading ? (
-                      <div className="flex justify-center items-center h-64">
-                        <Spinner size="md" />
-                      </div>
-                    ) : openInterest && openInterest.length > 0 ? (
-                      <LineChart data={openInterest} dataKey="open_interest" color="#f59e0b" label="持仓量" />
-                    ) : (
-                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
-                        暂无持仓量数据
-                      </div>
-                    )}
-                  </CardBody>
-                </Card>
+                {/* 核心指标对比区域 - 情绪、时机、趋势 */}
+                <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6">
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                    <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                    核心指标对比分析
+                  </h4>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* 情绪指数图表 */}
+                    <Card className="tet-card border-2 border-green-200">
+                      <CardHeader className="bg-green-50">
+                        <h3 className="text-lg font-semibold text-green-700">😊 情绪指数</h3>
+                      </CardHeader>
+                      <CardBody>
+                        {emotionLoading ? (
+                          <div className="flex justify-center items-center h-64">
+                            <Spinner size="md" />
+                          </div>
+                        ) : emotionHistory && emotionHistory.length > 0 ? (
+                          <LineChart data={emotionHistory} dataKey="emotion_index" color="#10b981" label="情绪指数" />
+                        ) : (
+                          <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                            暂无情绪数据
+                          </div>
+                        )}
+                      </CardBody>
+                    </Card>
 
-                {/* 情绪指数图表 */}
-                <Card className="tet-card">
-                  <CardHeader>
-                    <h3 className="text-lg font-semibold">😊 情绪指数</h3>
-                  </CardHeader>
-                  <CardBody>
-                    {emotionLoading ? (
-                      <div className="flex justify-center items-center h-64">
-                        <Spinner size="md" />
-                      </div>
-                    ) : emotionHistory && emotionHistory.length > 0 ? (
-                      <LineChart data={emotionHistory} dataKey="emotion_index" color="#10b981" label="情绪指数" />
-                    ) : (
-                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
-                        暂无情绪数据
-                      </div>
-                    )}
-                  </CardBody>
-                </Card>
+                    {/* 趋势指标（扫描历史）*/}
+                    <Card className="tet-card border-2 border-blue-200">
+                      <CardHeader className="bg-blue-50">
+                        <h3 className="text-lg font-semibold text-blue-700">📊 趋势指标</h3>
+                      </CardHeader>
+                      <CardBody>
+                        {scanLoading ? (
+                          <div className="flex justify-center items-center h-64">
+                            <Spinner size="md" />
+                          </div>
+                        ) : scanHistory && scanHistory.length > 0 ? (
+                          <LineChart data={scanHistory} dataKey="scan_score" color="#3b82f6" label="趋势评分" />
+                        ) : (
+                          <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                            暂无趋势数据
+                          </div>
+                        )}
+                      </CardBody>
+                    </Card>
 
-                {/* 爆仓图表 */}
-                <Card className="tet-card">
-                  <CardHeader>
-                    <h3 className="text-lg font-semibold">💥 爆仓总额</h3>
-                  </CardHeader>
-                  <CardBody>
-                    {liquidationLoading ? (
-                      <div className="flex justify-center items-center h-64">
-                        <Spinner size="md" />
-                      </div>
-                    ) : liquidation && liquidation.length > 0 ? (
-                      <LineChart data={liquidation} dataKey="total_liquidation" color="#ef4444" label="爆仓总额" />
-                    ) : (
-                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
-                        暂无爆仓数据
-                      </div>
-                    )}
-                  </CardBody>
-                </Card>
+                    {/* 时机指标（订单簿）*/}
+                    <Card className="tet-card border-2 border-purple-200">
+                      <CardHeader className="bg-purple-50">
+                        <h3 className="text-lg font-semibold text-purple-700">⚡ 时机指标</h3>
+                      </CardHeader>
+                      <CardBody>
+                        {orderbookLoading ? (
+                          <div className="flex justify-center items-center h-64">
+                            <Spinner size="md" />
+                          </div>
+                        ) : orderbook && orderbook.length > 0 ? (
+                          <LineChart data={orderbook} dataKey="imbalance" color="#8b5cf6" label="时机信号" />
+                        ) : (
+                          <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                            暂无时机数据
+                          </div>
+                        )}
+                      </CardBody>
+                    </Card>
+                  </div>
+                </div>
+              </div>
+            </Tab>
 
-                {/* 扫描历史图表 */}
-                <Card className="tet-card">
-                  <CardHeader>
-                    <h3 className="text-lg font-semibold">🔍 实时扫描</h3>
-                  </CardHeader>
-                  <CardBody>
-                    {scanLoading ? (
-                      <div className="flex justify-center items-center h-64">
-                        <Spinner size="md" />
-                      </div>
-                    ) : scanHistory && scanHistory.length > 0 ? (
-                      <LineChart data={scanHistory} dataKey="scan_score" color="#8dd1e1" label="扫描评分" />
-                    ) : (
-                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
-                        暂无扫描数据
-                      </div>
-                    )}
-                  </CardBody>
-                </Card>
+            {/* 其他 Tab */}
+            <Tab key="others" title="📊 其他">
+              <div className="space-y-6">
+                {/* 持仓量和爆仓数据 */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* 持仓量图表 */}
+                  <Card className="tet-card">
+                    <CardHeader>
+                      <h3 className="text-lg font-semibold">📊 持仓量 (OI)</h3>
+                    </CardHeader>
+                    <CardBody>
+                      {oiLoading ? (
+                        <div className="flex justify-center items-center h-64">
+                          <Spinner size="md" />
+                        </div>
+                      ) : openInterest && openInterest.length > 0 ? (
+                        <LineChart data={openInterest} dataKey="open_interest" color="#f59e0b" label="持仓量" />
+                      ) : (
+                        <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                          暂无持仓量数据
+                        </div>
+                      )}
+                    </CardBody>
+                  </Card>
 
-                {/* 订单簿信号图表 */}
-                <Card className="tet-card">
-                  <CardHeader>
-                    <h3 className="text-lg font-semibold">📋 订单簿信号</h3>
-                  </CardHeader>
-                  <CardBody>
-                    {orderbookLoading ? (
-                      <div className="flex justify-center items-center h-64">
-                        <Spinner size="md" />
-                      </div>
-                    ) : orderbook && orderbook.length > 0 ? (
-                      <LineChart data={orderbook} dataKey="imbalance" color="#d084d0" label="订单不平衡" />
-                    ) : (
-                      <div className="text-center text-gray-500 h-64 flex items-center justify-center">
-                        暂无订单簿数据
-                      </div>
-                    )}
-                  </CardBody>
-                </Card>
+                  {/* 爆仓图表 */}
+                  <Card className="tet-card">
+                    <CardHeader>
+                      <h3 className="text-lg font-semibold">💥 爆仓总额</h3>
+                    </CardHeader>
+                    <CardBody>
+                      {liquidationLoading ? (
+                        <div className="flex justify-center items-center h-64">
+                          <Spinner size="md" />
+                        </div>
+                      ) : liquidation && liquidation.length > 0 ? (
+                        <LineChart data={liquidation} dataKey="total_liquidation" color="#ef4444" label="爆仓总额" />
+                      ) : (
+                        <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                          暂无爆仓数据
+                        </div>
+                      )}
+                    </CardBody>
+                  </Card>
+                </div>
+
+                {/* 实时扫描和订单簿信号 */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* 实时扫描图表 */}
+                  <Card className="tet-card">
+                    <CardHeader>
+                      <h3 className="text-lg font-semibold">🔍 实时扫描</h3>
+                    </CardHeader>
+                    <CardBody>
+                      {scanLoading ? (
+                        <div className="flex justify-center items-center h-64">
+                          <Spinner size="md" />
+                        </div>
+                      ) : scanHistory && scanHistory.length > 0 ? (
+                        <LineChart data={scanHistory} dataKey="scan_score" color="#8dd1e1" label="扫描评分" />
+                      ) : (
+                        <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                          暂无扫描数据
+                        </div>
+                      )}
+                    </CardBody>
+                  </Card>
+
+                  {/* 订单簿信号图表 */}
+                  <Card className="tet-card">
+                    <CardHeader>
+                      <h3 className="text-lg font-semibold">📋 订单簿信号</h3>
+                    </CardHeader>
+                    <CardBody>
+                      {orderbookLoading ? (
+                        <div className="flex justify-center items-center h-64">
+                          <Spinner size="md" />
+                        </div>
+                      ) : orderbook && orderbook.length > 0 ? (
+                        <LineChart data={orderbook} dataKey="imbalance" color="#d084d0" label="订单不平衡" />
+                      ) : (
+                        <div className="text-center text-gray-500 h-64 flex items-center justify-center">
+                          暂无订单簿数据
+                        </div>
+                      )}
+                    </CardBody>
+                  </Card>
+                </div>
               </div>
             </Tab>
           </Tabs>

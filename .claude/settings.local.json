@@ -18,7 +18,10 @@
       "Bash(echo:*)",
       "Bash(curl \"http://localhost:8002/api/symbol/BTC%2FUSDT/price-history?timeframe=15m&limit=3\")",
       "Bash(curl \"http://localhost:8002/api/symbol/BTC/USDT/price-history?timeframe=15m&limit=3\")",
-      "Bash(curl http://localhost:5173)"
+      "Bash(curl http://localhost:5173)",
+      "Bash(curl:*)",
+      "Bash(findstr:*)",
+      "Bash(npm run dev:*)"
     ],
     "deny": [],
     "ask": []
