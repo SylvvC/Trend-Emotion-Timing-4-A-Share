@@ -77,85 +77,33 @@ function HomePage() {
       </div>
 
       {/* 波动率排行榜 */}
-      <div className="space-y-4">
-        <VolatilityRanking limit={20} />
-        <div className="text-center">
-          <Button
-            color="primary"
-            variant="bordered"
-            size="sm"
-            onPress={() => navigate('/market-status')}
-            startContent="📊"
-          >
-            查看更多市场数据
-          </Button>
-        </div>
-      </div>
+      <VolatilityRanking limit={20} />
 
       {/* 信号榜单区域 */}
       <div className="space-y-8">
         {/* 买入信号榜单 */}
-        <div className="space-y-4">
-          <LeaderboardSection
-            signalType="buy"
-            title="买入信号榜单"
-            icon="📈"
-            limit={20}
-          />
-          <div className="text-center">
-            <Button
-              color="success"
-              variant="bordered"
-              size="sm"
-              onPress={() => navigate('/leaderboard')}
-              startContent="📈"
-            >
-              查看更多买入信号
-            </Button>
-          </div>
-        </div>
+        <LeaderboardSection
+          signalType="buy"
+          title="买入信号榜单"
+          icon="📈"
+          limit={20}
+        />
 
         {/* 卖出信号榜单 */}
-        <div className="space-y-4">
-          <LeaderboardSection
-            signalType="sell"
-            title="卖出信号榜单"
-            icon="📉"
-            limit={20}
-          />
-          <div className="text-center">
-            <Button
-              color="danger"
-              variant="bordered"
-              size="sm"
-              onPress={() => navigate('/leaderboard')}
-              startContent="📉"
-            >
-              查看更多卖出信号
-            </Button>
-          </div>
-        </div>
+        <LeaderboardSection
+          signalType="sell"
+          title="卖出信号榜单"
+          icon="📉"
+          limit={20}
+        />
 
         {/* 全部信号榜单 */}
-        <div className="space-y-4">
-          <LeaderboardSection
-            signalType="all"
-            title="全部信号榜单"
-            icon="📊"
-            limit={25}
-          />
-          <div className="text-center">
-            <Button
-              color="primary"
-              variant="bordered"
-              size="sm"
-              onPress={() => navigate('/leaderboard')}
-              startContent="📊"
-            >
-              查看完整信号榜单
-            </Button>
-          </div>
-        </div>
+        <LeaderboardSection
+          signalType="all"
+          title="全部信号榜单"
+          icon="📊"
+          limit={25}
+        />
       </div>
 
       {/* 页面底部信息 */}

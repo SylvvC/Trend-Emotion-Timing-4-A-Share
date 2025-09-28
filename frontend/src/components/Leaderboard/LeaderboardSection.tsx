@@ -5,8 +5,10 @@ import {
   CardHeader,
   Tabs,
   Tab,
-  Chip
+  Chip,
+  Button
 } from '@nextui-org/react';
+import { useNavigate } from 'react-router-dom';
 import { LeaderboardTable } from './LeaderboardTable';
 import { useLeaderboard, useTimeframes } from '../../hooks/useApi';
 import { useAppStore } from '../../stores/useAppStore';
@@ -29,6 +31,7 @@ const timeframeDisplayMap: Record<string, string> = {
 };
 
 export function LeaderboardSection({ signalType, title, icon, limit = 50 }: LeaderboardSectionProps) {
+  const navigate = useNavigate();
   const { timeframeBySignal, setSignalTimeframe } = useAppStore();
   const currentTimeframe = timeframeBySignal[signalType];
   const { data: timeframes = [] } = useTimeframes();
@@ -53,6 +56,35 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
       case 'sell': return '📉';
       case 'all': return '📊';
       default: return '📊';
+    }
+  };
+
+  const getButtonProps = () => {
+    switch (signalType) {
+      case 'buy':
+        return {
+          color: 'success' as const,
+          text: '查看更多买入信号',
+          icon: '📈'
+        };
+      case 'sell':
+        return {
+          color: 'danger' as const,
+          text: '查看更多卖出信号',
+          icon: '📉'
+        };
+      case 'all':
+        return {
+          color: 'primary' as const,
+          text: '查看完整信号榜单',
+          icon: '📊'
+        };
+      default:
+        return {
+          color: 'primary' as const,
+          text: '查看更多',
+          icon: '📊'
+        };
     }
   };
 
@@ -101,10 +133,23 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
             isLoading={isLoading}
           />
 
-          {/* 数据统计信息 */}
+          {/* 数据统计信息和查看更多按钮 */}
           {leaderboardData.length > 0 && (
-            <div className="mt-4 text-center text-sm text-gray-500">
-              显示 {leaderboardData.length} 条记录，时间框架：{timeframeDisplayMap[currentTimeframe] || currentTimeframe}
+            <div className="mt-4 text-center space-y-3">
+              <div className="text-sm text-gray-500">
+                显示 {leaderboardData.length} 条记录，时间框架：{timeframeDisplayMap[currentTimeframe] || currentTimeframe}
+              </div>
+              {limit <= 25 && (
+                <Button
+                  color={getButtonProps().color}
+                  variant="bordered"
+                  size="sm"
+                  onPress={() => navigate('/leaderboard')}
+                  startContent={getButtonProps().icon}
+                >
+                  {getButtonProps().text}
+                </Button>
+              )}
             </div>
           )}
         </div>

@@ -9,8 +9,10 @@ import {
   TableBody,
   TableRow,
   TableCell,
-  Chip
+  Chip,
+  Button
 } from '@nextui-org/react';
+import { useNavigate } from 'react-router-dom';
 import { useVolatilityRanking } from '../../hooks/useApi';
 import type { VolatilityItem } from '../../types';
 
@@ -19,6 +21,7 @@ interface VolatilityRankingProps {
 }
 
 export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
+  const navigate = useNavigate();
   const { data: volatilityData = [], isLoading } = useVolatilityRanking(limit);
 
   const getLevelColor = (level: string) => {
@@ -134,9 +137,22 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
               </TableBody>
             </Table>
 
-            {/* 数据统计信息 */}
-            <div className="mt-4 text-center text-sm text-gray-500">
-              显示 {Math.min(limit, volatilityData.length)} 条波动率记录
+            {/* 数据统计信息和查看更多按钮 */}
+            <div className="mt-4 text-center space-y-3">
+              <div className="text-sm text-gray-500">
+                显示 {Math.min(limit, volatilityData.length)} 条波动率记录
+              </div>
+              {limit < 50 && (
+                <Button
+                  color="primary"
+                  variant="bordered"
+                  size="sm"
+                  onPress={() => navigate('/market-status')}
+                  startContent="📊"
+                >
+                  查看更多市场数据
+                </Button>
+              )}
             </div>
           </>
         ) : (
