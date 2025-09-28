@@ -136,3 +136,24 @@ export function useSymbolOrderbook(symbol: string, limit: number = 50) {
     select: (data) => data.data
   });
 }
+
+// 获取时机指标历史数据（基于信号历史数据）
+export function useSymbolTimingHistory(symbol: string, timeframe: string = '15m', limit: number = 100) {
+  return useQuery<APIResponse<{ timestamp: string; timing_indicator: number }[]>>({
+    queryKey: ['symbol-timing-history', symbol, timeframe, limit],
+    queryFn: async () => {
+      const response = await axios.get(`${API_BASE_URL}/api/symbol/${encodeURIComponent(symbol)}/signal-history`, {
+        params: { timeframe, limit }
+      });
+      return response.data;
+    },
+    staleTime: 30000,
+    select: (data) => {
+      if (!data.data || !Array.isArray(data.data)) return [];
+      return data.data.map((item: any) => ({
+        timestamp: item.timestamp,
+        timing_indicator: item.timing_indicator || 0
+      }));
+    }
+  });
+}

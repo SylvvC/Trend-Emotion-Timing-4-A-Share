@@ -22,6 +22,7 @@ import {
   useSymbolLiquidation,
   useSymbolScanHistory,
   useSymbolOrderbook,
+  useSymbolTimingHistory,
 } from '../hooks/useSymbolApi';
 import { PriceChart } from '../components/Charts/PriceChart';
 import { LineChart } from '../components/Charts/LineChart';
@@ -65,6 +66,10 @@ function SymbolDetailPage() {
     selectedTimeframe,
   );
   const { data: orderbook, isLoading: orderbookLoading } = useSymbolOrderbook(decodedSymbol);
+  const { data: timingHistory, isLoading: timingLoading } = useSymbolTimingHistory(
+    decodedSymbol,
+    selectedTimeframe,
+  );
 
   const getSignalColor = (signalType: string) => {
     if (signalType?.includes('BUY')) return 'success';
@@ -311,18 +316,18 @@ function SymbolDetailPage() {
                       </CardBody>
                     </Card>
 
-                    {/* 时机指标（订单簿）*/}
+                    {/* 时机指标 */}
                     <Card className="tet-card border-2 border-purple-200">
                       <CardHeader className="bg-purple-50">
                         <h3 className="text-lg font-semibold text-purple-700">⚡ 时机指标</h3>
                       </CardHeader>
                       <CardBody>
-                        {orderbookLoading ? (
+                        {timingLoading ? (
                           <div className="flex justify-center items-center h-64">
                             <Spinner size="md" />
                           </div>
-                        ) : orderbook && orderbook.length > 0 ? (
-                          <LineChart data={orderbook} dataKey="imbalance" color="#8b5cf6" label="时机信号" />
+                        ) : timingHistory && timingHistory.length > 0 ? (
+                          <LineChart data={timingHistory} dataKey="timing_indicator" color="#8b5cf6" label="时机指标" />
                         ) : (
                           <div className="text-center text-gray-500 h-64 flex items-center justify-center">
                             暂无时机数据
