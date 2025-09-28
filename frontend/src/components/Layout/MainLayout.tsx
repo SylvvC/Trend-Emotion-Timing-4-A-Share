@@ -1,4 +1,6 @@
 import React from 'react';
+import { NavBar } from '../Navigation/NavBar';
+import { Breadcrumb } from '../Navigation/Breadcrumb';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -7,13 +9,15 @@ interface MainLayoutProps {
 export function MainLayout({ children }: MainLayoutProps) {
   return (
     <div className="min-h-screen bg-gradient-tet">
-      <div className="container mx-auto max-w-7xl px-4 py-6">
-        <header className="text-center mb-8">
-          <h1 className="text-4xl lg:text-5xl font-bold text-gray-800 mb-4 text-shadow">
-            🚀 TET综合分析仪表板 📊
-          </h1>
-        </header>
+      {/* 导航条 */}
+      <NavBar />
 
+      {/* 主体内容 */}
+      <div className="container mx-auto max-w-7xl px-4 py-6">
+        {/* 面包屑导航 */}
+        <Breadcrumb />
+
+        {/* 页面内容 */}
         <main className="space-y-8">
           {children}
         </main>

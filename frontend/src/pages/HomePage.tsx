@@ -1,16 +1,13 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { RefreshControls } from '../components/ControlPanel/RefreshControls';
 import { MarketRegimeCards } from '../components/MarketOverview/MarketRegimeCards';
 import { MarketAnalysis } from '../components/MarketOverview/MarketAnalysis';
 import { TimeframeTable } from '../components/MarketOverview/TimeframeTable';
 import { LeaderboardSection } from '../components/Leaderboard/LeaderboardSection';
 import { VolatilityRanking } from '../components/VolatilityRanking/VolatilityRanking';
 import { useMarketOverview, useHealthCheck } from '../hooks/useApi';
-import { Card, CardBody, Spinner, Button } from '@nextui-org/react';
+import { Card, CardBody, Spinner } from '@nextui-org/react';
 
 function HomePage() {
-  const navigate = useNavigate();
   const { data: marketOverview, isLoading: isMarketLoading, error: marketError } = useMarketOverview();
   const { data: isHealthy } = useHealthCheck();
 
@@ -55,16 +52,24 @@ function HomePage() {
 
   return (
     <>
-      {/* 控制面板 */}
-      <RefreshControls />
+      {/* 页面介绍卡片 */}
+      <Card className="tet-card bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200/50">
+        <CardBody className="p-6">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
+              <span className="text-2xl">🌍</span>
+              TET市场制度看板
+              <span className="text-2xl">📊</span>
+            </h1>
+            <p className="text-gray-600 text-sm">
+              实时监控市场趋势、情绪和时机指标，全方位分析加密货币市场动态
+            </p>
+          </div>
+        </CardBody>
+      </Card>
 
       {/* TET市场制度看板 */}
       <div className="space-y-6">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">
-            🌍 TET市场制度看板
-          </h2>
-        </div>
 
         {/* 市场制度卡片 */}
         <MarketRegimeCards marketOverview={marketOverview} />
