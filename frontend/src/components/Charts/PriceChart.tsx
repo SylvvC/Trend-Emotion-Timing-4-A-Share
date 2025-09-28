@@ -143,10 +143,10 @@ export function PriceChart({ data, height = 200, signalData }: PriceChartProps) 
 
     if (filteredData.length > 0) {
       if (candlestickSeriesRef.current) {
-        candlestickSeriesRef.current.setData(filteredData);
+        candlestickSeriesRef.current.setData(filteredData as any);
       }
       if (lineSeriesRef.current) {
-        lineSeriesRef.current.setData(filteredLineData);
+        lineSeriesRef.current.setData(filteredLineData as any);
       }
 
       // 自动调整视图到数据范围

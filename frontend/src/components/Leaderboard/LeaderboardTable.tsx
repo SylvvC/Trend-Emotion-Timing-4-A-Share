@@ -130,7 +130,7 @@ export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
                 className="font-bold text-gray-800 hover:text-blue-600 min-w-0 h-auto p-1"
                 onPress={() => handleSymbolClick(item.symbol)}
               >
-                {item.symbol} 📊
+                {item.symbol} <i className="material-icons-outlined align-middle text-gray-500">stacked_line_chart</i>
               </Button>
             </TableCell>
             <TableCell>

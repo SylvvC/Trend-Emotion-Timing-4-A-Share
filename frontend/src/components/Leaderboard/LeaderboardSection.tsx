@@ -17,7 +17,7 @@ import type { SignalType } from '../../types';
 interface LeaderboardSectionProps {
   signalType: SignalType;
   title: string;
-  icon: string;
+  icon?: 'buy' | 'sell' | 'all';
   limit?: number;
 }
 
@@ -52,10 +52,10 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
 
   const getSignalIcon = () => {
     switch (signalType) {
-      case 'buy': return '📈';
-      case 'sell': return '📉';
-      case 'all': return '📊';
-      default: return '📊';
+      case 'buy': return { library: 'material', name: 'trending_up' } as const;
+      case 'sell': return { library: 'material', name: 'trending_down' } as const;
+      case 'all': return { library: 'material', name: 'stacked_line_chart' } as const;
+      default: return { library: 'material', name: 'stacked_line_chart' } as const;
     }
   };
 
@@ -92,7 +92,13 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
     <Card className="tet-card">
       <CardHeader className={`${getHeaderColor()} rounded-t-2xl`}>
         <h2 className="text-xl font-semibold flex items-center gap-2">
-          {getSignalIcon()} {title}
+          {/* Icon replaced with Material Icons */}
+          <span className="text-lg">
+            <i className={`material-icons-outlined`}>
+              {getSignalIcon().name}
+            </i>
+          </span>
+          {title}
         </h2>
       </CardHeader>
       <CardBody className="p-0">
@@ -101,7 +107,7 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
           <Tabs
             aria-label="时间框架选择"
             selectedKey={currentTimeframe}
-            onSelectionChange={handleTimeframeChange}
+            onSelectionChange={(key) => handleTimeframeChange(key)}
             variant="underlined"
             classNames={{
               tabList: "gap-6 w-full relative rounded-none p-0 border-b border-divider",
@@ -145,7 +151,7 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
                   variant="bordered"
                   size="sm"
                   onPress={() => navigate('/leaderboard')}
-                  startContent={getButtonProps().icon}
+                  startContent={<i className="material-icons-outlined">arrow_forward</i>}
                 >
                   {getButtonProps().text}
                 </Button>

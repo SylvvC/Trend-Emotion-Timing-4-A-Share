@@ -1,34 +1,35 @@
 import React from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { BreadcrumbItem, Breadcrumbs } from '@nextui-org/react';
+import Icon from '../UI/Icon';
 
 interface BreadcrumbConfig {
   path: string;
   label: string;
-  icon: string;
+  icon: { library: 'material' | 'fa'; name: string };
 }
 
 const breadcrumbConfig: Record<string, BreadcrumbConfig> = {
   '/': {
     path: '/',
     label: 'Dashboard',
-    icon: '🏠'
+    icon: { library: 'material', name: 'home' },
   },
   '/leaderboard': {
     path: '/leaderboard',
     label: '信号榜单',
-    icon: '📈'
+    icon: { library: 'material', name: 'trending_up' },
   },
   '/market-status': {
     path: '/market-status',
-    label: '市场状态',
-    icon: '📊'
+    label: '市场状况',
+    icon: { library: 'material', name: 'monitoring' },
   },
   '/symbol': {
     path: '/symbol',
     label: '币种详情',
-    icon: '💰'
-  }
+    icon: { library: 'material', name: 'paid' },
+  },
 };
 
 export function Breadcrumb() {
@@ -46,7 +47,7 @@ export function Breadcrumb() {
     if (location.pathname !== '/') {
       let currentPath = '';
 
-      pathSegments.forEach((segment, index) => {
+      pathSegments.forEach((segment) => {
         currentPath += `/${segment}`;
 
         if (segment === 'symbol' && params.symbol) {
@@ -54,7 +55,7 @@ export function Breadcrumb() {
           breadcrumbs.push({
             path: currentPath,
             label: `${params.symbol}`,
-            icon: '💰'
+            icon: { library: 'material', name: 'paid' },
           });
         } else if (breadcrumbConfig[currentPath]) {
           breadcrumbs.push(breadcrumbConfig[currentPath]);
@@ -73,9 +74,8 @@ export function Breadcrumb() {
         separator="/"
         className="text-gray-600"
         classNames={{
-          list: "gap-2",
-          item: "text-gray-600 data-[current=true]:text-blue-600 data-[current=true]:font-semibold",
-          separator: "text-gray-400 px-2"
+          list: 'gap-2',
+          separator: 'text-gray-400 px-2',
         }}
       >
         {breadcrumbs.map((breadcrumb, index) => {
@@ -85,22 +85,17 @@ export function Breadcrumb() {
             <BreadcrumbItem
               key={breadcrumb.path}
               className={`flex items-center gap-1 ${
-                isLast
-                  ? 'text-blue-600 font-semibold'
-                  : 'text-gray-500 hover:text-blue-500 transition-colors'
+                isLast ? 'text-blue-600 font-semibold' : 'text-gray-500 hover:text-blue-500 transition-colors'
               }`}
             >
               {isLast ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-lg">{breadcrumb.icon}</span>
+                  <Icon library={breadcrumb.icon.library} name={breadcrumb.icon.name} className="text-lg" />
                   <span>{breadcrumb.label}</span>
                 </div>
               ) : (
-                <Link
-                  to={breadcrumb.path}
-                  className="flex items-center gap-2 hover:text-blue-600 transition-colors"
-                >
-                  <span className="text-lg">{breadcrumb.icon}</span>
+                <Link to={breadcrumb.path} className="flex items-center gap-2 hover:text-blue-600 transition-colors">
+                  <Icon library={breadcrumb.icon.library} name={breadcrumb.icon.name} className="text-lg" />
                   <span>{breadcrumb.label}</span>
                 </Link>
               )}

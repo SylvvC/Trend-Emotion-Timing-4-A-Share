@@ -80,7 +80,8 @@ function SymbolDetailPage() {
   const formatPrice = (price: number) => `$${price.toFixed(6)}`;
   const timeframes: Timeframe[] = ['15m', '1h', '4h', '1d'];
 
-  if (overviewLoading) {
+  // 局部加载处理：禁用整页阻塞加载，改为区块骨架
+  if (false && overviewLoading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
         <Spinner size="lg" label="正在加载币种详情..." />
@@ -134,6 +135,43 @@ function SymbolDetailPage() {
       </div>
 
       {/* 概览信息卡片 */}
+      {overviewLoading && (
+        <Card className="tet-card">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl">
+            <div className="animate-pulse h-6 w-40 bg-blue-200/60 rounded" />
+          </CardHeader>
+          <CardBody>
+            <div className="space-y-6">
+              <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="bg-white rounded-lg p-4 shadow-sm">
+                      <div className="animate-pulse space-y-3">
+                        <div className="h-3 w-24 bg-gray-200 rounded"></div>
+                        <div className="h-6 w-32 bg-gray-200 rounded"></div>
+                        <div className="h-4 w-16 bg-gray-200 rounded"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="bg-white rounded-2xl p-6 shadow-xl">
+                      <div className="animate-pulse space-y-3">
+                        <div className="h-3 w-20 bg-gray-200 rounded"></div>
+                        <div className="h-8 w-28 bg-gray-200 rounded"></div>
+                        <div className="h-4 w-24 bg-gray-200 rounded"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      )}
       {overview && (
         <Card className="tet-card">
           <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl">
@@ -146,7 +184,7 @@ function SymbolDetailPage() {
           </CardHeader>
           <CardBody>
             {/* 核心信息区域 */}
-            <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
+            <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6 overview-metrics">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="bg-white rounded-lg p-4 shadow-sm">
                   <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">信号类型</div>
@@ -297,9 +335,7 @@ function SymbolDetailPage() {
                   </CardHeader>
                   <CardBody>
                     {priceLoading ? (
-                      <div className="flex justify-center items-center h-64">
-                        <Spinner size="md" />
-                      </div>
+                      <div className="animate-pulse h-64 bg-gray-200 rounded" />
                     ) : priceHistory && priceHistory.length > 0 ? (
                       <PriceChart data={priceHistory} />
                     ) : (
@@ -436,9 +472,7 @@ function SymbolDetailPage() {
                     </CardHeader>
                     <CardBody>
                       {scanLoading ? (
-                        <div className="flex justify-center items-center h-64">
-                          <Spinner size="md" />
-                        </div>
+                        <div className="animate-pulse h-64 bg-gray-200 rounded" />
                       ) : scanHistory && scanHistory.length > 0 ? (
                         <LineChart data={scanHistory} dataKey="scan_score" color="#8dd1e1" label="扫描评分" />
                       ) : (
@@ -456,9 +490,7 @@ function SymbolDetailPage() {
                     </CardHeader>
                     <CardBody>
                       {orderbookLoading ? (
-                        <div className="flex justify-center items-center h-64">
-                          <Spinner size="md" />
-                        </div>
+                        <div className="animate-pulse h-64 bg-gray-200 rounded" />
                       ) : orderbook && orderbook.length > 0 ? (
                         <LineChart data={orderbook} dataKey="imbalance" color="#d084d0" label="订单不平衡" />
                       ) : (

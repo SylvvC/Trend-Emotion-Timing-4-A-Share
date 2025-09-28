@@ -414,7 +414,7 @@ class FuturesTrader:
             current_price = ticker['last']
             price_diff_pct = abs(price - current_price) / current_price * 100
 
-            if price_diff_pct > 5:  # 如果价格偏差超过5%，拒绝交易
+            if price_diff_pct > 0.5:  # 如果价格偏差超过0.5%，拒绝交易
                 logger.error(f"🚨 价格偏差过大！信号价格: {price}, 市场价格: {current_price}, "
                           f"偏差: {price_diff_pct:.2f}%，拒绝开仓")
                 return False
@@ -583,7 +583,7 @@ class FuturesTrader:
             ticker = await self.exchange.fetch_ticker(symbol)
             current_price = ticker['last']
             price_diff_pct = abs(price - current_price) / max(current_price, 1e-9) * 100
-            if price_diff_pct > 5:
+            if price_diff_pct > 0.5:
                 logger.error(f"🚨 价格偏差过大！信号价: {price}, 市场价格: {current_price}, 偏差: {price_diff_pct:.2f}%，拒绝开仓(做空)")
                 return False
             logger.info(f"✅ 价格检查通过(做空)，信号价: {price}, 市场价格: {current_price}, 偏差: {price_diff_pct:.2f}%")
@@ -1142,7 +1142,7 @@ class FuturesTrader:
                 return False
 
             price_diff_pct = abs(signal_price - current_price) / current_price * 100
-            if price_diff_pct > 5:
+            if price_diff_pct > 0.5:
                 logger.warning(f"{symbol}: 马丁加仓价格偏差过大 {price_diff_pct:.2f}%，使用市场价格")
 
             # 使用市场价格

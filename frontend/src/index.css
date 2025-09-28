@@ -62,6 +62,30 @@ body {
   background-clip: text;
 }
 
+@layer components {
+  .metric-card {
+    @apply relative overflow-hidden rounded-xl border border-slate-200 bg-white/90 backdrop-blur-sm p-4 shadow-sm hover:shadow-lg transition;
+  }
+  .metric-title {
+    @apply flex items-center gap-2 text-slate-600 text-xs uppercase tracking-wider font-semibold mb-2;
+  }
+  .metric-value {
+    @apply text-2xl font-bold font-mono;
+  }
+  .metric-value-price {
+    @apply bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent;
+  }
+  .metric-value-atr {
+    @apply text-orange-600;
+  }
+  .metric-value-io {
+    @apply text-amber-600;
+  }
+  .metric-value-turnover {
+    @apply text-teal-600;
+  }
+}
+
 .tet-trend {
   color: #1565c0;
   font-weight: 600;

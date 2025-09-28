@@ -107,16 +107,16 @@ export function LineChart({
       .sort((a, b) => a.time - b.time);
 
     if (chartData.length > 0) {
-      seriesRef.current.setData(chartData);
+      seriesRef.current.setData(chartData as any);
 
       // 自动调整/对齐视图范围
       if (chartRef.current) {
-        const lastTime = chartData[chartData.length - 1].time;
+        const lastTime = chartData[chartData.length - 1].time as any;
         if (startTime) {
           chartRef.current.timeScale().setVisibleRange({
-            from: startTime,
-            to: endTime ?? lastTime,
-          });
+            from: startTime as any,
+            to: (endTime ?? lastTime) as any,
+          } as any);
         } else {
           chartRef.current.timeScale().fitContent();
         }

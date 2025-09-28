@@ -1,21 +1,38 @@
-import React from 'react';
+import { useEffect } from 'react';
 import {
   Navbar,
   NavbarBrand,
   NavbarContent,
   NavbarItem,
-  Link,
   Button,
   Dropdown,
   DropdownTrigger,
   DropdownMenu,
-  DropdownItem
+  DropdownItem,
 } from '@nextui-org/react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import Icon from '../UI/Icon';
+
+declare const anime: any;
+
+type NavIcon = { library: 'material' | 'fa'; name: string };
 
 export function NavBar() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    if (typeof anime !== 'undefined') {
+      anime({
+        targets: '#brandPulse',
+        scale: [1, 1.08],
+        easing: 'easeInOutSine',
+        direction: 'alternate',
+        duration: 1200,
+        loop: true,
+      });
+    }
+  }, []);
 
   const isActive = (path: string) => {
     if (path === '/' && location.pathname === '/') return true;
@@ -23,47 +40,38 @@ export function NavBar() {
     return false;
   };
 
-  const navItems = [
+  const navItems: Array<{ label: string; path: string; icon: NavIcon; description: string }> = [
     {
       label: 'Dashboard',
       path: '/',
-      icon: '🏠',
-      description: '市场概览仪表板'
+      icon: { library: 'material', name: 'dashboard' },
+      description: '市场概览仪表盘',
     },
     {
       label: '信号榜单',
       path: '/leaderboard',
-      icon: '📈',
-      description: '买卖信号排行榜'
+      icon: { library: 'material', name: 'trending_up' },
+      description: '买卖信号排行榜',
     },
     {
-      label: '市场状态',
+      label: '市场状况',
       path: '/market-status',
-      icon: '📊',
-      description: '市场数据与波动率'
-    }
+      icon: { library: 'material', name: 'insights' },
+      description: '市场数据与波动率',
+    },
   ];
 
   return (
-    <Navbar
-      className="bg-white/90 backdrop-blur-md border-b border-gray-200/50 shadow-sm"
-      maxWidth="full"
-      height="4rem"
-    >
-      {/* 品牌Logo */}
+    <Navbar className="bg-white/90 backdrop-blur-md border-b border-gray-200/50 shadow-sm" maxWidth="full" height="4rem">
       <NavbarBrand>
-        <div
-          className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
-          onClick={() => navigate('/')}
-        >
-          <div className="text-2xl animate-pulse">🚀</div>
-          <div className="font-bold text-xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            TET分析平台
+        <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate('/')}> 
+          <div id="brandPulse" className="text-2xl">
+            <Icon library="material" name="rocket_launch" className="text-blue-600" />
           </div>
+          <div className="font-bold text-xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">TET分析平台</div>
         </div>
       </NavbarBrand>
 
-      {/* 桌面端导航菜单 */}
       <NavbarContent className="hidden sm:flex gap-8" justify="center">
         {navItems.map((item) => (
           <NavbarItem key={item.path}>
@@ -75,7 +83,7 @@ export function NavBar() {
               }`}
               variant="light"
               onPress={() => navigate(item.path)}
-              startContent={<span className="text-lg">{item.icon}</span>}
+              startContent={<Icon library={item.icon.library} name={item.icon.name} className="text-lg" />}
             >
               {item.label}
             </Button>
@@ -83,46 +91,27 @@ export function NavBar() {
         ))}
       </NavbarContent>
 
-      {/* 右侧操作区 */}
       <NavbarContent justify="end">
         <NavbarItem className="hidden lg:flex">
-          <Button
-            color="primary"
-            variant="flat"
-            size="sm"
-            startContent="⚡"
-            className="font-medium"
-          >
+          <Button color="primary" variant="flat" size="sm" startContent={<Icon library="material" name="refresh" />} className="font-medium">
             实时刷新
           </Button>
         </NavbarItem>
 
-        {/* 移动端菜单 */}
         <NavbarItem className="sm:hidden">
           <Dropdown>
             <DropdownTrigger>
-              <Button
-                variant="light"
-                isIconOnly
-                className="text-xl"
-              >
-                ☰
+              <Button variant="light" isIconOnly className="text-xl">
+                <Icon library="material" name="menu" />
               </Button>
             </DropdownTrigger>
-            <DropdownMenu
-              aria-label="导航菜单"
-              className="w-64"
-            >
+            <DropdownMenu aria-label="导航菜单" className="w-64">
               {navItems.map((item) => (
                 <DropdownItem
                   key={item.path}
-                  startContent={<span className="text-lg">{item.icon}</span>}
+                  startContent={<Icon library={item.icon.library} name={item.icon.name} className="text-lg" />}
                   description={item.description}
-                  className={`${
-                    isActive(item.path)
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'hover:bg-gray-50'
-                  } py-3`}
+                  className={`${isActive(item.path) ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-50'} py-3`}
                   onPress={() => navigate(item.path)}
                 >
                   <span className="font-medium">{item.label}</span>
