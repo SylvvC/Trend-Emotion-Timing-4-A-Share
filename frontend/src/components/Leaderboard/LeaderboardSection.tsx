@@ -90,20 +90,15 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
 
   return (
     <Card className="tet-card">
-      <CardHeader className={`${getHeaderColor()} rounded-t-2xl`}>
+      <CardHeader className="border-b border-gray-200 bg-transparent">
         <h2 className="text-xl font-semibold flex items-center gap-2">
-          {/* Icon replaced with Material Icons */}
-          <span className="text-lg">
-            <i className={`material-icons-outlined`}>
-              {getSignalIcon().name}
-            </i>
-          </span>
+          <i className="material-icons-outlined text-blue-600">{getSignalIcon().name}</i>
           {title}
         </h2>
       </CardHeader>
       <CardBody className="p-0">
         {/* 时间框架选择器 */}
-        <div className="p-4 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+        <div className="p-4 bg-transparent border-b border-gray-200">
           <Tabs
             aria-label="时间框架选择"
             selectedKey={currentTimeframe}

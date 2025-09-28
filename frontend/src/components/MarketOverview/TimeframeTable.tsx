@@ -79,7 +79,15 @@ export function TimeframeTable({ marketOverview }: TimeframeTableProps) {
         <h4 className="text-lg font-semibold">⏱️ 多时间框架制度分布</h4>
       </CardHeader>
       <CardBody className="pt-0">
-        <Table aria-label="时间框架制度分布">
+        <Table
+          aria-label="时间框架制度分布"
+          classNames={{
+            wrapper: 'shadow-none rounded-none bg-transparent',
+            table: 'rounded-none',
+            thead: 'bg-transparent',
+            tbody: 'bg-transparent',
+          }}
+        >
           <TableHeader>
             <TableColumn>时间框架</TableColumn>
             <TableColumn>主导制度</TableColumn>

@@ -79,13 +79,16 @@ export class TETApiService {
    * 获取波动率排行榜
    */
   static async getVolatilityRanking(limit: number = 50): Promise<VolatilityItem[]> {
-    const response = await apiClient.get<APIResponse<VolatilityItem[]>>(
-      '/api/volatility-ranking',
-      {
-        params: { limit }
-      }
-    );
-    return response.data.data || [];
+    try {
+      const response = await apiClient.get<APIResponse<VolatilityItem[]>>(
+        '/api/volatility-ranking',
+        { params: { limit } }
+      );
+      return response.data.data || [];
+    } catch (error) {
+      console.warn('Fallback: getVolatilityRanking returning [] due to error:', error);
+      return [];
+    }
   }
 
   /**
@@ -105,13 +108,16 @@ export class TETApiService {
    * 获取持仓量排行榜
    */
   static async getOpenInterestRanking(limit: number = 50): Promise<OpenInterestRankingItem[]> {
-    const response = await apiClient.get<APIResponse<any[]>>(
-      '/api/open-interest-ranking',
-      {
-        params: { limit }
-      }
-    );
-    return response.data.data || [];
+    try {
+      const response = await apiClient.get<APIResponse<OpenInterestRankingItem[]>>(
+        '/api/open-interest-ranking',
+        { params: { limit } }
+      );
+      return response.data.data || [];
+    } catch (error) {
+      console.warn('Fallback: getOpenInterestRanking returning [] due to error:', error);
+      return [];
+    }
   }
 
   /**

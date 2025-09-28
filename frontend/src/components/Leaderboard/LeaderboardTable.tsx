@@ -44,7 +44,16 @@ export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
     return (
       <div className="space-y-4">
         {/* 加载状态的表格骨架 */}
-        <Table aria-label="加载中的榜单" className="min-h-[400px]">
+        <Table
+          aria-label="加载中的榜单"
+          className="min-h-[400px]"
+          classNames={{
+            wrapper: 'shadow-none rounded-none bg-transparent',
+            table: 'rounded-none',
+            thead: 'bg-transparent',
+            tbody: 'bg-transparent',
+          }}
+        >
           <TableHeader>
             <TableColumn>排名</TableColumn>
             <TableColumn>交易对</TableColumn>
@@ -103,7 +112,15 @@ export function LeaderboardTable({ data, isLoading }: LeaderboardTableProps) {
   }
 
   return (
-    <Table aria-label="信号榜单">
+    <Table
+      aria-label="信号榜单"
+      classNames={{
+        wrapper: 'shadow-none rounded-none bg-transparent',
+        table: 'rounded-none',
+        thead: 'bg-transparent',
+        tbody: 'bg-transparent',
+      }}
+    >
       <TableHeader>
         <TableColumn>排名</TableColumn>
         <TableColumn>交易对</TableColumn>

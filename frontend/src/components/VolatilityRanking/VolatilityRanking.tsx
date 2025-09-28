@@ -12,6 +12,7 @@ import {
   Chip,
   Button
 } from '@nextui-org/react';
+import Icon from '../UI/Icon';
 import { useNavigate } from 'react-router-dom';
 import { useVolatilityRanking } from '../../hooks/useApi';
 import type { VolatilityItem } from '../../types';
@@ -50,15 +51,24 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
   if (isLoading) {
     return (
       <Card className="tet-card">
-        <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
-          <h2 className="text-xl font-semibold text-gray-700">
-            📈 波动率排行榜
+        <CardHeader className="border-b border-gray-200 bg-transparent">
+          <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
+            <Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜
           </h2>
         </CardHeader>
         <CardBody className="p-6">
           <div className="space-y-4">
             {/* 加载状态的表格骨架 */}
-            <Table aria-label="加载中的波动率排行榜" className="min-h-[400px]">
+            <Table
+              aria-label="加载中的波动率排行榜"
+              className="min-h-[400px]"
+              classNames={{
+                wrapper: 'shadow-none rounded-none bg-transparent',
+                table: 'rounded-none',
+                thead: 'bg-transparent',
+                tbody: 'bg-transparent',
+              }}
+            >
               <TableHeader>
                 <TableColumn>排名</TableColumn>
                 <TableColumn>交易对</TableColumn>
@@ -112,15 +122,24 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
 
   return (
     <Card className="tet-card">
-      <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
-        <h2 className="text-xl font-semibold text-gray-700">
-          📈 波动率排行榜（TOP {Math.min(limit, volatilityData.length)}）
+      <CardHeader className="border-b border-gray-200 bg-transparent">
+        <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
+          <Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜（TOP {Math.min(limit, volatilityData.length)}）
         </h2>
       </CardHeader>
       <CardBody className="p-6">
         {volatilityData.length > 0 ? (
           <>
-            <Table aria-label="波动率排行榜" className="min-h-[400px]">
+            <Table
+              aria-label="波动率排行榜"
+              className="min-h-[400px]"
+              classNames={{
+                wrapper: 'shadow-none rounded-none bg-transparent',
+                table: 'rounded-none',
+                thead: 'bg-transparent',
+                tbody: 'bg-transparent',
+              }}
+            >
               <TableHeader>
                 <TableColumn>排名</TableColumn>
                 <TableColumn>交易对</TableColumn>
