@@ -620,7 +620,9 @@ async def get_symbol_overview(
 
         # 获取波动率数据
         volatility_key = f"tet:volatility:{symbol_key}"
+        logger.info(f"正在获取波动率数据，键: {volatility_key}")
         volatility_data = await redis_client.get(volatility_key)
+        logger.info(f"波动率数据结果: {volatility_data}")
 
         if volatility_data:
             try:
@@ -631,9 +633,12 @@ async def get_symbol_overview(
                     "io_24h": volatility_info.get("io_24h", 0),
                     "turnover_24h": volatility_info.get("turnover_24h_raw", 0)
                 }
-            except json.JSONDecodeError:
+                logger.info(f"成功解析波动率数据: {overview['volatility']}")
+            except json.JSONDecodeError as e:
+                logger.error(f"波动率数据JSON解析失败: {e}")
                 overview["volatility"] = {}
         else:
+            logger.warning(f"未找到波动率数据，键: {volatility_key}")
             overview["volatility"] = {}
 
         return APIResponse.success(data=overview)

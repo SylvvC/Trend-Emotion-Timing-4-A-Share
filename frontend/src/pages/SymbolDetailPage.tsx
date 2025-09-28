@@ -147,7 +147,7 @@ function SymbolDetailPage() {
           <CardBody>
             {/* 核心信息区域 */}
             <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="bg-white rounded-lg p-4 shadow-sm">
                   <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">信号类型</div>
                   <Chip color={getSignalColor(overview.signal_type)} variant="solid" size="lg" className="w-full justify-center">
@@ -159,30 +159,47 @@ function SymbolDetailPage() {
                   <div className="text-xl font-bold font-mono text-gray-900">{formatPrice(overview.price)}</div>
                 </div>
                 <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">置信度</div>
-                  <div className="flex items-center space-x-2">
-                    <div className="text-xl font-bold text-blue-600">{(overview.confidence * 100).toFixed(1)}%</div>
-                    <div className="flex-1 bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${overview.confidence * 100}%` }}
-                      ></div>
-                    </div>
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">24h ATR变化率</div>
+                  <div className="text-xl font-bold font-mono text-orange-600 mb-2">
+                    {overview.volatility?.atr_24h_pct ?
+                      `${(overview.volatility.atr_24h_pct * 100).toFixed(2)}%` :
+                      'N/A'
+                    }
+                  </div>
+                  <Chip
+                    color={overview.volatility?.level === 'HIGH' ? 'danger' : overview.volatility?.level === 'MEDIUM' ? 'warning' : 'success'}
+                    variant="flat"
+                    size="sm"
+                  >
+                    {overview.volatility?.level || '等待数据'}
+                  </Chip>
+                </div>
+
+                {/* IO变化率 */}
+                <div className="bg-white rounded-lg p-4 shadow-sm">
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">IO变化率</div>
+                  <div className="text-xl font-bold font-mono text-amber-600">
+                    {overview.volatility?.io_24h ?
+                      `${(overview.volatility.io_24h * 100).toFixed(2)}%` :
+                      'N/A'
+                    }
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    24h持仓量变化
                   </div>
                 </div>
+
+                {/* 换手率 */}
                 <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">波动率水平</div>
-                  <div className="flex items-center space-x-2">
-                    <Chip
-                      color={overview.volatility?.level === 'HIGH' ? 'danger' : overview.volatility?.level === 'MEDIUM' ? 'warning' : 'success'}
-                      variant="solid"
-                      size="sm"
-                    >
-                      {overview.volatility?.level || 'N/A'}
-                    </Chip>
-                    {overview.volatility?.value && (
-                      <span className="text-sm font-mono text-gray-600">({(overview.volatility.value * 100).toFixed(2)}%)</span>
-                    )}
+                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">24h换手率</div>
+                  <div className="text-xl font-bold font-mono text-teal-600">
+                    {overview.volatility?.turnover_24h ?
+                      `${overview.volatility.turnover_24h.toFixed(2)}%` :
+                      'N/A'
+                    }
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    流动性指标
                   </div>
                 </div>
               </div>
@@ -192,31 +209,55 @@ function SymbolDetailPage() {
             <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-6">
               <h4 className="text-sm uppercase tracking-wider text-gray-700 font-semibold mb-4">技术指标</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white rounded-lg p-4 shadow-sm border-l-4 border-green-500">
-                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">锚定趋势</div>
-                  <div className="text-2xl font-bold font-mono tet-trend">
+                <div className="bg-white rounded-2xl p-6 shadow-xl border-l-4 border-emerald-500 hover:shadow-2xl transition-all duration-300">
+                  <div className="text-xs uppercase tracking-wider text-slate-600 mb-3 font-bold flex items-center gap-2">
+                    <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                    锚定趋势
+                  </div>
+                  <div className="text-3xl font-bold font-mono tet-trend mb-2">
                     {overview.anchored_trend.toFixed(4)}
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {overview.anchored_trend > 0 ? '📈 上升趋势' : '📉 下降趋势'}
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${overview.anchored_trend > 0 ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                    <div className="text-sm font-medium text-slate-600">
+                      {overview.anchored_trend > 0 ? '📈 上升趋势' : '📉 下降趋势'}
+                    </div>
                   </div>
                 </div>
-                <div className="bg-white rounded-lg p-4 shadow-sm border-l-4 border-blue-500">
-                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">情绪指数</div>
-                  <div className="text-2xl font-bold font-mono tet-emotion">
+                <div className="bg-white rounded-2xl p-6 shadow-xl border-l-4 border-blue-500 hover:shadow-2xl transition-all duration-300">
+                  <div className="text-xs uppercase tracking-wider text-slate-600 mb-3 font-bold flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    情绪指数
+                  </div>
+                  <div className="text-3xl font-bold font-mono tet-emotion mb-2">
                     {overview.emotion_index.toFixed(4)}
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {overview.emotion_index > 0.5 ? '😊 积极情绪' : overview.emotion_index > 0 ? '😐 中性情绪' : '😟 消极情绪'}
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${
+                      overview.emotion_index > 0.5 ? 'bg-green-500' :
+                      overview.emotion_index > 0 ? 'bg-yellow-500' : 'bg-red-500'
+                    }`}></div>
+                    <div className="text-sm font-medium text-slate-600">
+                      {overview.emotion_index > 0.5 ? '😊 积极情绪' : overview.emotion_index > 0 ? '😐 中性情绪' : '😟 消极情绪'}
+                    </div>
                   </div>
                 </div>
-                <div className="bg-white rounded-lg p-4 shadow-sm border-l-4 border-purple-500">
-                  <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">时机指标</div>
-                  <div className="text-2xl font-bold font-mono tet-timing">
+                <div className="bg-white rounded-2xl p-6 shadow-xl border-l-4 border-purple-500 hover:shadow-2xl transition-all duration-300">
+                  <div className="text-xs uppercase tracking-wider text-slate-600 mb-3 font-bold flex items-center gap-2">
+                    <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                    时机指标
+                  </div>
+                  <div className="text-3xl font-bold font-mono tet-timing mb-2">
                     {overview.timing_indicator.toFixed(4)}
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {overview.timing_indicator > 0.6 ? '🎯 最佳时机' : overview.timing_indicator > 0.3 ? '⚡ 适中时机' : '⏰ 等待时机'}
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${
+                      overview.timing_indicator > 0.6 ? 'bg-green-500' :
+                      overview.timing_indicator > 0.3 ? 'bg-yellow-500' : 'bg-red-500'
+                    }`}></div>
+                    <div className="text-sm font-medium text-slate-600">
+                      {overview.timing_indicator > 0.6 ? '🎯 最佳时机' : overview.timing_indicator > 0.3 ? '⚡ 适中时机' : '⏰ 等待时机'}
+                    </div>
                   </div>
                 </div>
               </div>

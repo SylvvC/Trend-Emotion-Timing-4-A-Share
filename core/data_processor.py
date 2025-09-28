@@ -11,9 +11,16 @@ import pandas as pd
 import numpy as np
 import json
 import logging
+import sys
+import os
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
-from .config import *
+
+# Add core directory to Python path
+core_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, core_dir)
+
+from config import *
 
 logger = logging.getLogger(__name__)
 
