@@ -21,7 +21,9 @@
       "Bash(curl http://localhost:5173)",
       "Bash(curl:*)",
       "Bash(findstr:*)",
-      "Bash(npm run dev:*)"
+      "Bash(npm run dev:*)",
+      "Bash(tasklist)",
+      "Bash(netstat:*)"
     ],
     "deny": [],
     "ask": []

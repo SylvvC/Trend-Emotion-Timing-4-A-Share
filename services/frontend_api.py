@@ -641,6 +641,7 @@ async def get_symbol_overview(
             logger.warning(f"未找到波动率数据，键: {volatility_key}")
             overview["volatility"] = {}
 
+
         return APIResponse.success(data=overview)
 
     except Exception as e:

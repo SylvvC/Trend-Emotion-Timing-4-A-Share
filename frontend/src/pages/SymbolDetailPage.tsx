@@ -161,8 +161,8 @@ function SymbolDetailPage() {
                 <div className="bg-white rounded-lg p-4 shadow-sm">
                   <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">24h ATR变化率</div>
                   <div className="text-xl font-bold font-mono text-orange-600 mb-2">
-                    {overview.volatility?.atr_24h_pct ?
-                      `${(overview.volatility.atr_24h_pct * 100).toFixed(2)}%` :
+                    {overview.volatility?.atr_24h_pct !== undefined ?
+                      `${overview.volatility.atr_24h_pct.toFixed(2)}%` :
                       'N/A'
                     }
                   </div>
@@ -179,8 +179,8 @@ function SymbolDetailPage() {
                 <div className="bg-white rounded-lg p-4 shadow-sm">
                   <div className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">IO变化率</div>
                   <div className="text-xl font-bold font-mono text-amber-600">
-                    {overview.volatility?.io_24h ?
-                      `${(overview.volatility.io_24h * 100).toFixed(2)}%` :
+                    {overview.volatility?.io_24h !== undefined ?
+                      `${overview.volatility.io_24h.toFixed(2)}%` :
                       'N/A'
                     }
                   </div>

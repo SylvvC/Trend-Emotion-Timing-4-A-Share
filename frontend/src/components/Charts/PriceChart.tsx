@@ -97,17 +97,23 @@ export function PriceChart({ data, height = 200, signalData }: PriceChartProps) 
       .map(item => {
         const timestamp = new Date(item.timestamp).getTime() / 1000;
 
+        // 转换数据类型
+        const open = parseFloat(String(item.open));
+        const high = parseFloat(String(item.high));
+        const low = parseFloat(String(item.low));
+        const close = parseFloat(String(item.close));
+
         // 验证数据有效性
-        if (isNaN(timestamp) || !item.open || !item.high || !item.low || !item.close) {
+        if (isNaN(timestamp) || isNaN(open) || isNaN(high) || isNaN(low) || isNaN(close)) {
           return null;
         }
 
         return {
           time: timestamp,
-          open: item.open,
-          high: item.high,
-          low: item.low,
-          close: item.close,
+          open,
+          high,
+          low,
+          close,
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
