@@ -23,7 +23,8 @@
       "Bash(findstr:*)",
       "Bash(npm run dev:*)",
       "Bash(tasklist)",
-      "Bash(netstat:*)"
+      "Bash(netstat:*)",
+      "Bash(wmic:*)"
     ],
     "deny": [],
     "ask": []

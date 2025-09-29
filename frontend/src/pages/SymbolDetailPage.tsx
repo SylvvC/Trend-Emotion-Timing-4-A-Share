@@ -32,6 +32,7 @@ function SymbolDetailPage() {
   const { symbol } = useParams<{ symbol: string }>();
   const navigate = useNavigate();
   const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('15m');
+  const [visibleSignals, setVisibleSignals] = useState<number>(10);
 
   if (!symbol) {
     return (
@@ -528,7 +529,7 @@ function SymbolDetailPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {signalHistory.slice(0, 10).map((signal, index) => (
+                  {signalHistory.slice(0, visibleSignals).map((signal, index) => (
                     <tr key={index} className="border-b">
                       <td className="p-2 font-mono text-xs">
                         {new Date(signal.timestamp).toLocaleString('zh-CN')}
@@ -548,6 +549,32 @@ function SymbolDetailPage() {
                 </tbody>
               </table>
             </div>
+            {signalHistory.length > visibleSignals && (
+              <div className="mt-4 text-center">
+                <Button
+                  color="primary"
+                  variant="bordered"
+                  size="sm"
+                  onPress={() => setVisibleSignals((v) => Math.min(v + 20, signalHistory.length))}
+                  startContent={<i className="material-icons-outlined">arrow_forward</i>}
+                >
+                  查看更多信号
+                </Button>
+              </div>
+            )}
+            {visibleSignals > 10 && (
+              <div className="mt-2 text-center">
+                <Button
+                  color="default"
+                  variant="light"
+                  size="sm"
+                  onPress={() => setVisibleSignals(10)}
+                  startContent={<i className="material-icons-outlined">expand_less</i>}
+                >
+                  收起
+                </Button>
+              </div>
+            )}
           </CardBody>
         </Card>
       )}

@@ -330,12 +330,12 @@ class FastScanner:
         self.is_running = False
         
         # 并发优化参数
-        self.batch_size = 10
-        self.max_concurrent_batches = 15
+        self.batch_size = 8
+        self.max_concurrent_batches = 25
         self.semaphore = Semaphore(self.max_concurrent_batches)
         
         # 线程池用于CPU密集型计算
-        self.thread_pool = ThreadPoolExecutor(max_workers=4)
+        self.thread_pool = ThreadPoolExecutor(max_workers=16)
         
         # 缓存预加载控制
         self.preload_cache = {}
