@@ -1,17 +1,6 @@
 import React from 'react';
-import {
-  Card,
-  CardBody,
-  CardHeader,
-  Table,
-  TableHeader,
-  TableBody,
-  TableColumn,
-  TableRow,
-  TableCell,
-  Chip,
-  Spinner
-} from '@nextui-org/react';
+import { Card, CardBody, CardHeader, Table, TableHeader, TableBody, TableColumn, TableRow, TableCell, Chip, Spinner } from '@nextui-org/react';
+import { CollapsibleSection } from '../UI/CollapsibleSection';
 import { useLiquidationRanking } from '../../hooks/useApi';
 import type { LiquidationRankingItem } from '../../types';
 
@@ -49,16 +38,14 @@ export function LiquidationRanking({ limit = 50 }: LiquidationRankingProps) {
 
   if (isLoading) {
     return (
-      <Card className="tet-card">
-        <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50">
-          <h2 className="text-xl font-semibold text-gray-700">
-            💥 爆仓排行榜
-          </h2>
-        </CardHeader>
-        <CardBody className="p-6">
+      <CollapsibleSection
+        title={<h2 className="text-xl font-semibold text-gray-700">💥 爆仓排行榜</h2>}
+        headerClassName="bg-gradient-to-r from-red-50 to-orange-50"
+        bodyClassName="p-6"
+      >
           <div className="space-y-4">
             {/* 加载状态的表格骨架 */}
-            <Table aria-label="加载中的爆仓排行榜" className="min-h-[400px]">
+            <Table aria-label="加载中的爆仓排行榜">
               <TableHeader>
                 <TableColumn>排名</TableColumn>
                 <TableColumn>交易对</TableColumn>
@@ -101,21 +88,18 @@ export function LiquidationRanking({ limit = 50 }: LiquidationRankingProps) {
               <div className="animate-pulse text-gray-500">正在加载爆仓数据...</div>
             </div>
           </div>
-        </CardBody>
-      </Card>
+      </CollapsibleSection>
     );
   }
 
   return (
-    <Card className="tet-card">
-      <CardHeader className="bg-gradient-to-r from-red-50 to-red-100 text-red-700 rounded-t-2xl">
-        <h2 className="text-xl font-semibold flex items-center gap-2">
-          💥 爆仓榜单 (24H)
-        </h2>
-      </CardHeader>
-      <CardBody className="p-0">
-        <Table
-          aria-label="爆仓数据榜单"
+    <CollapsibleSection
+      title={<h2 className="text-xl font-semibold flex items-center gap-2">💥 爆仓榜单 (24H)</h2>}
+      headerClassName="bg-gradient-to-r from-red-50 to-red-100 text-red-700 rounded-t-2xl"
+      bodyClassName="p-0"
+    >
+      <Table
+        aria-label="爆仓数据榜单"
           className="min-h-[400px]"
           classNames={{
             wrapper: "rounded-none shadow-none",
@@ -198,7 +182,6 @@ export function LiquidationRanking({ limit = 50 }: LiquidationRankingProps) {
             显示前 {liquidationData.length} 个交易对的24小时爆仓数据
           </div>
         )}
-      </CardBody>
-    </Card>
+    </CollapsibleSection>
   );
 }

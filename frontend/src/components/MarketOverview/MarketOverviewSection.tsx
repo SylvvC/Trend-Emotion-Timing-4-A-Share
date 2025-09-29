@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardBody, Spinner } from '@nextui-org/react';
 import { MarketRegimeCards } from './MarketRegimeCards';
-import { MarketAnalysis } from './MarketAnalysis';
+// 移除独立综合分析卡片，合并至顶部总览
 import { TimeframeTable } from './TimeframeTable';
 import { useMarketOverview, useHealthCheck } from '../../hooks/useApi';
 
@@ -47,17 +47,7 @@ export function MarketOverviewSection() {
           </CardBody>
         </Card>
 
-        {/* TET综合分析加载状态 */}
-        <Card className="tet-card">
-          <CardBody className="p-6">
-            <div className="flex justify-center items-center min-h-[150px]">
-              <div className="text-center">
-                <Spinner size="md" className="mb-3" />
-                <div className="text-gray-500">正在加载综合分析...</div>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
+        
 
         {/* 多时间框架表格加载状态 */}
         <Card className="tet-card">
@@ -91,8 +81,7 @@ export function MarketOverviewSection() {
       {/* 市场制度卡片 */}
       <MarketRegimeCards marketOverview={marketOverview} />
 
-      {/* TET综合分析 */}
-      <MarketAnalysis marketOverview={marketOverview} />
+      
 
       {/* 多时间框架制度分布表格 */}
       <TimeframeTable marketOverview={marketOverview} />

@@ -1,13 +1,6 @@
 import React from 'react';
-import {
-  Card,
-  CardBody,
-  CardHeader,
-  Tabs,
-  Tab,
-  Chip,
-  Button
-} from '@nextui-org/react';
+import { Tabs, Tab, Chip, Button } from '@nextui-org/react';
+import { CollapsibleSection } from '../UI/CollapsibleSection';
 import { useNavigate } from 'react-router-dom';
 import { LeaderboardTable } from './LeaderboardTable';
 import { useLeaderboard, useTimeframes } from '../../hooks/useApi';
@@ -89,14 +82,11 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
   };
 
   return (
-    <Card className="tet-card">
-      <CardHeader className="border-b border-gray-200 bg-transparent">
-        <h2 className="text-xl font-semibold flex items-center gap-2">
-          <i className="material-icons-outlined text-blue-600">{getSignalIcon().name}</i>
-          {title}
-        </h2>
-      </CardHeader>
-      <CardBody className="p-0">
+    <CollapsibleSection
+      title={<h2 className="text-xl font-semibold flex items-center gap-2"><i className="material-icons-outlined text-blue-600">{getSignalIcon().name}</i> {title}</h2>}
+      headerClassName="border-b border-gray-200 bg-transparent"
+      bodyClassName="p-0"
+    >
         {/* 时间框架选择器 */}
         <div className="p-4 bg-transparent border-b border-gray-200">
           <Tabs
@@ -154,7 +144,6 @@ export function LeaderboardSection({ signalType, title, icon, limit = 50 }: Lead
             </div>
           )}
         </div>
-      </CardBody>
-    </Card>
+    </CollapsibleSection>
   );
 }

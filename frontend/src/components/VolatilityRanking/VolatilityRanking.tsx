@@ -1,18 +1,7 @@
 import React from 'react';
-import {
-  Card,
-  CardBody,
-  CardHeader,
-  Table,
-  TableHeader,
-  TableColumn,
-  TableBody,
-  TableRow,
-  TableCell,
-  Chip,
-  Button
-} from '@nextui-org/react';
+import { CardBody, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, Chip, Button } from '@nextui-org/react';
 import Icon from '../UI/Icon';
+import { CollapsibleSection } from '../UI/CollapsibleSection';
 import { useNavigate } from 'react-router-dom';
 import { useVolatilityRanking } from '../../hooks/useApi';
 import type { VolatilityItem } from '../../types';
@@ -50,13 +39,11 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
 
   if (isLoading) {
     return (
-      <Card className="tet-card">
-        <CardHeader className="border-b border-gray-200 bg-transparent">
-          <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-            <Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜
-          </h2>
-        </CardHeader>
-        <CardBody className="p-6">
+      <CollapsibleSection
+        title={<h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2"><Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜</h2>}
+        headerClassName="border-b border-gray-200 bg-transparent"
+        bodyClassName="p-6"
+      >
           <div className="space-y-4">
             {/* 加载状态的表格骨架 */}
             <Table
@@ -115,22 +102,19 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
               <div className="animate-pulse text-gray-500">正在加载波动率数据...</div>
             </div>
           </div>
-        </CardBody>
-      </Card>
+      </CollapsibleSection>
     );
   }
 
   return (
-    <Card className="tet-card">
-      <CardHeader className="border-b border-gray-200 bg-transparent">
-        <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-          <Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜（TOP {Math.min(limit, volatilityData.length)}）
-        </h2>
-      </CardHeader>
-      <CardBody className="p-6">
-        {volatilityData.length > 0 ? (
-          <>
-            <Table
+    <CollapsibleSection
+      title={<h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2"><Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜（TOP {Math.min(limit, volatilityData.length)}）</h2>}
+      headerClassName="border-b border-gray-200 bg-transparent"
+      bodyClassName="p-6"
+    >
+      {volatilityData.length > 0 ? (
+        <>
+          <Table
               aria-label="波动率排行榜"
               className="min-h-[400px]"
               classNames={{
@@ -227,7 +211,6 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
             暂无波动率数据
           </div>
         )}
-      </CardBody>
-    </Card>
+    </CollapsibleSection>
   );
 }

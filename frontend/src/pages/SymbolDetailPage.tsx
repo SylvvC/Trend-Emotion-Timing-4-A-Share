@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Card,
@@ -26,6 +26,8 @@ import {
 } from '../hooks/useSymbolApi';
 import { PriceChart } from '../components/Charts/PriceChart';
 import { LineChart } from '../components/Charts/LineChart';
+
+import Icon from '../components/UI/Icon';
 import type { Timeframe } from '../types';
 
 function SymbolDetailPage() {
@@ -78,7 +80,7 @@ function SymbolDetailPage() {
     return 'default';
   };
 
-  const formatPrice = (price: number) => `$${price.toFixed(6)}`;
+  const formatPrice = (price: number | undefined) => price !== undefined ? `$${price.toFixed(6)}` : 'N/A';
   const timeframes: Timeframe[] = ['15m', '1h', '4h', '1d'];
 
   // 局部加载处理：禁用整页阻塞加载，改为区块骨架
@@ -95,7 +97,7 @@ function SymbolDetailPage() {
       <Card className="tet-card">
         <CardBody className="text-center p-8">
           <div className="text-red-500 text-lg font-semibold mb-2">⚠️ 数据加载失败</div>
-          <p className="text-gray-600 mb-4">无法获取 {decodedSymbol} 的详情数据</p>
+          <p className="text-gray-600 mb-4">无法获取 {decodedSymbol} 的行情数据</p>
           <Button color="primary" variant="bordered" onPress={() => navigate(-1)}>
             返回
           </Button>
@@ -137,53 +139,54 @@ function SymbolDetailPage() {
 
       {/* 概览信息卡片 */}
       {overviewLoading && (
-        <Card className="tet-card">
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl">
-            <div className="animate-pulse h-6 w-40 bg-blue-200/60 rounded" />
-          </CardHeader>
-          <CardBody>
-            <div className="space-y-6">
-              <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="bg-white rounded-lg p-4 shadow-sm">
-                      <div className="animate-pulse space-y-3">
-                        <div className="h-3 w-24 bg-gray-200 rounded"></div>
-                        <div className="h-6 w-32 bg-gray-200 rounded"></div>
-                        <div className="h-4 w-16 bg-gray-200 rounded"></div>
-                      </div>
+        <CollapsibleSection
+          title={<div className="animate-pulse h-6 w-40 bg-blue-200/60 rounded" />}
+          headerClassName="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl"
+          bodyClassName="p-6"
+        >
+          <div className="space-y-6">
+            <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="bg-white rounded-lg p-4 shadow-sm">
+                    <div className="animate-pulse space-y-3">
+                      <div className="h-3 w-24 bg-gray-200 rounded"></div>
+                      <div className="h-6 w-32 bg-gray-200 rounded"></div>
+                      <div className="h-4 w-16 bg-gray-200 rounded"></div>
                     </div>
-                  ))}
-                </div>
-              </div>
-              <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="bg-white rounded-2xl p-6 shadow-xl">
-                      <div className="animate-pulse space-y-3">
-                        <div className="h-3 w-20 bg-gray-200 rounded"></div>
-                        <div className="h-8 w-28 bg-gray-200 rounded"></div>
-                        <div className="h-4 w-24 bg-gray-200 rounded"></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             </div>
-          </CardBody>
-        </Card>
+            <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="bg-white rounded-2xl p-6 shadow-xl">
+                    <div className="animate-pulse space-y-3">
+                      <div className="h-3 w-20 bg-gray-200 rounded"></div>
+                      <div className="h-8 w-28 bg-gray-200 rounded"></div>
+                      <div className="h-4 w-24 bg-gray-200 rounded"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </CollapsibleSection>
       )}
       {overview && (
-        <Card className="tet-card">
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl">
+        <CollapsibleSection
+          title={(
             <h3 className="text-xl font-semibold flex items-center gap-2">
               🎯 信号概览
               <Chip size="sm" variant="flat" color="primary">
                 {selectedTimeframe}
               </Chip>
             </h3>
-          </CardHeader>
-          <CardBody>
+          )}
+          headerClassName="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl"
+          bodyClassName=""
+        >
             {/* 核心信息区域 */}
             <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6 overview-metrics">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -277,7 +280,7 @@ function SymbolDetailPage() {
                       overview.emotion_index > 0 ? 'bg-yellow-500' : 'bg-red-500'
                     }`}></div>
                     <div className="text-sm font-medium text-slate-600">
-                      {overview.emotion_index > 0.5 ? '😊 积极情绪' : overview.emotion_index > 0 ? '😐 中性情绪' : '😟 消极情绪'}
+                      {overview.emotion_index > 0.5 ? '😊 积极情绪' : overview.emotion_index > 0 ? '😐 中性情绪' : '😦 消极情绪'}
                     </div>
                   </div>
                 </div>
@@ -295,7 +298,7 @@ function SymbolDetailPage() {
                       overview.timing_indicator > 0.3 ? 'bg-yellow-500' : 'bg-red-500'
                     }`}></div>
                     <div className="text-sm font-medium text-slate-600">
-                      {overview.timing_indicator > 0.6 ? '🎯 最佳时机' : overview.timing_indicator > 0.3 ? '⚡ 适中时机' : '⏰ 等待时机'}
+                      {overview.timing_indicator > 0.6 ? '🎯 最佳时机' : overview.timing_indicator > 0.3 ? '⚠️ 适中时机' : '🔴 等待时机'}
                     </div>
                   </div>
                 </div>
@@ -315,16 +318,15 @@ function SymbolDetailPage() {
                 </div>
               </div>
             )}
-          </CardBody>
-        </Card>
+        </CollapsibleSection>
       )}
 
-      {/* 图表区域 */}
-      <Card className="tet-card">
-        <CardHeader>
-          <h3 className="text-lg font-semibold">📈 指标图表</h3>
-        </CardHeader>
-        <CardBody>
+      {/* 图表区域（可收缩）*/}
+      <CollapsibleSection
+        title={<h3 className="text-lg font-semibold">📊 指标图表</h3>}
+        headerClassName=""
+        bodyClassName=""
+      >
           <Tabs aria-label="charts" size="md" color="primary" variant="underlined" className="w-full">
             {/* 指标 Tab */}
             <Tab key="indicators" title="🎯 指标">
@@ -397,7 +399,7 @@ function SymbolDetailPage() {
                     {/* 时机指标 */}
                     <Card className="tet-card border-2 border-purple-200">
                       <CardHeader className="bg-purple-50">
-                        <h3 className="text-lg font-semibold text-purple-700">⚡ 时机指标</h3>
+                        <h3 className="text-lg font-semibold text-purple-700">⏰ 时机指标</h3>
                       </CardHeader>
                       <CardBody>
                         {timingLoading ? (
@@ -426,7 +428,7 @@ function SymbolDetailPage() {
                   {/* 持仓量图表 */}
                   <Card className="tet-card">
                     <CardHeader>
-                      <h3 className="text-lg font-semibold">📊 持仓量 (OI)</h3>
+                      <h3 className="text-lg font-semibold">📊 持仓量(OI)</h3>
                     </CardHeader>
                     <CardBody>
                       {oiLoading ? (
@@ -487,7 +489,7 @@ function SymbolDetailPage() {
                   {/* 订单簿信号图表 */}
                   <Card className="tet-card">
                     <CardHeader>
-                      <h3 className="text-lg font-semibold">📋 订单簿信号</h3>
+                      <h3 className="text-lg font-semibold">📚 订单簿信号</h3>
                     </CardHeader>
                     <CardBody>
                       {orderbookLoading ? (
@@ -505,16 +507,15 @@ function SymbolDetailPage() {
               </div>
             </Tab>
           </Tabs>
-        </CardBody>
-      </Card>
+      </CollapsibleSection>
 
-      {/* 信号历史表格 */}
+      {/* 信号历史表格（可收缩）*/}
       {signalHistory && signalHistory.length > 0 && (
-        <Card className="tet-card">
-          <CardHeader>
-            <h3 className="text-lg font-semibold">📋 信号历史</h3>
-          </CardHeader>
-          <CardBody>
+        <CollapsibleSection
+          title={<h3 className="text-lg font-semibold">📚 信号历史</h3>}
+          headerClassName=""
+          bodyClassName=""
+        >
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -575,14 +576,13 @@ function SymbolDetailPage() {
                 </Button>
               </div>
             )}
-          </CardBody>
-        </Card>
+        </CollapsibleSection>
       )}
 
       {/* 页面底部信息 */}
       <div className="text-center text-sm text-gray-500 mt-8 py-4 border-t border-gray-200">
         <div>
-          📅 更新时间: {new Date().toLocaleString('zh-CN')} | 🚀 TET Framework - {decodedSymbol} 详情分析
+          📮 更新时间: {new Date().toLocaleString('zh-CN')} | 🚀 TET Framework - {decodedSymbol} 详情分析
         </div>
       </div>
     </div>
@@ -590,3 +590,48 @@ function SymbolDetailPage() {
 }
 
 export default SymbolDetailPage;
+
+// CollapsibleSection 组件定义
+function CollapsibleSection({
+  title,
+  headerClassName = '',
+  bodyClassName = '',
+  children,
+  defaultOpen = true,
+}: {
+  title: React.ReactNode;
+  headerClassName?: string;
+  bodyClassName?: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
+  return (
+    <Card className="tet-card">
+      <CardHeader
+        className={`cursor-pointer hover:bg-gray-50 transition-colors ${headerClassName}`}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <div className="flex items-center justify-between w-full">
+          {title}
+          <Button
+            isIconOnly
+            variant="light"
+            size="sm"
+            className="min-w-unit-8 w-8 h-8"
+          >
+            <i className="material-icons-outlined">
+              {isOpen ? 'expand_less' : 'expand_more'}
+            </i>
+          </Button>
+        </div>
+      </CardHeader>
+      {isOpen && (
+        <CardBody className={bodyClassName}>
+          {children}
+        </CardBody>
+      )}
+    </Card>
+  );
+}

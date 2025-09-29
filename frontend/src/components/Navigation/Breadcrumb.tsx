@@ -23,7 +23,7 @@ const breadcrumbConfig: Record<string, BreadcrumbConfig> = {
   '/market-status': {
     path: '/market-status',
     label: '市场状况',
-    icon: { library: 'material', name: 'monitoring' },
+    icon: { library: 'material', name: 'stacked_line_chart' },
   },
   '/symbol': {
     path: '/symbol',
@@ -74,8 +74,8 @@ export function Breadcrumb() {
         separator="/"
         className="text-gray-600"
         classNames={{
-          list: 'gap-2',
-          separator: 'text-gray-400 px-2',
+          list: 'gap-1',
+          separator: 'text-gray-400 px-1',
         }}
       >
         {breadcrumbs.map((breadcrumb, index) => {
@@ -89,13 +89,13 @@ export function Breadcrumb() {
               }`}
             >
               {isLast ? (
-                <div className="flex items-center gap-2">
-                  <Icon library={breadcrumb.icon.library} name={breadcrumb.icon.name} className="text-lg" />
+                <div className="flex items-center gap-1">
+                  <Icon library={breadcrumb.icon.library} name={breadcrumb.icon.name} className="text-base" />
                   <span>{breadcrumb.label}</span>
                 </div>
               ) : (
-                <Link to={breadcrumb.path} className="flex items-center gap-2 hover:text-blue-600 transition-colors">
-                  <Icon library={breadcrumb.icon.library} name={breadcrumb.icon.name} className="text-lg" />
+                <Link to={breadcrumb.path} className="flex items-center gap-1 hover:text-blue-600 transition-colors">
+                  <Icon library={breadcrumb.icon.library} name={breadcrumb.icon.name} className="text-base" />
                   <span>{breadcrumb.label}</span>
                 </Link>
               )}
