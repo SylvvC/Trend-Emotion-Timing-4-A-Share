@@ -26,6 +26,7 @@ import {
 } from '../hooks/useSymbolApi';
 import { PriceChart } from '../components/Charts/PriceChart';
 import { LineChart } from '../components/Charts/LineChart';
+import { CollapsibleSection } from '../components/UI/CollapsibleSection';
 
 import Icon from '../components/UI/Icon';
 import type { Timeframe } from '../types';
@@ -143,6 +144,7 @@ function SymbolDetailPage() {
           title={<div className="animate-pulse h-6 w-40 bg-blue-200/60 rounded" />}
           headerClassName="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl"
           bodyClassName="p-6"
+          defaultCollapsed={false}
         >
           <div className="space-y-6">
             <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6">
@@ -186,6 +188,7 @@ function SymbolDetailPage() {
           )}
           headerClassName="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 rounded-t-2xl"
           bodyClassName=""
+          defaultCollapsed={false}
         >
             {/* 核心信息区域 */}
             <div className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-6 mb-6 overview-metrics">
@@ -326,6 +329,7 @@ function SymbolDetailPage() {
         title={<h3 className="text-lg font-semibold">📊 指标图表</h3>}
         headerClassName=""
         bodyClassName=""
+        defaultCollapsed={false}
       >
           <Tabs aria-label="charts" size="md" color="primary" variant="underlined" className="w-full">
             {/* 指标 Tab */}
@@ -515,6 +519,7 @@ function SymbolDetailPage() {
           title={<h3 className="text-lg font-semibold">📚 信号历史</h3>}
           headerClassName=""
           bodyClassName=""
+          defaultCollapsed={false}
         >
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -590,48 +595,3 @@ function SymbolDetailPage() {
 }
 
 export default SymbolDetailPage;
-
-// CollapsibleSection 组件定义
-function CollapsibleSection({
-  title,
-  headerClassName = '',
-  bodyClassName = '',
-  children,
-  defaultOpen = true,
-}: {
-  title: React.ReactNode;
-  headerClassName?: string;
-  bodyClassName?: string;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
-
-  return (
-    <Card className="tet-card">
-      <CardHeader
-        className={`cursor-pointer hover:bg-gray-50 transition-colors ${headerClassName}`}
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <div className="flex items-center justify-between w-full">
-          {title}
-          <Button
-            isIconOnly
-            variant="light"
-            size="sm"
-            className="min-w-unit-8 w-8 h-8"
-          >
-            <i className="material-icons-outlined">
-              {isOpen ? 'expand_less' : 'expand_more'}
-            </i>
-          </Button>
-        </div>
-      </CardHeader>
-      {isOpen && (
-        <CardBody className={bodyClassName}>
-          {children}
-        </CardBody>
-      )}
-    </Card>
-  );
-}
