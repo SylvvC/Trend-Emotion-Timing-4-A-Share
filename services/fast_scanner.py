@@ -1012,9 +1012,33 @@ class FastScanner:
                         except Exception:
                             return None
 
-                    enhanced = await self.data_processor.fetch_enhanced_data_for_indicators(
-                        symbol, timeframe=timeframe, days=7, enable_enhanced=True
+                    # 方案1优化：使用已加载的market_data，避免重复API调用
+                    # 只从Redis异步获取增强数据（OI、清算、订单流）
+                    binance_symbol = symbol.replace('/', '').upper()
+
+                    # 并行获取所有增强数据以提升性能
+                    oi_task = self.data_processor.fetch_oi_data_for_calculation(symbol, days=7)
+                    liq_task = self.data_processor.fetch_liquidation_data_for_calculation(binance_symbol, hours=48)
+                    of_task = self.data_processor.fetch_order_flow_data_for_calculation(binance_symbol, hours=48)
+
+                    oi_data, liquidation_data_raw, order_flow_data_raw = await asyncio.gather(
+                        oi_task, liq_task, of_task, return_exceptions=True
                     )
+
+                    # 构建增强数据对象（使用已缓存的OHLCV数据，不再重复获取）
+                    enhanced = {
+                        'ohlcv': market_data,
+                        'oi': oi_data if not isinstance(oi_data, Exception) else {'timestamps': np.array([]), 'values': np.array([]), 'count': 0},
+                        'liquidation': liquidation_data_raw if not isinstance(liquidation_data_raw, Exception) else {
+                            'long': {'timestamps': np.array([]), 'values': np.array([])},
+                            'short': {'timestamps': np.array([]), 'values': np.array([])},
+                            'timestamps': np.array([]),
+                        },
+                        'order_flow': order_flow_data_raw if not isinstance(order_flow_data_raw, Exception) else {
+                            'depth_0': {'timestamps': np.array([]), 'buy_volume': np.array([]), 'sell_volume': np.array([])},
+                            'timestamps': np.array([]),
+                        }
+                    }
 
                     of = enhanced.get('order_flow', {}) if enhanced else {}
                     depth0 = of.get('depth_0', {})
