@@ -149,6 +149,11 @@ timeout /t 2 /nobreak > nul
 echo C. Orderbook WebSocket (global)
 start "TET-ORDERBOOK" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\orderbook_websocket.py --retention-hours 2 & pause"
 
+timeout /t 2 /nobreak > nul
+
+echo D. Volatility Monitor (global)
+start "TET-VOLATILITY" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\volatility_monitor.py --interval 300 --top 15 & pause"
+
 echo Global enhanced data feeders started
 goto :eof
 
