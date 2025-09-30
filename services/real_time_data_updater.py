@@ -52,12 +52,15 @@ class RealTimeDataUpdater:
     """实时数据更新服务 - 90秒高频更新，增量拉取，并发优化"""
     
     def __init__(self):
-        self.update_interval = 180  # 90秒更新间隔 - 平衡实时性和API限制
-        self.max_data_age = 540  # 数据最大延迟3分钟
+        self.update_interval = 90  # 90秒更新间隔 - 平衡实时性和API限制
+        self.max_data_age = 300  # 数据最大延迟5分钟（更合理的容错时间）
         self.concurrent_requests = 12  # 增加并发请求数控制
         self.api_requests_per_second = 15  # 进一步提高API速率限制
         self.incremental_candles = 6  # 增量更新K线数量
         self.is_running = False
+
+        # 方案A优化：共享processor实例，避免重复初始化
+        self.processor = None
 
         # === 自适应参数 ===
         self.adaptive_interval = True   # 启用自适应间隔
@@ -100,9 +103,6 @@ class RealTimeDataUpdater:
         # K线数据配置
         self.timeframe = '15m'  # 15分钟K线
         self.data_days = 30     # 基础数据天数
-        
-        # 错峰更新配置（在symbols初始化后设置）
-        self._setup_batch_config()
 
     def calculate_optimal_interval(self) -> int:
         """动态计算最优更新间隔"""
@@ -126,38 +126,6 @@ class RealTimeDataUpdater:
         
         return max(base_interval, 60)  # 最小1分钟间隔
     
-    async def smart_incremental_update(self, symbol: str) -> bool:
-        """智能增量更新策略"""
-        try:
-            # 检查上次更新时间
-            last_update_key = self._get_timestamp_key(symbol)
-            last_update_data = await self.get_last_update_time(symbol)
-            
-            if last_update_data:
-                time_since_update = (datetime.now() - last_update_data).total_seconds()
-                
-                # 根据时间间隔调整获取的K线数量
-                if time_since_update > 1800:  # 超过30分钟
-                    candles_needed = max(int(time_since_update / 900), 10)  # 至少10根
-                else:
-                    candles_needed = self.incremental_candles
-                
-                # 限制最大K线数量避免过度获取
-                candles_needed = min(candles_needed, 20)
-            else:
-                candles_needed = self.incremental_candles
-            
-            # 获取数据
-            latest_data = await processor.fetch_ohlcv_data(
-                symbol, self.timeframe, limit=candles_needed
-            )
-            
-            return await self._process_incremental_data(symbol, latest_data)
-            
-        except Exception as e:
-            logger.error(f"{symbol}: 智能增量更新失败: {e}")
-            return False
-
     def calculate_resource_usage(self) -> Dict:
         """计算资源使用情况"""
         symbols_count = len(self.symbols)
@@ -206,17 +174,21 @@ class RealTimeDataUpdater:
         
         return health_status
         
-    def _setup_batch_config(self):
-        """设置批次配置"""
-        self.batch1_symbols = self.symbols[::2]  # 偶数索引币种
-        self.batch2_symbols = self.symbols[1::2]  # 奇数索引币种
-        self.batch_offset = 2  # 批次间隔45秒
-        
     async def __aenter__(self):
+        # 初始化共享processor实例
+        self.processor = CryptoDataProcessor()
+        await self.processor.initialize()
+        logger.info("共享数据处理器初始化完成")
         return self
-    
+
     async def __aexit__(self, exc_type, exc_val, exc_tb):
-        pass
+        # 清理共享processor资源
+        if self.processor:
+            try:
+                await self.processor.cleanup()
+                logger.info("共享数据处理器已清理")
+            except Exception as e:
+                logger.error(f"清理共享processor失败: {e}")
     
     def _get_redis_key(self, symbol: str, timeframe: str = None) -> str:
         """获取Redis键名，包含时间框架信息"""
@@ -258,61 +230,57 @@ class RealTimeDataUpdater:
             return False
     
     async def fetch_and_store_data(self, symbol: str, force_full: bool = False, max_retries: int = 3) -> bool:
-        """使用独立processor实例和强化容错的数据获取"""
-        
+        """使用共享processor实例和强化容错的数据获取"""
+
         for attempt in range(max_retries):
-            processor = None
             try:
-                processor = CryptoDataProcessor()
-                await processor.initialize()
-                
                 if not force_full:
                     # 尝试增量更新
-                    if await self.validate_data_integrity(symbol, processor):
+                    if await self.validate_data_integrity(symbol, self.processor):
                         # 数据完整，尝试增量更新最新几根K线
                         try:
-                            latest_data = await processor.fetch_ohlcv_data(
+                            latest_data = await self.processor.fetch_ohlcv_data(
                                 symbol, self.timeframe, limit=self.incremental_candles
                             )
-                            
+
                             if not latest_data.empty:
-                                await self._update_cached_data(symbol, latest_data, processor)
+                                await self._update_cached_data(symbol, latest_data, self.processor)
                                 logger.info(f"{symbol}: 增量更新完成")
                                 return True
                         except Exception as inc_error:
                             logger.warning(f"{symbol}: 增量更新失败，尝试完整更新: {inc_error}")
                             # 继续到完整更新
-                
+
                 # 拉取完整数据 - 确保至少获取512个数据点
                 # 先尝试获取足够数据点，如果失败再降级
                 try:
                     logger.info(f"{symbol}: 拉取足够历史数据(至少512个数据点)...")
                     # 请求至少550个数据点以确保有余量
-                    historical_data = await processor.fetch_ohlcv_data(
+                    historical_data = await self.processor.fetch_ohlcv_data(
                         symbol, self.timeframe, limit=550
                     )
 
                     if not historical_data.empty and len(historical_data) >= 512:
                         # 存储到Redis
-                        await self._store_full_data(symbol, historical_data, processor)
+                        await self._store_full_data(symbol, historical_data, self.processor)
                         logger.info(f"{symbol}: 完整数据更新完成，共{len(historical_data)}条记录")
                         return True
                     else:
                         logger.warning(f"{symbol}: 获取数据点不足，尝试降级策略")
                 except Exception as fetch_error:
                     logger.warning(f"{symbol}: 直接获取数据失败: {fetch_error}")
-                
+
                 # 降级模式（30天→15天→7天）
                 for days in [30, 15, 7]:
                     try:
                         logger.info(f"{symbol}: 拉取{days}天历史数据...")
-                        historical_data = await processor.fetch_historical_data(
+                        historical_data = await self.processor.fetch_historical_data(
                             symbol, days=days, timeframe=self.timeframe
                         )
 
                         if not historical_data.empty and len(historical_data) >= 512:
                             # 存储到Redis
-                            await self._store_full_data(symbol, historical_data, processor)
+                            await self._store_full_data(symbol, historical_data, self.processor)
                             logger.info(f"{symbol}: 完整数据更新完成，共{len(historical_data)}条记录({days}天)")
                             return True
                         elif not historical_data.empty:
@@ -333,14 +301,7 @@ class RealTimeDataUpdater:
                 else:
                     logger.error(f"{symbol}: {max_retries}次尝试后最终失败: {e}")
                     return False
-            finally:
-                # 确保清理processor资源
-                if processor:
-                    try:
-                        await processor.cleanup()
-                    except Exception as cleanup_error:
-                        logger.debug(f"{symbol}: processor清理失败: {cleanup_error}")
-        
+
         return False
     
     async def _store_full_data(self, symbol: str, df: pd.DataFrame, processor):
@@ -491,39 +452,26 @@ class RealTimeDataUpdater:
         return await self.update_all_symbols_concurrent()
         
     async def _update_system_status(self, status_info: Dict):
-        """更新系统状态到Redis - 使用临时processor"""
-        processor = None
+        """更新系统状态到Redis - 使用共享processor"""
         try:
-            processor = CryptoDataProcessor()
-            await processor.initialize()
             status_key = self._get_system_status_key()
-            await processor.redis_client.setex(
+            await self.processor.redis_client.setex(
                 status_key, 7200, json.dumps(status_info)  # 2小时过期
             )
         except Exception as e:
             logger.error(f"更新系统状态失败: {e}")
-        finally:
-            if processor:
-                try:
-                    await processor.cleanup()
-                except Exception:
-                    pass
     
     async def _calculate_avg_freshness(self) -> float:
-        """计算平均数据新鲜度 - 使用临时processor"""
-        processor = None
+        """计算平均数据新鲜度 - 使用共享processor"""
         try:
-            processor = CryptoDataProcessor()
-            await processor.initialize()
-            
             now = datetime.now()
             total_age = 0
             valid_count = 0
-            
+
             for symbol in self.symbols:
                 timestamp_key = self._get_timestamp_key(symbol)
-                timestamp_data = await processor.redis_client.get(timestamp_key)
-                
+                timestamp_data = await self.processor.redis_client.get(timestamp_key)
+
                 if timestamp_data:
                     try:
                         timestamp_str = timestamp_data.decode('utf-8') if isinstance(timestamp_data, bytes) else timestamp_data
@@ -533,32 +481,22 @@ class RealTimeDataUpdater:
                         valid_count += 1
                     except Exception:
                         pass
-            
+
             return total_age / valid_count if valid_count > 0 else self.max_data_age
         except Exception as e:
             logger.error(f"计算数据新鲜度失败: {e}")
             return self.max_data_age
-        finally:
-            if processor:
-                try:
-                    await processor.cleanup()
-                except Exception:
-                    pass
     
     async def check_stale_data(self) -> List[str]:
-        """检查并返回过期数据的符号列表 - 使用临时processor"""
-        processor = None
+        """检查并返回过期数据的符号列表 - 使用共享processor"""
         try:
-            processor = CryptoDataProcessor()
-            await processor.initialize()
-            
             stale_symbols = []
             now = datetime.now()
-            
+
             for symbol in self.symbols:
                 timestamp_key = self._get_timestamp_key(symbol)
-                timestamp_data = await processor.redis_client.get(timestamp_key)
-                
+                timestamp_data = await self.processor.redis_client.get(timestamp_key)
+
                 if not timestamp_data:
                     stale_symbols.append(symbol)
                 else:
@@ -569,17 +507,11 @@ class RealTimeDataUpdater:
                             stale_symbols.append(symbol)
                     except Exception:
                         stale_symbols.append(symbol)
-            
+
             return stale_symbols
         except Exception as e:
             logger.error(f"检查过期数据失败: {e}")
             return []
-        finally:
-            if processor:
-                try:
-                    await processor.cleanup()
-                except Exception:
-                    pass
         
     async def urgent_update(self, symbols: List[str]):
         """紧急更新指定符号的数据"""
@@ -645,9 +577,9 @@ async def main():
     import argparse
     
     parser = argparse.ArgumentParser(description='TET实时数据更新服务')
-    parser.add_argument('--interval', type=int, default=2, help='更新间隔（秒）')
-    parser.add_argument('--concurrent', type=int, default=15, help='并发请求数')
-    parser.add_argument('--max-age', type=int, default=180, help='数据最大延迟（秒）')
+    parser.add_argument('--interval', type=int, default=90, help='更新间隔（秒，默认90秒）')
+    parser.add_argument('--concurrent', type=int, default=12, help='并发请求数（默认12）')
+    parser.add_argument('--max-age', type=int, default=300, help='数据最大延迟（秒，默认300秒）')
     parser.add_argument('--timeframe', type=str, default='15m', help='K线时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
     
     args = parser.parse_args()
@@ -657,13 +589,13 @@ async def main():
 
     async with RealTimeDataUpdater() as updater:
 
-        # 应用命令行参数
-        if args.interval != 180:
+        # 应用命令行参数（只在与默认值不同时更新）
+        if args.interval != 90:
             updater.update_interval = args.interval
         if args.concurrent != 12:
             updater.concurrent_requests = args.concurrent
             updater.semaphore = Semaphore(args.concurrent)
-        if args.max_age != 540:
+        if args.max_age != 300:
             updater.max_data_age = args.max_age
         if args.timeframe != '15m':
             updater.timeframe = args.timeframe

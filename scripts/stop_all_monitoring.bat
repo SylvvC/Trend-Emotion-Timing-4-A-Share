@@ -83,18 +83,24 @@ taskkill /f /fi "WINDOWTITLE eq TET-Scanner-*" 2>nul
 
 echo 3. 停止信号面板...
 taskkill /f /fi "WINDOWTITLE eq TET-Panel-*" 2>nul
+taskkill /f /fi "WINDOWTITLE eq TET-Dashboard-*" 2>nul
 
 echo 4. 停止榜单API服务...
 taskkill /f /fi "WINDOWTITLE eq TET-API" 2>nul
 
-echo 5. 停止其他TET相关服务...
+echo 5. 停止全局增强数据服务...
+taskkill /f /fi "WINDOWTITLE eq TET-OI" 2>nul
+taskkill /f /fi "WINDOWTITLE eq TET-LIQ" 2>nul
+taskkill /f /fi "WINDOWTITLE eq TET-ORDERBOOK" 2>nul
+
+echo 6. 停止其他TET相关服务...
 taskkill /f /fi "WINDOWTITLE eq *DataUpdater*" 2>nul
 taskkill /f /fi "WINDOWTITLE eq *FastScanner*" 2>nul
 taskkill /f /fi "WINDOWTITLE eq *Dashboard*" 2>nul
 taskkill /f /fi "WINDOWTITLE eq *LeaderboardAPI*" 2>nul
 
 echo.
-echo ✅ 所有TET监控服务已停止
+echo ✅ 所有TET监控服务已停止（包括全局增强数据服务）
 goto :end
 
 :kill_python
