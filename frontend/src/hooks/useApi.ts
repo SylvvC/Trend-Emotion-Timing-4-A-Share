@@ -63,7 +63,7 @@ export function useOpenInterestRanking(limit: number = 50) {
 }
 
 // Market Overview Query
-export function useMarketOverview(timeframes: Timeframe[] = ['15m', '1h', '4h', '1d']) {
+export function useMarketOverview(timeframes: Timeframe[] = ['15m', '30m', '1h', '2h', '4h', '1d']) {
   return useQuery({
     queryKey: queryKeys.marketOverview(timeframes),
     queryFn: () => TETApiService.getMarketOverview(timeframes),
@@ -92,7 +92,7 @@ export function useClearLeaderboards() {
     onSuccess: () => {
       // 清除相关的查询缓存
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.marketOverview(['15m', '1h', '4h', '1d']) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.marketOverview(['15m', '30m', '1h', '2h', '4h', '1d']) });
     },
   });
 }

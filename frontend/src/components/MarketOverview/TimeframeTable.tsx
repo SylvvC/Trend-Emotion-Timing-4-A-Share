@@ -24,10 +24,21 @@ const timeframeDisplayMap: Record<string, string> = {
   '2h': '2小时',
   '4h': '4小时',
   '1d': '日线',
+  '1D': '日线',  // 支持大写格式
 };
 
 export function TimeframeTable({ marketOverview }: TimeframeTableProps) {
   const { timeframes } = marketOverview;
+
+  // 过滤出有数据的时间周期（symbols_count > 0 或有任何可用数据）
+  const availableTimeframes = React.useMemo(() => {
+    return Object.entries(timeframes).filter(([_, data]) => {
+      // 有标的数量，或者有制度数据，或者有情绪数据
+      return (data.symbols_count && data.symbols_count > 0) ||
+             data.regime_data_available ||
+             data.emotion_data_available;
+    });
+  }, [timeframes]);
 
   const getRegimeColor = (regime: string) => {
     const colors = {
@@ -97,8 +108,8 @@ export function TimeframeTable({ marketOverview }: TimeframeTableProps) {
             <TableColumn>信号数</TableColumn>
             <TableColumn>数据状态</TableColumn>
           </TableHeader>
-          <TableBody>
-            {Object.entries(timeframes).map(([timeframe, data]) => {
+          <TableBody emptyContent="暂无时间周期数据">
+            {availableTimeframes.map(([timeframe, data]) => {
               const totalSignals = (data.buy_signals || 0) + (data.sell_signals || 0) + (data.neutral_signals || 0);
               const dataStatus = getDataStatusDisplay(
                 data.regime_data_available || false,

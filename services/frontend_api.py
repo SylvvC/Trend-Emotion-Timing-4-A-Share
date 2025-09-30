@@ -101,6 +101,13 @@ class APIResponse:
         response.update(kwargs)
         return response
 
+def normalize_timeframe(timeframe: str) -> str:
+    """
+    规范化时间周期格式（统一转换为小写）
+    例如: 1D -> 1d, 4H -> 4h
+    """
+    return timeframe.lower()
+
 async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe: str = "15m") -> List[Dict]:
     """
     从Redis获取榜单数据（优化版）
@@ -279,11 +286,12 @@ async def get_volatility_ranking(
 
 @app.get("/api/market-overview")
 async def get_market_overview(
-    timeframes: str = Query("15m,1h,4h,1d", description="时间框架列表，逗号分隔")
+    timeframes: str = Query("15m,30m,1h,2h,4h,1d", description="时间框架列表，逗号分隔")
 ):
     """获取市场概览数据"""
     try:
-        timeframes_list = [tf.strip() for tf in timeframes.split(",") if tf.strip()]
+        # 规范化时间周期格式（统一转换为小写）
+        timeframes_list = [normalize_timeframe(tf.strip()) for tf in timeframes.split(",") if tf.strip()]
 
         # 获取市场制度数据
         regime_data = await get_market_regime_data(timeframes_list)

@@ -47,18 +47,20 @@ goto :finish
 
 :all
 echo.
-echo Starting all mode: 15m + 30m + 1h + 4h quad timeframe
+echo Starting all mode: 15m + 30m + 1h + 2h + 4h + 1d full timeframe
 call :start_global_services
 call :start_timeframe 15m
 call :start_timeframe 30m
 call :start_timeframe 1h
+call :start_timeframe 2h
 call :start_timeframe 4h
+call :start_timeframe 1d
 goto :finish
 
 :custom
 echo.
 echo Custom mode - Enter timeframes to start
-echo Supported: 15m, 30m, 1h, 4h
+echo Supported: 15m, 30m, 1h, 2h, 4h, 1d
 echo Example: 15m 4h (separated by spaces)
 echo.
 set /p timeframes="Please enter timeframes: "
@@ -71,7 +73,7 @@ goto :finish
 :scanner_only
 echo.
 echo Scanner-only mode - Enter timeframes to scan
-echo Supported: 15m, 30m, 1h, 4h
+echo Supported: 15m, 30m, 1h, 2h, 4h, 1d
 echo Example: 15m 1h (separated by spaces)
 echo.
 set /p timeframes="Please enter timeframes: "
