@@ -25,10 +25,10 @@ export interface LeaderboardItem {
 export interface VolatilityItem {
   rank: number;
   symbol: string;
-  score: number;
   level: string;
   atr_24h_pct: number;
   io_24h: number;
+  io_4h: number;
   turnover_24h_raw: number;
   current_price: number;
   timeframe_minutes: number;

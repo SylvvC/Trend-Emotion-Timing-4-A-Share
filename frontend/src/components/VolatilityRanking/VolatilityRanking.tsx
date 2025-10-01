@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CardBody, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, Chip, Button } from '@nextui-org/react';
 import Icon from '../UI/Icon';
 import { CollapsibleSection } from '../UI/CollapsibleSection';
@@ -12,7 +12,10 @@ interface VolatilityRankingProps {
 
 export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
   const navigate = useNavigate();
+  const [isExpanded, setIsExpanded] = useState(false);
   const { data: volatilityData = [], isLoading } = useVolatilityRanking(limit);
+
+  const displayLimit = isExpanded ? volatilityData.length : 20;
 
   const getLevelColor = (level: string) => {
     const colors = {
@@ -60,9 +63,9 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
                 <TableColumn>排名</TableColumn>
                 <TableColumn>交易对</TableColumn>
                 <TableColumn>波动等级</TableColumn>
-                <TableColumn>波动评分</TableColumn>
                 <TableColumn>ATR 24h%</TableColumn>
                 <TableColumn>IO 24h%</TableColumn>
+                <TableColumn>IO 4h%</TableColumn>
                 <TableColumn>换手率</TableColumn>
                 <TableColumn>当前价格</TableColumn>
               </TableHeader>
@@ -79,10 +82,10 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
                       <div className="animate-pulse bg-gray-200 h-6 w-16 rounded-full"></div>
                     </TableCell>
                     <TableCell>
-                      <div className="animate-pulse bg-gray-200 h-4 w-12 rounded"></div>
+                      <div className="animate-pulse bg-gray-200 h-4 w-16 rounded"></div>
                     </TableCell>
                     <TableCell>
-                      <div className="animate-pulse bg-gray-200 h-4 w-16 rounded"></div>
+                      <div className="animate-pulse bg-gray-200 h-4 w-12 rounded"></div>
                     </TableCell>
                     <TableCell>
                       <div className="animate-pulse bg-gray-200 h-4 w-12 rounded"></div>
@@ -108,7 +111,7 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
 
   return (
     <CollapsibleSection
-      title={<h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2"><Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜（TOP {Math.min(limit, volatilityData.length)}）</h2>}
+      title={<h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2"><Icon library="material" name="show_chart" className="text-blue-600" /> 波动率排行榜（TOP {Math.min(displayLimit, volatilityData.length)}）</h2>}
       headerClassName="border-b border-gray-200 bg-transparent"
       bodyClassName="p-6"
     >
@@ -128,14 +131,14 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
                 <TableColumn>排名</TableColumn>
                 <TableColumn>交易对</TableColumn>
                 <TableColumn>波动等级</TableColumn>
-                <TableColumn>波动评分</TableColumn>
                 <TableColumn>ATR 24h%</TableColumn>
                 <TableColumn>IO 24h%</TableColumn>
+                <TableColumn>IO 4h%</TableColumn>
                 <TableColumn>换手率</TableColumn>
                 <TableColumn>当前价格</TableColumn>
               </TableHeader>
               <TableBody>
-                {volatilityData.slice(0, limit).map((item: VolatilityItem) => (
+                {volatilityData.slice(0, displayLimit).map((item: VolatilityItem) => (
                   <TableRow key={`${item.symbol}-${item.rank}`}>
                     <TableCell>
                       <span className="rank-gradient text-lg font-bold">
@@ -157,11 +160,6 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
                       </Chip>
                     </TableCell>
                     <TableCell>
-                      <span className="font-mono font-semibold">
-                        {item.score.toFixed(1)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
                       <span className="font-mono">
                         {item.atr_24h_pct.toFixed(2)}%
                       </span>
@@ -171,6 +169,13 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
                         item.io_24h >= 0 ? 'text-green-600' : 'text-red-600'
                       }`}>
                         {item.io_24h >= 0 ? '+' : ''}{item.io_24h.toFixed(2)}%
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`font-mono ${
+                        (item.io_4h ?? 0) >= 0 ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {(item.io_4h ?? 0) >= 0 ? '+' : ''}{(item.io_4h ?? 0).toFixed(2)}%
                       </span>
                     </TableCell>
                     <TableCell>
@@ -191,17 +196,28 @@ export function VolatilityRanking({ limit = 50 }: VolatilityRankingProps) {
             {/* 数据统计信息和查看更多按钮 */}
             <div className="mt-4 text-center space-y-3">
               <div className="text-sm text-gray-500">
-                显示 {Math.min(limit, volatilityData.length)} 条波动率记录
+                显示 {Math.min(displayLimit, volatilityData.length)} / {volatilityData.length} 条波动率记录
               </div>
-              {limit < 50 && (
+              {!isExpanded && volatilityData.length > 20 && (
                 <Button
                   color="primary"
                   variant="bordered"
                   size="sm"
-                  onPress={() => navigate('/market-status')}
+                  onPress={() => setIsExpanded(true)}
                   startContent="📊"
                 >
-                  查看更多市场数据
+                  查看更多
+                </Button>
+              )}
+              {isExpanded && (
+                <Button
+                  color="primary"
+                  variant="bordered"
+                  size="sm"
+                  onPress={() => setIsExpanded(false)}
+                  startContent="📊"
+                >
+                  收起
                 </Button>
               )}
             </div>

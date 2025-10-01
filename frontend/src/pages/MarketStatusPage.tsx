@@ -127,13 +127,13 @@ function MarketStatusPage() {
       <MarketOverviewSection />
 
       {/* 波动率排行榜 */}
-      <VolatilityRanking limit={10} />
+      <VolatilityRanking limit={50} />
 
       {/* 爆仓榜单 */}
-      <LiquidationRanking limit={10} />
+      <LiquidationRanking limit={50} />
 
       {/* 持仓量排行榜 */}
-      <OpenInterestRanking limit={10} />
+      <OpenInterestRanking limit={50} />
 
       {/* 页面底部信息 */}
       <div className="text-center text-sm text-gray-500 mt-8 py-4 border-t border-gray-200">

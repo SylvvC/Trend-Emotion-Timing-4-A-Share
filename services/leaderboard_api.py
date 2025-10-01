@@ -167,10 +167,10 @@ async def get_volatility_ranking_data(limit: int = 50) -> List[Dict]:
             volatility_ranking.append({
                 "rank": i + 1,
                 "symbol": symbol_str,
-                "score": float(score),
                 "level": volatility_info.get("volatility_score", {}).get("overall_level", "UNKNOWN"),
                 "atr_24h_pct": volatility_info.get("atr_24h_pct", 0),
                 "io_24h": volatility_info.get("io_24h", 0),
+                "io_4h": volatility_info.get("io_4h", 0),
                 "turnover_24h_raw": volatility_info.get("turnover_24h_raw", 0),
                 "current_price": volatility_info.get("current_price", 0),
                 "timeframe_minutes": volatility_info.get("timeframe_minutes", 0),
@@ -1699,9 +1699,9 @@ async def get_leaderboard_html(
                                     <th>排名</th>
                                     <th>交易对</th>
                                     <th>波动等级</th>
-                                    <th>波动评分</th>
                                     <th>ATR 24h%</th>
                                     <th>IO 24h%</th>
+                                    <th>IO 4h%</th>
                                     <th>换手率</th>
                                     <th>当前价格</th>
                                 </tr>
@@ -1724,9 +1724,9 @@ async def get_leaderboard_html(
                                     <td class="rank">#{item['rank']}</td>
                                     <td><strong>{item['symbol']}</strong></td>
                                     <td style="{level_color}">{item['level']}</td>
-                                    <td class="score">{item['score']:.1f}</td>
                                     <td>{item['atr_24h_pct']:.2f}%</td>
                                     <td>{item['io_24h']:+.2f}%</td>
+                                    <td>{item.get('io_4h', 0):+.2f}%</td>
                                     <td>{turnover_display}</td>
                                     <td>${item['current_price']:.6f}</td>
                                 </tr>

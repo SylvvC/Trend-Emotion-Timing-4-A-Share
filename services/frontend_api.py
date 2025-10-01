@@ -264,10 +264,10 @@ async def get_volatility_ranking(
             volatility_ranking.append({
                 "rank": i + 1,
                 "symbol": symbol_str,
-                "score": float(score),
                 "level": volatility_info.get("volatility_score", {}).get("overall_level", "UNKNOWN"),
                 "atr_24h_pct": volatility_info.get("atr_24h_pct", 0),
                 "io_24h": volatility_info.get("io_24h", 0),
+                "io_4h": volatility_info.get("io_4h", 0),
                 "turnover_24h_raw": volatility_info.get("turnover_24h_raw", 0),
                 "current_price": volatility_info.get("current_price", 0),
                 "timeframe_minutes": volatility_info.get("timeframe_minutes", 0),
