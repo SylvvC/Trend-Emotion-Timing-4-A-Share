@@ -154,6 +154,7 @@ class FuturesTrader:
         self.active_positions = {}  # symbol -> position_info
         self.trading_enabled = False
         self.exchange = None
+        self.risk_management_task = None  # 风险管理后台任务
         
         # 风控参数 - 可配置，如果未提供则使用默认值
         self.max_positions = max_positions if max_positions is not None else 5  # 最大同时持仓数量
@@ -323,6 +324,11 @@ class FuturesTrader:
                 await self.load_positions()
 
                 self.trading_enabled = True
+
+                # 启动风险管理后台任务
+                self.risk_management_task = asyncio.create_task(self.risk_management_loop())
+                logger.info("✅ 风险管理后台任务已启动")
+
                 return True
             else:
                 logger.error("❌ 所有连接方法都失败")
@@ -657,9 +663,29 @@ class FuturesTrader:
                     'signal_info': signal_info if isinstance(signal_info, dict) else {},
                     'order_id': str(order.get('id', '')),
                     'stop_loss_price': stop_loss_price,
-                    'take_profit_price': take_profit_price,
-                    'is_martingale': False
+                    'take_profit_price': take_profit_price
                 }
+
+                # 如果启用马丁格尔策略，初始化马丁字段
+                if self.enable_martingale:
+                    position_info.update({
+                        'is_martingale': True,
+                        'martingale_level': 1,
+                        'martingale_history': [{
+                            'level': 1,
+                            'size': self._safe_float(quantity),
+                            'price': entry_price,
+                            'time': datetime.now().isoformat(),
+                            'order_id': str(order.get('id', '')),
+                            'invested_usdt': position_value
+                        }],
+                        'base_position_size': self.position_size_usdt,
+                        'total_invested_usdt': position_value
+                    })
+                else:
+                    position_info.update({
+                        'is_martingale': False
+                    })
 
                 self.active_positions[symbol] = position_info
                 await self.save_positions()
@@ -753,6 +779,84 @@ class FuturesTrader:
             logger.error(f"平仓异常: {symbol}, 错误: {e}")
             return False
     
+    async def sync_positions_with_exchange(self):
+        """同步交易所实际持仓 - 检测手动平仓和部分平仓"""
+        if not self.trading_enabled or not self.exchange:
+            return
+
+        try:
+            # 获取交易所实际持仓
+            exchange_positions = await self.exchange.fapiPrivateGetPositionRisk()
+
+            # 构建实际持仓字典 {symbol: {size, side, ...}}
+            actual_positions = {}
+            for pos in exchange_positions:
+                symbol = pos.get('symbol')
+                position_amt = self._safe_float(pos.get('positionAmt', 0))
+
+                # 跳过空仓
+                if abs(position_amt) < 1e-8:
+                    continue
+
+                # 判断方向
+                side = 'long' if position_amt > 0 else 'short'
+                actual_positions[symbol] = {
+                    'size': abs(position_amt),
+                    'side': side,
+                    'entry_price': self._safe_float(pos.get('entryPrice', 0)),
+                    'unrealized_pnl': self._safe_float(pos.get('unRealizedProfit', 0)),
+                    'leverage': self._safe_int(pos.get('leverage', self.leverage))
+                }
+
+            # 比对本地持仓与实际持仓
+            local_symbols = set(self.active_positions.keys())
+            actual_symbols = set(actual_positions.keys())
+
+            # 1. 检测已被手动平仓的持仓
+            closed_manually = local_symbols - actual_symbols
+            for symbol in closed_manually:
+                logger.warning(f"🔍 检测到手动平仓: {symbol}, 从本地移除")
+                del self.active_positions[symbol]
+                await self.save_positions()
+
+            # 2. 检测部分平仓（数量不匹配）
+            for symbol in local_symbols & actual_symbols:
+                local_pos = self.active_positions[symbol]
+                actual_pos = actual_positions[symbol]
+
+                local_size = self._safe_float(local_pos.get('size', 0))
+                actual_size = actual_pos['size']
+
+                # 如果实际持仓小于本地记录（容忍0.1%误差）
+                if actual_size < local_size * 0.999:
+                    logger.warning(f"🔍 检测到部分平仓: {symbol}, 本地:{local_size}, 实际:{actual_size}")
+
+                    # 更新本地持仓数量
+                    local_pos['size'] = actual_size
+
+                    # 如果是马丁持仓，需要调整历史记录（按比例缩减）
+                    if local_pos.get('is_martingale', False):
+                        scale_factor = actual_size / local_size
+                        history = local_pos.get('martingale_history', [])
+                        for trade in history:
+                            trade['size'] = self._safe_float(trade.get('size', 0) * scale_factor)
+                        local_pos['total_invested_usdt'] = self._safe_float(
+                            local_pos.get('total_invested_usdt', 0) * scale_factor
+                        )
+
+                    await self.save_positions()
+                    logger.info(f"✅ {symbol} 持仓已同步: {actual_size}")
+
+            # 3. 检测交易所有但本地没有的持仓（可能是手动开的）
+            opened_manually = actual_symbols - local_symbols
+            if opened_manually:
+                logger.info(f"ℹ️  发现手动开仓: {', '.join(opened_manually)}, 不纳入自动管理")
+
+            logger.debug(f"持仓同步完成: 本地{len(self.active_positions)}个, 实际{len(actual_positions)}个")
+
+        except Exception as e:
+            logger.error(f"同步持仓失败: {e}")
+
     async def check_risk_management(self):
         """风险管理检查 - 增强数据安全性"""
         if not self.trading_enabled or not self.active_positions:
@@ -815,10 +919,55 @@ class FuturesTrader:
                 except Exception as position_error:
                     logger.error(f"检查持仓风险失败: {symbol} - {position_error}")
                     continue
-                
+
         except Exception as e:
             logger.error(f"风险管理检查异常: {e}")
-    
+
+    async def risk_management_loop(self, sync_interval: int = 60, risk_check_interval: int = 10):
+        """
+        风险管理后台循环任务
+
+        Args:
+            sync_interval: 持仓同步间隔（秒），默认60秒
+            risk_check_interval: 止损止盈检查间隔（秒），默认10秒
+        """
+        if not self.trading_enabled:
+            logger.info("交易未启用，跳过风险管理循环")
+            return
+
+        logger.info(f"🔄 风险管理循环已启动 - 持仓同步:{sync_interval}s, 风险检查:{risk_check_interval}s")
+
+        last_sync_time = 0
+        last_risk_check_time = 0
+
+        try:
+            while self.trading_enabled:
+                current_time = asyncio.get_event_loop().time()
+
+                # 定期同步持仓
+                if current_time - last_sync_time >= sync_interval:
+                    try:
+                        await self.sync_positions_with_exchange()
+                        last_sync_time = current_time
+                    except Exception as sync_error:
+                        logger.error(f"持仓同步失败: {sync_error}")
+
+                # 更频繁地检查止损止盈
+                if current_time - last_risk_check_time >= risk_check_interval:
+                    try:
+                        await self.check_risk_management()
+                        last_risk_check_time = current_time
+                    except Exception as risk_error:
+                        logger.error(f"风险检查失败: {risk_error}")
+
+                # 短暂休眠，避免CPU占用过高
+                await asyncio.sleep(1)
+
+        except asyncio.CancelledError:
+            logger.info("风险管理循环已取消")
+        except Exception as e:
+            logger.error(f"风险管理循环异常: {e}")
+
     async def save_positions(self):
         """保存持仓信息到Redis - 增强数据安全性"""
         try:
@@ -1048,15 +1197,21 @@ class FuturesTrader:
                 success = await self.open_short_position(symbol, price, signal)
                 return success
             else:
-                logger.info(f"已有 {symbol} 持仓，跳过开仓(做空)")
-                return False
+                # 如果启用马丁策略且已有持仓，尝试马丁加仓
+                if self.enable_martingale:
+                    success = await self.handle_martingale_signal(symbol, signal)
+                    return success
+                else:
+                    # 原逻辑：已有持仓时跳过
+                    logger.info(f"已有 {symbol} 持仓，跳过开仓(做空)")
+                    return False
 
         return False
 
     # ==================== 马丁格尔策略方法 ====================
 
     async def handle_martingale_signal(self, symbol: str, signal: Dict) -> bool:
-        """处理马丁格尔信号"""
+        """处理马丁格尔信号 - 优化版"""
         try:
             position = self.active_positions.get(symbol)
             if not position:
@@ -1068,12 +1223,110 @@ class FuturesTrader:
                 logger.info(f"马丁加仓跳过: {symbol} 已达到最大层数或不满足条件")
                 return False
 
+            # 🔥 新增：检查价格触发条件
+            if not await self.should_trigger_martingale(symbol, signal):
+                logger.debug(f"马丁加仓跳过: {symbol} 价格未达到触发条件")
+                return False
+
             # 执行马丁加仓
             success = await self.add_martingale_position(symbol, signal)
             return success
 
         except Exception as e:
             logger.error(f"马丁信号处理失败: {symbol} - {e}")
+            return False
+
+    async def should_trigger_martingale(self, symbol: str, signal: Dict) -> bool:
+        """
+        检查是否应该触发马丁加仓
+
+        触发条件：
+        1. 价格回撤达到一定比例（递增：2%, 4%, 6%...）
+        2. 距离上次加仓时间足够长（5分钟）
+        3. 总投入未超过限制
+        """
+        try:
+            position = self.active_positions.get(symbol)
+            if not position:
+                return False
+
+            # 获取当前价格
+            current_price = self._safe_float(signal.get('price', 0))
+            if current_price <= 0:
+                ticker = await self.exchange.fetch_ticker(symbol)
+                current_price = self._safe_float(ticker.get('last', 0))
+
+            if current_price <= 0:
+                logger.error(f"{symbol}: 无法获取有效价格")
+                return False
+
+            # 1. 价格回撤检查（基于保证金亏损）
+            entry_price = position.get('entry_price', 0)
+            side = str(position.get('side', 'long')).lower()
+            current_level = position.get('martingale_level', 1)
+            leverage = position.get('leverage', self.leverage)
+
+            # 计算价格回撤比例
+            if side == 'long':
+                price_change_pct = (entry_price - current_price) / entry_price if entry_price > 0 else 0
+            else:  # short
+                price_change_pct = (current_price - entry_price) / entry_price if entry_price > 0 else 0
+
+            # 🔥 关键修改：计算实际保证金亏损（包含杠杆）
+            margin_loss_pct = price_change_pct * leverage
+
+            # 动态触发阈值（基于保证金亏损）：
+            # 第1层: 10%保证金亏损 (20倍杠杆下约0.5%价格回撤)
+            # 第2层: 15%保证金亏损 (20倍杠杆下约0.75%价格回撤)
+            # 第3层: 20%保证金亏损 (20倍杠杆下约1%价格回撤)
+            base_margin_loss_threshold = 0.10  # 10%保证金亏损作为基准
+            min_margin_loss_required = base_margin_loss_threshold + (current_level - 1) * 0.05
+
+            if margin_loss_pct < min_margin_loss_required:
+                logger.debug(f"{symbol}: 保证金亏损{margin_loss_pct:.2%}(价格回撤{price_change_pct:.2%})未达到马丁触发阈值{min_margin_loss_required:.2%}")
+                return False
+
+            logger.info(f"{symbol}: 保证金亏损{margin_loss_pct:.2%}已达到马丁触发阈值{min_margin_loss_required:.2%} ✓ "
+                       f"(价格回撤{price_change_pct:.2%}, {leverage}x杠杆)")
+
+            # 2. 时间间隔检查（防止频繁加仓）
+            last_martingale_time = position.get('last_martingale_time')
+            if last_martingale_time:
+                from datetime import datetime, timedelta
+                if isinstance(last_martingale_time, str):
+                    last_martingale_time = datetime.fromisoformat(last_martingale_time)
+
+                time_since_last = (datetime.now() - last_martingale_time).total_seconds()
+                min_interval = 300  # 5分钟
+
+                if time_since_last < min_interval:
+                    logger.debug(f"{symbol}: 距离上次马丁加仓仅{time_since_last:.0f}秒，需要{min_interval}秒")
+                    return False
+
+                logger.info(f"{symbol}: 距离上次马丁加仓{time_since_last:.0f}秒，满足时间间隔 ✓")
+
+            # 3. 总投入限制检查
+            total_invested = position.get('total_invested_usdt', 0)
+            base_size = position.get('base_position_size', self.position_size_usdt)
+
+            # 计算理论最大投入：sum(base * multiplier^i) for i=0 to max_levels
+            # 例如：100 + 200 + 400 + 800 = 1500U (multiplier=2, max_levels=3)
+            max_theoretical_investment = base_size * ((self.martingale_multiplier ** (self.martingale_max_levels + 1) - 1) / (self.martingale_multiplier - 1))
+            investment_limit = max_theoretical_investment * 0.9  # 90%安全边际
+
+            if total_invested >= investment_limit:
+                logger.warning(f"{symbol}: 总投入{total_invested:.2f}U已接近上限{investment_limit:.2f}U，停止马丁")
+                return False
+
+            logger.info(f"{symbol}: 总投入{total_invested:.2f}U < 限制{investment_limit:.2f}U ✓")
+
+            # 所有条件满足
+            logger.info(f"✅ {symbol}: 马丁加仓条件全部满足 - "
+                       f"保证金浮亏{margin_loss_pct:.2%}, 价格{current_price:.6f}, 层级{current_level}")
+            return True
+
+        except Exception as e:
+            logger.error(f"{symbol}: 检查马丁触发条件失败: {e}")
             return False
 
     def can_add_martingale_level(self, symbol: str) -> bool:
@@ -1230,7 +1483,7 @@ class FuturesTrader:
                 actual_quantity = self._safe_float(order.get('filled', quantity), quantity)
                 actual_value = self._safe_float(actual_quantity * actual_price)
 
-                # 更新马丁持仓
+                # 更新马丁持仓（新增last_martingale_time）
                 await self.update_martingale_position(symbol, {
                     'level': position['martingale_level'] + 1,
                     'size': actual_quantity,
@@ -1279,14 +1532,15 @@ class FuturesTrader:
             average_price = self._safe_float(total_cost / total_size) if total_size > 0 else 0
             total_invested = sum(self._safe_float(trade.get('invested_usdt', 0)) for trade in history)
 
-            # 更新持仓信息
+            # 更新持仓信息（添加last_martingale_time）
             position.update({
                 'martingale_level': new_trade['level'],
                 'martingale_history': history,
                 'size': total_size,
                 'entry_price': average_price,
                 'total_invested_usdt': total_invested,
-                'order_id': new_trade['order_id']  # 更新为最新订单ID
+                'order_id': new_trade['order_id'],  # 更新为最新订单ID
+                'last_martingale_time': datetime.now()  # 记录最后一次马丁时间
             })
 
             # 重新计算止损止盈 - 基于新的平均成本（区分多空）
@@ -1324,6 +1578,18 @@ class FuturesTrader:
     
     async def cleanup(self):
         """清理资源"""
+        # 停止风险管理任务
+        if self.risk_management_task and not self.risk_management_task.done():
+            try:
+                self.trading_enabled = False  # 信号任务停止
+                self.risk_management_task.cancel()
+                await asyncio.wait_for(self.risk_management_task, timeout=5.0)
+                logger.info("风险管理任务已停止")
+            except asyncio.TimeoutError:
+                logger.warning("风险管理任务停止超时")
+            except Exception as e:
+                logger.error(f"停止风险管理任务失败: {e}")
+
         if self.exchange:
             try:
                 if hasattr(self.exchange, 'close'):
