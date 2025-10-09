@@ -276,7 +276,7 @@ class FuturesTrader:
             # 尝试多种连接方式 - 仅测试基本连接
             connection_methods = [
                 ("服务器时间", self.exchange.fetch_time),
-                ("合约账户信息", self.exchange.fapiPrivateGetAccount),
+                ("合约账户信息", self.exchange.fapiPrivateV2GetAccount),  # 使用v2端点
             ]
             
             success_count = 0
@@ -785,8 +785,8 @@ class FuturesTrader:
             return
 
         try:
-            # 获取交易所实际持仓
-            exchange_positions = await self.exchange.fapiPrivateGetPositionRisk()
+            # 获取交易所实际持仓（使用v2端点）
+            exchange_positions = await self.exchange.fapiPrivateV2GetPositionRisk()
 
             # 构建实际持仓字典 {symbol: {size, side, ...}}
             actual_positions = {}

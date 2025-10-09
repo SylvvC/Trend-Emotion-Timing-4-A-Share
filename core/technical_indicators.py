@@ -30,8 +30,10 @@ class TechnicalIndicators:
             (20, 50), (50, 100), (100, 200), (20, 100), (20, 200),
             (50, 200), (100, 400), (200, 400), (20, 400), (50, 400)
         ]
-        # Linear regression periods (in months, converted to days)
-        self.lr_periods = [3, 4, 5, 6, 7, 8, 9, 12, 15, 18]
+        # Linear regression periods for crypto (in bars, not months)
+        # Covers 6h to 5d for 15m timeframe: [24, 48, 72, 96, 144, 192, 240, 288, 384, 480]
+        # Adjusted to work with ~550 bars of data (5.75 days)
+        self.lr_periods = [24, 48, 72, 96, 144, 192, 240, 288, 384, 480]
 
         # Emotion indicator parameters
         self.rsi_periods = [5, 8, 11, 14, 17, 20]
@@ -219,10 +221,9 @@ class TechnicalIndicators:
         
         return slopes, slope_errors
     
-    def calculate_lr_signal(self, prices: np.ndarray, period_months: int) -> np.ndarray:
+    def calculate_lr_signal(self, prices: np.ndarray, period: int) -> np.ndarray:
         """Calculate Linear Regression signal"""
-        period_days = period_months * 21  # Convert months to approximate trading days
-        slopes, slope_errors = self.calculate_linear_regression_slope(prices, period_days)
+        slopes, slope_errors = self.calculate_linear_regression_slope(prices, period)
         signals = np.zeros_like(prices)
         
         for i in range(len(prices)):
@@ -303,7 +304,7 @@ class TechnicalIndicators:
         prices = self.validate_prices(prices)
         
         # Check minimum data requirement (at least 600 data points for longest period)
-        min_required = max(self.roc_periods + self.sma_periods + [400] + [p * 21 for p in self.lr_periods])
+        min_required = max(self.roc_periods + self.sma_periods + [400] + self.lr_periods)
         if len(prices) < min_required:
             logger.warning(f"数据不足: 需要至少 {min_required} 个数据点，但只有 {len(prices)} 个")
             return np.full_like(prices, np.nan)
@@ -326,8 +327,8 @@ class TechnicalIndicators:
             all_signals.append(signals)
         
         # Linear regression signals (10 indicators)
-        for months in self.lr_periods:
-            signals = self.calculate_lr_signal(prices, months)
+        for period in self.lr_periods:
+            signals = self.calculate_lr_signal(prices, period)
             all_signals.append(signals)
         
         # Calculate average trend score with safety checks
@@ -984,8 +985,8 @@ class TechnicalIndicators:
             all_signals.append(signals)
             indicator_count += 1
 
-        for months in self.lr_periods:
-            signals = self.calculate_lr_signal(prices, months)
+        for period in self.lr_periods:
+            signals = self.calculate_lr_signal(prices, period)
             all_signals.append(signals)
             indicator_count += 1
 

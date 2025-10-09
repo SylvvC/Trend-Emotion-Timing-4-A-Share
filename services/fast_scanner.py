@@ -720,16 +720,21 @@ class FastScanner:
             return 'HOLD'
         """
         # TET三重验证条件（考虑多空市场不对称性）
+        # 修复：增加趋势方向双重确认，防止"买在山顶卖在谷底"
         long_conditions = (
             anchored_trend > self.tet_long_trend_threshold and    # 多头锚定趋势阈值
             emotion_index < -self.tet_oversold_threshold and      # 超卖状态（低情绪期）
-            trend_score > 0.3                                     # 原始趋势确认
+            trend_score > 0.3 and                                 # 原始趋势确认
+            # ✅ 修复关键：锚定趋势和当前趋势方向必须一致（都向上）
+            anchored_trend > 0 and trend_score > 0                # 防止在下跌时买入
         )
 
         short_conditions = (
             anchored_trend < -self.tet_short_trend_threshold and  # 空头锚定趋势阈值（更低）
             emotion_index > self.tet_overbought_threshold and     # 超买状态
-            trend_score < -0.3                                    # 原始下跌趋势确认
+            trend_score < -0.3 and                                # 原始下跌趋势确认
+            # ✅ 修复关键：锚定趋势和当前趋势方向必须一致（都向下）
+            anchored_trend < 0 and trend_score < 0                # 防止在上涨时卖出
         )
 
         # 根据timing强度确定信号等级
@@ -2162,7 +2167,7 @@ async def main():
     parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f')
     parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
     parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M")
-    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default="-1003072170844") #"-4820667365" 
+    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID') #"-4820667365" , default="-1003072170844"
     # 交易参数
     parser.add_argument('--enable-trading', action='store_true', help='启用合约交易功能')
     parser.add_argument('--test-trading', action='store_true', help='启用测试交易模式（只开仓一次）')
