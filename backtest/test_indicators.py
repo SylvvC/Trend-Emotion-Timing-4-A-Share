@@ -198,6 +198,11 @@ class IndicatorBacktest:
         exit_long_threshold: float = 0.0,
         exit_short_threshold: float = 0.0,
         cooldown_bars: int = 4,
+        use_strict_counter_exit: bool = False,
+        counter_exit_threshold: float = 1.0,
+        taker_fee_rate: float = 0.001,
+        slippage_bps: int = 5,
+        min_hold_bars: int = 4,
     ):
         self.ti = TechnicalIndicators(enable_enhanced_indicators=False)
         self.am = AnchoringMechanism()
@@ -212,6 +217,12 @@ class IndicatorBacktest:
         self.exit_long_threshold = exit_long_threshold
         self.exit_short_threshold = exit_short_threshold
         self.cooldown_bars = cooldown_bars
+        # 退出与成本建模
+        self.use_strict_counter_exit = use_strict_counter_exit
+        self.counter_exit_threshold = counter_exit_threshold
+        self.taker_fee_rate = taker_fee_rate
+        self.slippage_bps = slippage_bps
+        self.min_hold_bars = min_hold_bars
 
     def run_backtest(self, df: pd.DataFrame, symbol: str, logger: BacktestLogger) -> Dict:
         """
@@ -350,12 +361,17 @@ class IndicatorBacktest:
             timing_falling = timing_score[i] < timing_score[i - 1]
             timing_rising = timing_score[i] > timing_score[i - 1]
 
-            # 多头出场：Timing 下穿出场阈值，或锚定趋势转弱，或情绪过热且Timing走弱
-            exit_long = (
-                (timing_score[i] < self.exit_long_threshold and timing_score[i - 1] >= self.exit_long_threshold)
-                or (anchored_trend_score[i - 1] > 0 and anchored_trend_score[i] <= 0)
-                or (emotion_index[i] > self.extreme_emotion_threshold and timing_falling)
-            )
+            # 多头出场：严格 counter-signal 或组合条件
+            if self.use_strict_counter_exit:
+                exit_long = (
+                    (timing_score[i] < -self.counter_exit_threshold and timing_score[i - 1] >= -self.counter_exit_threshold)
+                )
+            else:
+                exit_long = (
+                    (timing_score[i] < self.exit_long_threshold and timing_score[i - 1] >= self.exit_long_threshold)
+                    or (anchored_trend_score[i - 1] > 0 and anchored_trend_score[i] <= 0)
+                    or (emotion_index[i] > self.extreme_emotion_threshold and timing_falling)
+                )
             if exit_long:
                 signals.append(
                     {
@@ -371,12 +387,17 @@ class IndicatorBacktest:
                     }
                 )
 
-            # 空头出场：Timing 上穿出场阈值，或锚定趋势转强，或情绪过冷且Timing走强
-            exit_short = (
-                (timing_score[i] > self.exit_short_threshold and timing_score[i - 1] <= self.exit_short_threshold)
-                or (anchored_trend_score[i - 1] < 0 and anchored_trend_score[i] >= 0)
-                or (emotion_index[i] < -self.extreme_emotion_threshold and timing_rising)
-            )
+            # 空头出场：严格 counter-signal 或组合条件
+            if self.use_strict_counter_exit:
+                exit_short = (
+                    (timing_score[i] > self.counter_exit_threshold and timing_score[i - 1] <= self.counter_exit_threshold)
+                )
+            else:
+                exit_short = (
+                    (timing_score[i] > self.exit_short_threshold and timing_score[i - 1] <= self.exit_short_threshold)
+                    or (anchored_trend_score[i - 1] < 0 and anchored_trend_score[i] >= 0)
+                    or (emotion_index[i] < -self.extreme_emotion_threshold and timing_rising)
+                )
             if exit_short:
                 signals.append(
                     {
@@ -417,6 +438,9 @@ class IndicatorBacktest:
                 if position and position['type'] == 'SHORT':
                     pnl = position['entry_price'] - signal['price']
                     pnl_percent = (pnl / position['entry_price']) * 100
+                    # 成本与滑点（双边）
+                    roundtrip_cost_pct = (2 * (self.taker_fee_rate + (self.slippage_bps / 10000.0))) * 100
+                    pnl_percent -= roundtrip_cost_pct
 
                     trade = {
                         'direction': 'SHORT',
@@ -446,6 +470,8 @@ class IndicatorBacktest:
                 if position and position['type'] == 'LONG':
                     pnl = signal['price'] - position['entry_price']
                     pnl_percent = (pnl / position['entry_price']) * 100
+                    roundtrip_cost_pct = (2 * (self.taker_fee_rate + (self.slippage_bps / 10000.0))) * 100
+                    pnl_percent -= roundtrip_cost_pct
 
                     trade = {
                         'direction': 'LONG',
@@ -473,8 +499,13 @@ class IndicatorBacktest:
             elif signal['type'] == 'EXIT_LONG':
                 # 多头出场信号
                 if position and position['type'] == 'LONG':
+                    # 最小持仓期约束
+                    if signal['index'] - position['entry_index'] < self.min_hold_bars:
+                        continue
                     pnl = signal['price'] - position['entry_price']
                     pnl_percent = (pnl / position['entry_price']) * 100
+                    roundtrip_cost_pct = (2 * (self.taker_fee_rate + (self.slippage_bps / 10000.0))) * 100
+                    pnl_percent -= roundtrip_cost_pct
 
                     trade = {
                         'direction': 'LONG',
@@ -493,8 +524,12 @@ class IndicatorBacktest:
             elif signal['type'] == 'EXIT_SHORT':
                 # 空头出场信号
                 if position and position['type'] == 'SHORT':
+                    if signal['index'] - position['entry_index'] < self.min_hold_bars:
+                        continue
                     pnl = position['entry_price'] - signal['price']
                     pnl_percent = (pnl / position['entry_price']) * 100
+                    roundtrip_cost_pct = (2 * (self.taker_fee_rate + (self.slippage_bps / 10000.0))) * 100
+                    pnl_percent -= roundtrip_cost_pct
 
                     trade = {
                         'direction': 'SHORT',
