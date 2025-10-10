@@ -172,13 +172,46 @@ class APIDataFetcher:
 
 
 class IndicatorBacktest:
-    """技术指标回测引擎"""
+    """技术指标回测引擎
 
-    def __init__(self, buy_threshold: float = 0.8, sell_threshold: float = -0.8):
+    依据《Trend–Emotion–Timing》：
+    - 仅在低情绪或情绪符号变化时评估趋势（锚定）
+    - Timing = AnchoredTrend - Emotion
+    - 多头进场：AnchoredTrend > trend_threshold 且 Timing 上穿 buy_threshold，且
+      低情绪(|Emotion| < emotion_neutral_threshold)或刚发生情绪符号变化
+    - 空头进场：AnchoredTrend < -trend_threshold 且 Timing 下破 sell_threshold，且
+      低情绪(|Emotion| < emotion_neutral_threshold)或刚发生情绪符号变化
+    - 多头出场：Timing 下穿 exit_long_threshold，或 AnchoredTrend 下破0，
+      或 Emotion > extreme_emotion_threshold 且 Timing 走弱
+    - 空头出场：Timing 上穿 exit_short_threshold，或 AnchoredTrend 上破0，
+      或 Emotion < -extreme_emotion_threshold 且 Timing 走强
+    """
+
+    def __init__(
+        self,
+        buy_threshold: float = 1.0,
+        sell_threshold: float = -1.0,
+        *,
+        trend_threshold: float = 0.5,
+        emotion_neutral_threshold: float = 0.2,
+        extreme_emotion_threshold: float = 0.5,
+        exit_long_threshold: float = 0.0,
+        exit_short_threshold: float = 0.0,
+        cooldown_bars: int = 4,
+    ):
         self.ti = TechnicalIndicators(enable_enhanced_indicators=False)
         self.am = AnchoringMechanism()
+        # 进出场主阈值（论文建议 Timing 强信号 ~ ±1.0）
         self.buy_threshold = buy_threshold
         self.sell_threshold = sell_threshold
+        # 锚定趋势与情绪阈值
+        self.trend_threshold = trend_threshold
+        self.emotion_neutral_threshold = emotion_neutral_threshold
+        self.extreme_emotion_threshold = extreme_emotion_threshold
+        # 出场阈值与冷却期
+        self.exit_long_threshold = exit_long_threshold
+        self.exit_short_threshold = exit_short_threshold
+        self.cooldown_bars = cooldown_bars
 
     def run_backtest(self, df: pd.DataFrame, symbol: str, logger: BacktestLogger) -> Dict:
         """
@@ -205,8 +238,10 @@ class IndicatorBacktest:
         anchored_trend_score = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
         timing_score = self.am.calculate_timing_indicator(anchored_trend_score, emotion_index)
 
-        # 生成信号
-        signals = self._generate_signals(df, timing_score, trend_score, emotion_index)
+        # 生成信号（传入锚定趋势用于条件过滤）
+        signals = self._generate_signals(
+            df, timing_score, trend_score, emotion_index, anchored_trend_score
+        )
 
         # 执行交易模拟
         trades = self._simulate_trades(df, signals, logger)
@@ -228,41 +263,134 @@ class IndicatorBacktest:
             'anchored_trend_score': anchored_trend_score
         }
 
-    def _generate_signals(self, df: pd.DataFrame, timing_score: np.ndarray,
-                         trend_score: np.ndarray, emotion_index: np.ndarray) -> List[Dict]:
-        """生成交易信号"""
-        signals = []
+    def _generate_signals(
+        self,
+        df: pd.DataFrame,
+        timing_score: np.ndarray,
+        trend_score: np.ndarray,
+        emotion_index: np.ndarray,
+        anchored_trend_score: np.ndarray,
+    ) -> List[Dict]:
+        """生成交易信号（锚定与低情绪 gating，含出场信号）"""
+        signals: List[Dict] = []
+        emotion_sign_changes = self.am.detect_emotion_sign_changes(emotion_index)
+
+        # 冷却计数器，避免过度交易
+        last_long_entry_idx: Optional[int] = None
+        last_short_entry_idx: Optional[int] = None
 
         for i in range(1, len(timing_score)):
-            if np.isnan(timing_score[i]) or np.isnan(timing_score[i-1]):
+            if (
+                np.isnan(timing_score[i])
+                or np.isnan(timing_score[i - 1])
+                or np.isnan(trend_score[i])
+                or np.isnan(emotion_index[i])
+                or np.isnan(anchored_trend_score[i])
+            ):
                 continue
 
             timestamp = df.index[i]
-            price = df['close'].iloc[i]
+            price = float(df['close'].iloc[i])
 
-            # 检测买入信号（向上突破阈值）
-            if timing_score[i] > self.buy_threshold and timing_score[i-1] <= self.buy_threshold:
-                signals.append({
-                    'index': i,
-                    'timestamp': timestamp,
-                    'type': 'BUY',
-                    'timing_score': timing_score[i],
-                    'trend_score': trend_score[i],
-                    'emotion_index': emotion_index[i],
-                    'price': price
-                })
+            # 低情绪/符号变化 gating
+            low_emotion = abs(emotion_index[i]) < self.emotion_neutral_threshold
+            just_anchored = bool(emotion_sign_changes[i])
 
-            # 检测卖出信号（向下突破阈值）
-            elif timing_score[i] < self.sell_threshold and timing_score[i-1] >= self.sell_threshold:
-                signals.append({
-                    'index': i,
-                    'timestamp': timestamp,
-                    'type': 'SELL',
-                    'timing_score': timing_score[i],
-                    'trend_score': trend_score[i],
-                    'emotion_index': emotion_index[i],
-                    'price': price
-                })
+            # 进场条件
+            crossed_buy_up = timing_score[i] > self.buy_threshold and timing_score[i - 1] <= self.buy_threshold
+            crossed_sell_down = timing_score[i] < self.sell_threshold and timing_score[i - 1] >= self.sell_threshold
+
+            # 多头进场
+            if (
+                crossed_buy_up
+                and anchored_trend_score[i] > self.trend_threshold
+                and (low_emotion or just_anchored)
+                and (last_long_entry_idx is None or i - last_long_entry_idx >= self.cooldown_bars)
+            ):
+                signals.append(
+                    {
+                        'index': i,
+                        'timestamp': timestamp,
+                        'type': 'BUY',
+                        'timing_score': float(timing_score[i]),
+                        'trend_score': float(trend_score[i]),
+                        'emotion_index': float(emotion_index[i]),
+                        'anchored_trend_score': float(anchored_trend_score[i]),
+                        'price': price,
+                        'reason': 'Timing upcross & anchored_trend>thr & low_emotion/anchored',
+                    }
+                )
+                last_long_entry_idx = i
+                continue
+
+            # 空头进场
+            if (
+                crossed_sell_down
+                and anchored_trend_score[i] < -self.trend_threshold
+                and (low_emotion or just_anchored)
+                and (last_short_entry_idx is None or i - last_short_entry_idx >= self.cooldown_bars)
+            ):
+                signals.append(
+                    {
+                        'index': i,
+                        'timestamp': timestamp,
+                        'type': 'SELL',
+                        'timing_score': float(timing_score[i]),
+                        'trend_score': float(trend_score[i]),
+                        'emotion_index': float(emotion_index[i]),
+                        'anchored_trend_score': float(anchored_trend_score[i]),
+                        'price': price,
+                        'reason': 'Timing downcross & anchored_trend<-thr & low_emotion/anchored',
+                    }
+                )
+                last_short_entry_idx = i
+                continue
+
+            # 出场条件（不反手时也能平仓）
+            timing_falling = timing_score[i] < timing_score[i - 1]
+            timing_rising = timing_score[i] > timing_score[i - 1]
+
+            # 多头出场：Timing 下穿出场阈值，或锚定趋势转弱，或情绪过热且Timing走弱
+            exit_long = (
+                (timing_score[i] < self.exit_long_threshold and timing_score[i - 1] >= self.exit_long_threshold)
+                or (anchored_trend_score[i - 1] > 0 and anchored_trend_score[i] <= 0)
+                or (emotion_index[i] > self.extreme_emotion_threshold and timing_falling)
+            )
+            if exit_long:
+                signals.append(
+                    {
+                        'index': i,
+                        'timestamp': timestamp,
+                        'type': 'EXIT_LONG',
+                        'timing_score': float(timing_score[i]),
+                        'trend_score': float(trend_score[i]),
+                        'emotion_index': float(emotion_index[i]),
+                        'anchored_trend_score': float(anchored_trend_score[i]),
+                        'price': price,
+                        'reason': 'Exit long: timing down/anchored<=0/emotion overbought & weakening',
+                    }
+                )
+
+            # 空头出场：Timing 上穿出场阈值，或锚定趋势转强，或情绪过冷且Timing走强
+            exit_short = (
+                (timing_score[i] > self.exit_short_threshold and timing_score[i - 1] <= self.exit_short_threshold)
+                or (anchored_trend_score[i - 1] < 0 and anchored_trend_score[i] >= 0)
+                or (emotion_index[i] < -self.extreme_emotion_threshold and timing_rising)
+            )
+            if exit_short:
+                signals.append(
+                    {
+                        'index': i,
+                        'timestamp': timestamp,
+                        'type': 'EXIT_SHORT',
+                        'timing_score': float(timing_score[i]),
+                        'trend_score': float(trend_score[i]),
+                        'emotion_index': float(emotion_index[i]),
+                        'anchored_trend_score': float(anchored_trend_score[i]),
+                        'price': price,
+                        'reason': 'Exit short: timing up/anchored>=0/emotion oversold & strengthening',
+                    }
+                )
 
         return signals
 
@@ -280,7 +408,8 @@ class IndicatorBacktest:
                 timing_score=signal['timing_score'],
                 trend_score=signal['trend_score'],
                 emotion_index=signal['emotion_index'],
-                price=signal['price']
+                price=signal['price'],
+                reason=signal.get('reason', '')
             )
 
             if signal['type'] == 'BUY':
@@ -340,6 +469,46 @@ class IndicatorBacktest:
                         'entry_time': signal['timestamp'],
                         'entry_index': signal['index']
                     }
+
+            elif signal['type'] == 'EXIT_LONG':
+                # 多头出场信号
+                if position and position['type'] == 'LONG':
+                    pnl = signal['price'] - position['entry_price']
+                    pnl_percent = (pnl / position['entry_price']) * 100
+
+                    trade = {
+                        'direction': 'LONG',
+                        'entry_time': position['entry_time'],
+                        'entry_price': position['entry_price'],
+                        'exit_time': signal['timestamp'],
+                        'exit_price': signal['price'],
+                        'pnl': pnl,
+                        'pnl_percent': pnl_percent,
+                        'holding_bars': signal['index'] - position['entry_index']
+                    }
+                    trades.append(trade)
+                    backtest_logger.log_trade(**trade)
+                    position = None
+
+            elif signal['type'] == 'EXIT_SHORT':
+                # 空头出场信号
+                if position and position['type'] == 'SHORT':
+                    pnl = position['entry_price'] - signal['price']
+                    pnl_percent = (pnl / position['entry_price']) * 100
+
+                    trade = {
+                        'direction': 'SHORT',
+                        'entry_time': position['entry_time'],
+                        'entry_price': position['entry_price'],
+                        'exit_time': signal['timestamp'],
+                        'exit_price': signal['price'],
+                        'pnl': pnl,
+                        'pnl_percent': pnl_percent,
+                        'holding_bars': signal['index'] - position['entry_index']
+                    }
+                    trades.append(trade)
+                    backtest_logger.log_trade(**trade)
+                    position = None
 
         return trades
 
@@ -409,8 +578,8 @@ class IndicatorBacktest:
 
 
 async def backtest_single_symbol(symbol: str, timeframe: str = '15m',
-                                 buy_threshold: float = 0.8,
-                                 sell_threshold: float = -0.8,
+                                 buy_threshold: float = 1.0,
+                                 sell_threshold: float = -1.0,
                                  days: int = 30) -> Dict:
     """
     回测单个标的
@@ -509,8 +678,8 @@ async def backtest_single_symbol(symbol: str, timeframe: str = '15m',
 
 async def backtest_multiple_symbols(symbols: List[str] = None,
                                     timeframe: str = '15m',
-                                    buy_threshold: float = 0.8,
-                                    sell_threshold: float = -0.8,
+                                    buy_threshold: float = 1.0,
+                                    sell_threshold: float = -1.0,
                                     days: int = 30) -> Dict:
     """
     批量回测多个标的
@@ -611,8 +780,8 @@ async def backtest_multiple_symbols(symbols: List[str] = None,
     return results
 
 
-def generate_backtest_charts(result: Dict, symbol: str, buy_threshold: float = 0.8,
-                             sell_threshold: float = -0.8, output_prefix: str = None) -> str:
+def generate_backtest_charts(result: Dict, symbol: str, buy_threshold: float = 1.0,
+                             sell_threshold: float = -1.0, output_prefix: str = None) -> str:
     """
     生成回测图表
 
@@ -806,8 +975,8 @@ async def main():
     parser.add_argument('--batch', action='store_true', help='批量回测默认标的列表')
     parser.add_argument('--days', type=int, default=30, help='拉取的历史数据天数（默认30天）')
     parser.add_argument('--timeframe', type=str, default='15m', help='K线周期（默认15m，可选: 15m, 30m, 1h, 4h, 1d）')
-    parser.add_argument('--buy-threshold', type=float, default=0.8, help='买入阈值（默认0.8）')
-    parser.add_argument('--sell-threshold', type=float, default=-0.8, help='卖出阈值（默认-0.8）')
+    parser.add_argument('--buy-threshold', type=float, default=1.0, help='买入阈值（默认1.0，论文建议Timing强信号）')
+    parser.add_argument('--sell-threshold', type=float, default=-1.0, help='卖出阈值（默认-1.0，论文建议Timing强信号）')
 
     args = parser.parse_args()
 
