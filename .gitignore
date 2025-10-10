@@ -211,5 +211,9 @@ logs/*
 plots/*
 *.log
 
+# Backtest outputs
+backtest/results/*
+backtest/plots/*
+
 *.pub
 *.png

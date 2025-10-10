@@ -94,7 +94,7 @@ start "TET-Data-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d
 timeout /t 2 /nobreak > nul
 
 echo 2. Fast scanner service (%tf%) [enhanced indicators]
-start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --enable-trading --enable-martingale --martingale-levels 2 --martingale-multiplier 1 & pause"
+start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --disable-tet --enable-trading --enable-martingale --martingale-levels 2 --martingale-multiplier 1 & pause"
 
 echo 3. Signal dashboard service (%tf%)
 start "TET-Dashboard-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\signal_dashboard.py --timeframe %tf% & pause"
@@ -110,7 +110,7 @@ echo Starting scanner-only for %tf% timeframe...
 echo.
 
 echo Fast scanner service (%tf%) [no data updater, no dashboard]
-start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --enable-trading --enable-martingale --martingale-levels 2 --martingale-multiplier 1 & pause"
+start "TET-Scanner-%tf%" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\fast_scanner.py --timeframe %tf% --disable-tet --enable-trading --enable-martingale --martingale-levels 2 --martingale-multiplier 1 & pause"
 
 echo Success: %tf% timeframe scanner started
 timeout /t 2 /nobreak > nul
