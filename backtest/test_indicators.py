@@ -17,6 +17,7 @@ matplotlib.use('Agg')  # 使用非交互式后端
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from core.technical_indicators import TechnicalIndicators
+from core.anchoring_mechanism import AnchoringMechanism
 from core.config import DEFAULT_SYMBOLS
 from core.data_processor import CryptoDataProcessor
 
@@ -175,6 +176,7 @@ class IndicatorBacktest:
 
     def __init__(self, buy_threshold: float = 0.8, sell_threshold: float = -0.8):
         self.ti = TechnicalIndicators(enable_enhanced_indicators=False)
+        self.am = AnchoringMechanism()
         self.buy_threshold = buy_threshold
         self.sell_threshold = sell_threshold
 
@@ -193,16 +195,15 @@ class IndicatorBacktest:
         if df.empty or len(df) < 100:
             return {'error': '数据不足'}
 
-        # 计算指标
+        # 计算指标（与原始实时逻辑一致）
         trend_score = self.ti.calculate_trend_score(df['close'].values)
         emotion_index = self.ti.calculate_emotion_index(
             df['high'].values,
             df['low'].values,
             df['close'].values
         )
-
-        # 计算Timing Score
-        timing_score = trend_score - emotion_index
+        anchored_trend_score = self.am.calculate_anchored_trend_score(trend_score, emotion_index)
+        timing_score = self.am.calculate_timing_indicator(anchored_trend_score, emotion_index)
 
         # 生成信号
         signals = self._generate_signals(df, timing_score, trend_score, emotion_index)
@@ -223,7 +224,8 @@ class IndicatorBacktest:
             'df': df,
             'timing_score': timing_score,
             'trend_score': trend_score,
-            'emotion_index': emotion_index
+            'emotion_index': emotion_index,
+            'anchored_trend_score': anchored_trend_score
         }
 
     def _generate_signals(self, df: pd.DataFrame, timing_score: np.ndarray,
