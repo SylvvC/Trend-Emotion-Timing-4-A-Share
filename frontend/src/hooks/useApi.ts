@@ -28,7 +28,7 @@ export function useLeaderboard(signalType: SignalType, timeframe: Timeframe, lim
     queryKey: queryKeys.leaderboard(signalType, timeframe),
     queryFn: () => TETApiService.getLeaderboard(signalType, timeframe, limit),
     staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // 1 minute
+    refetchInterval: 15 * 1000, // 1 minute
   });
 }
 

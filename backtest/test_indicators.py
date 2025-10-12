@@ -612,10 +612,25 @@ class IndicatorBacktest:
         }
 
 
-async def backtest_single_symbol(symbol: str, timeframe: str = '15m',
-                                 buy_threshold: float = 1.0,
-                                 sell_threshold: float = -1.0,
-                                 days: int = 30) -> Dict:
+async def backtest_single_symbol(
+    symbol: str,
+    timeframe: str = '15m',
+    buy_threshold: float = 1.0,
+    sell_threshold: float = -1.0,
+    days: int = 30,
+    *,
+    trend_threshold: float = 0.5,
+    emotion_neutral_threshold: float = 0.2,
+    extreme_emotion_threshold: float = 0.5,
+    exit_long_threshold: float = 0.0,
+    exit_short_threshold: float = 0.0,
+    cooldown_bars: int = 4,
+    use_strict_counter_exit: bool = False,
+    counter_exit_threshold: float = 1.0,
+    taker_fee_rate: float = 0.001,
+    slippage_bps: int = 5,
+    min_hold_bars: int = 4,
+) -> Dict:
     """
     回测单个标的
 
@@ -653,7 +668,21 @@ async def backtest_single_symbol(symbol: str, timeframe: str = '15m',
             return None
 
         # 执行回测
-        backtest = IndicatorBacktest(buy_threshold, sell_threshold)
+        backtest = IndicatorBacktest(
+            buy_threshold,
+            sell_threshold,
+            trend_threshold=trend_threshold,
+            emotion_neutral_threshold=emotion_neutral_threshold,
+            extreme_emotion_threshold=extreme_emotion_threshold,
+            exit_long_threshold=exit_long_threshold,
+            exit_short_threshold=exit_short_threshold,
+            cooldown_bars=cooldown_bars,
+            use_strict_counter_exit=use_strict_counter_exit,
+            counter_exit_threshold=counter_exit_threshold,
+            taker_fee_rate=taker_fee_rate,
+            slippage_bps=slippage_bps,
+            min_hold_bars=min_hold_bars,
+        )
         result = backtest.run_backtest(df, symbol, backtest_logger)
 
         if 'error' in result:
@@ -711,11 +740,25 @@ async def backtest_single_symbol(symbol: str, timeframe: str = '15m',
         return result
 
 
-async def backtest_multiple_symbols(symbols: List[str] = None,
-                                    timeframe: str = '15m',
-                                    buy_threshold: float = 1.0,
-                                    sell_threshold: float = -1.0,
-                                    days: int = 30) -> Dict:
+async def backtest_multiple_symbols(
+    symbols: List[str] = None,
+    timeframe: str = '15m',
+    buy_threshold: float = 1.0,
+    sell_threshold: float = -1.0,
+    days: int = 30,
+    *,
+    trend_threshold: float = 0.5,
+    emotion_neutral_threshold: float = 0.2,
+    extreme_emotion_threshold: float = 0.5,
+    exit_long_threshold: float = 0.0,
+    exit_short_threshold: float = 0.0,
+    cooldown_bars: int = 4,
+    use_strict_counter_exit: bool = False,
+    counter_exit_threshold: float = 1.0,
+    taker_fee_rate: float = 0.001,
+    slippage_bps: int = 5,
+    min_hold_bars: int = 4,
+) -> Dict:
     """
     批量回测多个标的
 
@@ -752,7 +795,21 @@ async def backtest_multiple_symbols(symbols: List[str] = None,
         logger.info(f"\n成功获取 {len(all_data)}/{len(symbols)} 个标的的数据")
 
         # 逐个回测
-        backtest = IndicatorBacktest(buy_threshold, sell_threshold)
+        backtest = IndicatorBacktest(
+            buy_threshold,
+            sell_threshold,
+            trend_threshold=trend_threshold,
+            emotion_neutral_threshold=emotion_neutral_threshold,
+            extreme_emotion_threshold=extreme_emotion_threshold,
+            exit_long_threshold=exit_long_threshold,
+            exit_short_threshold=exit_short_threshold,
+            cooldown_bars=cooldown_bars,
+            use_strict_counter_exit=use_strict_counter_exit,
+            counter_exit_threshold=counter_exit_threshold,
+            taker_fee_rate=taker_fee_rate,
+            slippage_bps=slippage_bps,
+            min_hold_bars=min_hold_bars,
+        )
 
         for symbol, df in all_data.items():
             logger.info(f"\n处理: {symbol}")
@@ -840,6 +897,7 @@ def generate_backtest_charts(result: Dict, symbol: str, buy_threshold: float = 1
         timing_score = result['timing_score']
         trend_score = result['trend_score']
         emotion_index = result['emotion_index']
+        anchored_trend = result.get('anchored_trend_score')
         signals = result['signals']
         trades = result['trades']
 
@@ -866,6 +924,8 @@ def generate_backtest_charts(result: Dict, symbol: str, buy_threshold: float = 1
             sell_prices = [s['price'] for s in sell_signals]
             ax1.scatter(sell_times, sell_prices, marker='v', color='red', s=150,
                        label=f'Sell Signals ({len(sell_signals)})', zorder=5, edgecolors='darkred', linewidths=2)
+
+        # Remove exit markers to declutter price chart
 
         # Mark trading zones
         for trade in trades:
@@ -1010,8 +1070,20 @@ async def main():
     parser.add_argument('--batch', action='store_true', help='批量回测默认标的列表')
     parser.add_argument('--days', type=int, default=30, help='拉取的历史数据天数（默认30天）')
     parser.add_argument('--timeframe', type=str, default='15m', help='K线周期（默认15m，可选: 15m, 30m, 1h, 4h, 1d）')
-    parser.add_argument('--buy-threshold', type=float, default=1.0, help='买入阈值（默认1.0，论文建议Timing强信号）')
-    parser.add_argument('--sell-threshold', type=float, default=-1.0, help='卖出阈值（默认-1.0，论文建议Timing强信号）')
+    parser.add_argument('--buy-threshold', type=float, default=1.0, help='买入阈值（默认1.0，Timing强信号）')
+    parser.add_argument('--sell-threshold', type=float, default=-1.0, help='卖出阈值（默认-1.0，Timing强信号）')
+    # 高级参数：锚定趋势与情绪过滤、退出、成本、冷却/持有
+    parser.add_argument('--trend-threshold', type=float, default=0.5, help='锚定趋势阈值（默认0.5）')
+    parser.add_argument('--emotion-neutral-threshold', type=float, default=0.2, help='低情绪阈值（默认0.2）')
+    parser.add_argument('--extreme-emotion-threshold', type=float, default=0.5, help='极端情绪阈值（默认0.5）')
+    parser.add_argument('--exit-long-threshold', type=float, default=0.0, help='多头退出Timing阈值（默认0.0）')
+    parser.add_argument('--exit-short-threshold', type=float, default=0.0, help='空头退出Timing阈值（默认0.0）')
+    parser.add_argument('--cooldown-bars', type=int, default=4, help='进场冷却K线数（默认4）')
+    parser.add_argument('--min-hold-bars', type=int, default=4, help='最小持仓K线数（默认4）')
+    parser.add_argument('--use-strict-counter-exit', action='store_true', help='启用严格反向退出（默认关闭）')
+    parser.add_argument('--counter-exit-threshold', type=float, default=1.0, help='严格反向退出Timing阈值（默认1.0）')
+    parser.add_argument('--taker-fee-rate', type=float, default=0.001, help='单边吃单费率（默认0.001=0.1%）')
+    parser.add_argument('--slippage-bps', type=int, default=5, help='单边滑点bps（默认5=0.05%）')
 
     args = parser.parse_args()
 
@@ -1023,7 +1095,18 @@ async def main():
                 timeframe=args.timeframe,
                 buy_threshold=args.buy_threshold,
                 sell_threshold=args.sell_threshold,
-                days=args.days
+                days=args.days,
+                trend_threshold=args.trend_threshold,
+                emotion_neutral_threshold=args.emotion_neutral_threshold,
+                extreme_emotion_threshold=args.extreme_emotion_threshold,
+                exit_long_threshold=args.exit_long_threshold,
+                exit_short_threshold=args.exit_short_threshold,
+                cooldown_bars=args.cooldown_bars,
+                min_hold_bars=args.min_hold_bars,
+                use_strict_counter_exit=args.use_strict_counter_exit,
+                counter_exit_threshold=args.counter_exit_threshold,
+                taker_fee_rate=args.taker_fee_rate,
+                slippage_bps=args.slippage_bps,
             )
 
         elif args.symbols:
@@ -1034,7 +1117,18 @@ async def main():
                 timeframe=args.timeframe,
                 buy_threshold=args.buy_threshold,
                 sell_threshold=args.sell_threshold,
-                days=args.days
+                days=args.days,
+                trend_threshold=args.trend_threshold,
+                emotion_neutral_threshold=args.emotion_neutral_threshold,
+                extreme_emotion_threshold=args.extreme_emotion_threshold,
+                exit_long_threshold=args.exit_long_threshold,
+                exit_short_threshold=args.exit_short_threshold,
+                cooldown_bars=args.cooldown_bars,
+                min_hold_bars=args.min_hold_bars,
+                use_strict_counter_exit=args.use_strict_counter_exit,
+                counter_exit_threshold=args.counter_exit_threshold,
+                taker_fee_rate=args.taker_fee_rate,
+                slippage_bps=args.slippage_bps,
             )
 
         elif args.batch:
@@ -1044,7 +1138,18 @@ async def main():
                 timeframe=args.timeframe,
                 buy_threshold=args.buy_threshold,
                 sell_threshold=args.sell_threshold,
-                days=args.days
+                days=args.days,
+                trend_threshold=args.trend_threshold,
+                emotion_neutral_threshold=args.emotion_neutral_threshold,
+                extreme_emotion_threshold=args.extreme_emotion_threshold,
+                exit_long_threshold=args.exit_long_threshold,
+                exit_short_threshold=args.exit_short_threshold,
+                cooldown_bars=args.cooldown_bars,
+                min_hold_bars=args.min_hold_bars,
+                use_strict_counter_exit=args.use_strict_counter_exit,
+                counter_exit_threshold=args.counter_exit_threshold,
+                taker_fee_rate=args.taker_fee_rate,
+                slippage_bps=args.slippage_bps,
             )
 
         else:
