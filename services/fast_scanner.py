@@ -352,6 +352,15 @@ class FastScanner:
         self.tet_overbought_threshold = 0.5     # 超买阈值（emotion > threshold时卖出）
         self.consecutive_signals_required = 2   # 连续信号要求（保留）
 
+        # 与回测一致的进场过滤参数（新增 gating，不改变原有BUY/SELL阈值定义）
+        self.trend_threshold = self.tet_long_trend_threshold  # 统一趋势阈值（多头使用既有设置）
+        self.emotion_neutral_threshold = 0.2  # 低情绪阈值（|emotion| < 0.2）
+        self.cooldown_bars = 4                # 每个方向的冷却K线数
+
+        # 每个方向的上次进场K线索引（避免过度交易）
+        self.last_long_entry_bar_index: Dict[str, int] = {}
+        self.last_short_entry_bar_index: Dict[str, int] = {}
+
         # TET理论增强风控
         self.regime_history = {}  # 市场状态历史
         self.total_positions_opened = 0  # 总开仓次数
@@ -703,7 +712,9 @@ class FastScanner:
 
     def _get_signal_type_tet_logic(self, anchored_trend: float, emotion_index: float,
                                   trend_score: float, timing_value: float,
-                                  emotion_change_rate: float = 0.0) -> str:
+                                  emotion_change_rate: float = 0.0,
+                                  prev_timing: float = None,
+                                  emotion_sign_changed: bool = False) -> str:
         """
         基于TET理论的信号判断逻辑 - 三重验证 + 全局情绪稳定性检查
 
@@ -1281,6 +1292,29 @@ class FastScanner:
                     logger.warning(f"{symbol}: 价格提取失败 idx={latest_idx}, close_len={close_len}: {e}")
                     latest_price = 0.0
 
+            # 计算上一个bar的timing用于上/下穿判断
+            prev_timing = None
+            if latest_idx - 1 >= 0:
+                try:
+                    prev_timing = float(timing_indicator[latest_idx - 1])
+                except Exception:
+                    prev_timing = None
+
+            crossed_buy_up = False
+            crossed_sell_down = False
+            if prev_timing is not None and not np.isnan(prev_timing):
+                crossed_buy_up = (timing_value > self.strong_buy_threshold and prev_timing <= self.strong_buy_threshold)
+                crossed_sell_down = (timing_value < self.strong_sell_threshold and prev_timing >= self.strong_sell_threshold)
+
+            # 记录当前bar时间与索引，便于冷却与去重
+            bar_time = None
+            if market_data and 'datetime' in market_data:
+                try:
+                    bar_time = market_data['datetime'][latest_idx]
+                except Exception:
+                    bar_time = None
+            bar_index = latest_idx
+
             # TET理论增强：检测情绪符号变化
             emotion_sign_changed = await self._detect_emotion_sign_change(symbol, emotion_value)
 
@@ -1292,8 +1326,12 @@ class FastScanner:
 
             # 根据配置选择信号判断逻辑
             if self.use_tet_logic:
-                signal_type = self._get_signal_type_tet_logic(anchored_value, emotion_value, trend_value, timing_value,
-                                                            self.current_emotion_change_rate)
+                signal_type = self._get_signal_type_tet_logic(
+                    anchored_value, emotion_value, trend_value, timing_value,
+                    self.current_emotion_change_rate,
+                    prev_timing=prev_timing,
+                    emotion_sign_changed=emotion_sign_changed
+                )
                 explanation = self.generate_explanation_tet_logic(timing_value, anchored_value, emotion_value,
                                                                 trend_value, signal_type, market_regime, emotion_sign_changed)
             else:
@@ -1320,7 +1358,13 @@ class FastScanner:
                 "market_regime": market_regime,
                 "emotion_sign_changed": emotion_sign_changed,
                 "emotion_volatility": emotion_volatility,
-                "tet_mode": self.use_tet_logic
+                "tet_mode": self.use_tet_logic,
+                # 回测一致的过渡字段
+                "prev_timing": prev_timing,
+                "crossed_buy_up": crossed_buy_up,
+                "crossed_sell_down": crossed_sell_down,
+                "bar_time": bar_time,
+                "bar_index": bar_index
             }
 
             return signal_result
@@ -1565,9 +1609,45 @@ class FastScanner:
         try:
             redis_key = self._get_signal_redis_key(symbol)
             
+            # 转换为可JSON序列化的字典（处理Timestamp/np类型）
+            def _to_json_safe(v):
+                try:
+                    import numpy as _np
+                    import pandas as _pd
+                except Exception:
+                    _np = None
+                    _pd = None
+                # pandas.Timestamp 或 numpy.datetime64
+                if (_pd is not None and isinstance(v, _pd.Timestamp)):
+                    return v.isoformat()
+                try:
+                    from datetime import datetime as _dt
+                    if isinstance(v, _dt):
+                        return v.isoformat()
+                except Exception:
+                    pass
+                if _np is not None:
+                    if isinstance(v, _np.datetime64):
+                        try:
+                            return str(v.astype('datetime64[ms]'))
+                        except Exception:
+                            return str(v)
+                    if isinstance(v, (_np.floating, _np.float64, _np.float32)):
+                        return float(v)
+                    if isinstance(v, (_np.integer, _np.int64, _np.int32)):
+                        return int(v)
+                    if isinstance(v, _np.bool_):
+                        return bool(v)
+                    # 数组转列表
+                    if isinstance(v, _np.ndarray):
+                        return [ _to_json_safe(x) for x in v.tolist() ]
+                return v
+
+            safe_signal_data = {k: _to_json_safe(v) for k, v in signal_data.items()}
+
             # 存储信号数据（1小时过期）
             await self.data_processor.redis_client.setex(
-                redis_key, 3600, json.dumps(signal_data)
+                redis_key, 3600, json.dumps(safe_signal_data)
             )
             
             # 使用Recorder记录历史信号（最小侵入，失败不影响主流程）
@@ -1747,6 +1827,25 @@ class FastScanner:
 
             # TET三重验证条件（买入为例）
             if signal_type in ['STRONG_BUY', 'BUY']:
+                # 新增：回测式进场gating（仅在阈值上/下穿 + 锚定趋势强 + 低情绪或情绪转折）
+                bar_index = signal_data.get('bar_index', None)
+                crossed_buy_up = signal_data.get('crossed_buy_up', False)
+                low_emotion_or_turn = (abs(emotion_index) < self.emotion_neutral_threshold) or emotion_sign_changed
+                gating_ok = (
+                    bool(crossed_buy_up) and
+                    anchored_trend > self.trend_threshold and
+                    low_emotion_or_turn
+                )
+                if not gating_ok:
+                    logger.debug(f"{symbol}: 回测式gating未通过（多头）")
+                    return False, 0.0
+                # 冷却K线（多头方向）
+                if isinstance(bar_index, int):
+                    last_idx = self.last_long_entry_bar_index.get(symbol)
+                    if last_idx is not None and (bar_index - last_idx) < self.cooldown_bars:
+                        logger.debug(f"{symbol}: 多头冷却中 {bar_index - last_idx}/{self.cooldown_bars}")
+                        return False, 0.0
+                    self.last_long_entry_bar_index[symbol] = bar_index
                 # 1. 锚定趋势强度检查
                 if anchored_trend < self.tet_long_trend_threshold:
                     logger.debug(f"{symbol}: 锚定趋势不够强 ({anchored_trend:.3f} < {self.tet_long_trend_threshold})")
@@ -1791,6 +1890,26 @@ class FastScanner:
 
             # 卖出条件（镜像逻辑）
             elif signal_type in ['STRONG_SELL', 'SELL']:
+                # 新增：回测式进场gating（仅在阈值上/下穿 + 锚定趋势强 + 低情绪或情绪转折）
+                bar_index = signal_data.get('bar_index', None)
+                crossed_sell_down = signal_data.get('crossed_sell_down', False)
+                low_emotion_or_turn = (abs(emotion_index) < self.emotion_neutral_threshold) or emotion_sign_changed
+                gating_ok = (
+                    bool(crossed_sell_down) and
+                    anchored_trend < -self.trend_threshold and
+                    low_emotion_or_turn
+                )
+                if not gating_ok:
+                    logger.debug(f"{symbol}: 回测式gating未通过（空头）")
+                    return False, 0.0
+                # 冷却K线（空头方向）
+                if isinstance(bar_index, int):
+                    last_idx = self.last_short_entry_bar_index.get(symbol)
+                    if last_idx is not None and (bar_index - last_idx) < self.cooldown_bars:
+                        logger.debug(f"{symbol}: 空头冷却中 {bar_index - last_idx}/{self.cooldown_bars}")
+                        return False, 0.0
+                    self.last_short_entry_bar_index[symbol] = bar_index
+
                 if (anchored_trend < -self.tet_short_trend_threshold and
                     emotion_index > self.tet_overbought_threshold and
                     trend_score < -0.3 and
