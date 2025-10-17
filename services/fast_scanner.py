@@ -43,6 +43,7 @@ from core.data_processor import CryptoDataProcessor
 from core.technical_indicators import TechnicalIndicators  # 直接使用原始组件
 from core.anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
 from core.futures_trader import FuturesTrader  # 添加合约交易器
+from core.config import ENTRY_MIN_TIMING, ENTRY_MIN_TIMING_TEST, COOLDOWN_BARS
 
 # 配置日志
 logging.basicConfig(
@@ -254,7 +255,7 @@ class FastScanner:
         # 多时间框架信号缓存
         self.timeframe_signals = {}
 
-        # 连续信号计数器
+        # 连续信号计数器（已废弃机制，不再使用）
         self.consecutive_signal_count = {}
 
         # TET理论增强：情绪符号变化历史
@@ -273,6 +274,7 @@ class FastScanner:
 
         # 时间框架配置 - 动态层级
         self.timeframe = timeframe
+        # 多时间框架过滤已移除，仍保留属性但不用于过滤
         self.confirm_timeframe = self._get_confirm_timeframe(timeframe)
         self.background_timeframe = self._get_background_timeframe(timeframe)
 
@@ -350,12 +352,13 @@ class FastScanner:
         self.tet_short_trend_threshold = 0.4    # 空头锚定趋势阈值（空头市场更猛烈）
         self.tet_oversold_threshold = 0.5       # 超卖阈值（emotion < -threshold时买入）
         self.tet_overbought_threshold = 0.5     # 超买阈值（emotion > threshold时卖出）
-        self.consecutive_signals_required = 2   # 连续信号要求（保留）
+        # 连续信号要求（废弃）：时机确认采用上下穿
+        self.consecutive_signals_required = 2
 
         # 与回测一致的进场过滤参数（新增 gating，不改变原有BUY/SELL阈值定义）
         self.trend_threshold = self.tet_long_trend_threshold  # 统一趋势阈值（多头使用既有设置）
         self.emotion_neutral_threshold = 0.2  # 低情绪阈值（|emotion| < 0.2）
-        self.cooldown_bars = 4                # 每个方向的冷却K线数
+        self.cooldown_bars = COOLDOWN_BARS    # 每个方向的冷却K线数（配置）
 
         # 每个方向的上次进场K线索引（避免过度交易）
         self.last_long_entry_bar_index: Dict[str, int] = {}
@@ -768,42 +771,12 @@ class FastScanner:
             return 'HOLD'
 
     def _get_confirm_timeframe(self, primary_timeframe: str) -> str:
-        """根据主时间框架动态选择确认时间框架"""
-        timeframe_hierarchy = {
-            '1m': '5m',
-            '3m': '15m',
-            '5m': '15m',
-            '15m': '1h',
-            '30m': '2h',
-            '1h': '4h',
-            '2h': '6h',
-            '4h': '1d',
-            '6h': '1d',
-            '12h': '1d',
-            '1d': '3d',
-            '3d': '1w',
-            '1w': '1M'
-        }
-        return timeframe_hierarchy.get(primary_timeframe, '1h')
+        """已移除：不再使用确认时间框架过滤"""
+        return primary_timeframe
 
     def _get_background_timeframe(self, primary_timeframe: str) -> str:
-        """根据主时间框架动态选择背景时间框架"""
-        timeframe_hierarchy = {
-            '1m': '15m',
-            '3m': '1h',
-            '5m': '1h',
-            '15m': '4h',
-            '30m': '4h',
-            '1h': '1d',
-            '2h': '1d',
-            '4h': '1d',
-            '6h': '3d',
-            '12h': '1w',
-            '1d': '1w',
-            '3d': '1M',
-            '1w': '3M'
-        }
-        return timeframe_hierarchy.get(primary_timeframe, '4h')
+        """已移除：不再使用背景时间框架过滤"""
+        return primary_timeframe
 
     async def _detect_emotion_sign_change(self, symbol: str, current_emotion: float) -> bool:
         """检测情绪符号变化（TET锚定机制核心）- 增强Redis持久化版本"""
@@ -1235,11 +1208,8 @@ class FastScanner:
             if not primary_signal:
                 return None
 
-            # 计算确认时间框架信号
-            confirm_signal = await self._calculate_single_timeframe_signal(symbol, self.confirm_timeframe)
-
-            # 应用TET增强过滤
-            enhanced_signal = await self._apply_enhanced_filters(symbol, primary_signal, confirm_signal)
+            # 应用TET增强过滤（移除多时间框架过滤）
+            enhanced_signal = await self._apply_enhanced_filters(symbol, primary_signal, None)
 
             return enhanced_signal
 
@@ -1432,9 +1402,12 @@ class FastScanner:
         if signal_type not in ['STRONG_BUY', 'BUY', 'STRONG_SELL', 'SELL']:
             return True
 
-        # Bull regime: 积极开仓
+        # Bull regime: 允许买入，禁止卖出
         if market_regime == 'BULL':
-            logger.info(f"🟢 {symbol}: Bull市场状态，允许{signal_type}信号")
+            if signal_type in ['STRONG_SELL', 'SELL']:
+                logger.info(f"🟢 {symbol}: Bull市场禁止做空，过滤{signal_type}信号")
+                return False
+            logger.info(f"🟢 {symbol}: Bull市场允许{signal_type}信号")
             return True
 
         # Bear regime: 避免买入，允许卖出
@@ -1878,10 +1851,10 @@ class FastScanner:
                     logger.debug(f"{symbol}: 市场状态不适合开仓 ({market_regime})")
                     return False, 0.0
 
-                # 5. Timing强度要求
-                min_timing = 1.0  # 基础要求
+                # 5. Timing强度要求（配置）
+                min_timing = ENTRY_MIN_TIMING
                 if self.test_trading:
-                    min_timing = 0.8  # 测试模式降低要求
+                    min_timing = ENTRY_MIN_TIMING_TEST
 
                 if timing_value < min_timing:
                     logger.debug(f"{symbol}: Timing强度不足 ({timing_value:.3f} < {min_timing})")
@@ -1902,19 +1875,8 @@ class FastScanner:
 
             # 卖出条件（镜像逻辑）
             elif signal_type in ['STRONG_SELL', 'SELL']:
-                # 新增：回测式进场gating（仅在阈值上/下穿 + 锚定趋势强 + 低情绪或情绪转折）
+                # 冷却与最小timing（简化版）
                 bar_index = signal_data.get('bar_index', None)
-                crossed_sell_down = signal_data.get('crossed_sell_down', False)
-                low_emotion_or_turn = (abs(emotion_index) < self.emotion_neutral_threshold) or emotion_sign_changed
-                gating_ok = (
-                    bool(crossed_sell_down) and
-                    anchored_trend < -self.trend_threshold and
-                    low_emotion_or_turn
-                )
-                if not gating_ok:
-                    logger.debug(f"{symbol}: 回测式gating未通过（空头）")
-                    return False, 0.0
-                # 冷却K线（空头方向）
                 if isinstance(bar_index, int):
                     last_idx = self.last_short_entry_bar_index.get(symbol)
                     if last_idx is not None and (bar_index - last_idx) < self.cooldown_bars:
@@ -1922,17 +1884,18 @@ class FastScanner:
                         return False, 0.0
                     self.last_short_entry_bar_index[symbol] = bar_index
 
-                if (anchored_trend < -self.tet_short_trend_threshold and
-                    emotion_index > self.tet_overbought_threshold and
-                    trend_score < -0.3 and
-                    market_regime not in ['BULL'] and
-                    timing_value < -1.0):
+                min_timing = ENTRY_MIN_TIMING
+                if self.test_trading:
+                    min_timing = ENTRY_MIN_TIMING_TEST
+                if abs(timing_value) < min_timing:
+                    logger.debug(f"{symbol}: Timing强度不足 ({timing_value:.3f} < {min_timing})")
+                    return False, 0.0
 
-                    position_multiplier = self._calculate_tet_position_size(
-                        anchored_trend, emotion_index, trend_score, timing_value,
-                        market_regime, emotion_sign_changed
-                    )
-                    return True, position_multiplier
+                position_multiplier = self._calculate_tet_position_size(
+                    anchored_trend, emotion_index, trend_score, timing_value,
+                    market_regime, emotion_sign_changed
+                )
+                return True, position_multiplier
 
             return False, 0.0
 
