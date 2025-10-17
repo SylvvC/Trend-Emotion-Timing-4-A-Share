@@ -956,11 +956,23 @@ class FastScanner:
         if cache_key in self.market_regime_cache:
             return self.market_regime_cache[cache_key]
 
-        # 计算历史波动率基准（简化版，实际应该用更长历史）
-        historical_std = 0.3  # 假设的历史标准差基准
+        # 计算历史波动率基准（最小改动：用最近窗口近似，替代固定常量）
+        # 若情绪历史不足，回退到0.3
+        historical_std = 0.3
+        try:
+            if symbol in self.emotion_history and len(self.emotion_history[symbol]) >= 10:
+                window = min(30, len(self.emotion_history[symbol]))
+                recent = self.emotion_history[symbol][-window:]
+                mean_e = sum(recent) / len(recent)
+                var_e = sum((e - mean_e) ** 2 for e in recent) / len(recent)
+                est_std = var_e ** 0.5
+                # 若估计值合理，则采用估计值与默认值的平滑组合，避免突变
+                historical_std = max(0.1, 0.5 * 0.3 + 0.5 * est_std)
+        except Exception:
+            pass
 
         # TET理论Regime分类
-        regime = 'HOLD'
+        regime = 'UNCERTAIN'
 
         # Bull Regime: 趋势强 + 锚定强 + 情绪稳定
         if (trend_score > 0.5 and
@@ -975,12 +987,12 @@ class FastScanner:
             regime = 'BEAR'
             logger.info(f"🔴 {symbol}: BEAR状态识别 - 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}")
 
-        # Ranging Regime: 趋势中性 + 锚定中性 + 情绪高波动
+        # Ranging Regime（最小改动）：更贴近期望——低趋势 + 低波动
         elif (abs(trend_score) < 0.3 and
               abs(anchored_trend) < 0.3 and
-              emotion_volatility > 1.5 * historical_std):
+              emotion_volatility < historical_std):
             regime = 'RANGING'
-            logger.info(f"📊 {symbol}: RANGING状态识别 - 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}, 高波动:{emotion_volatility:.3f}")
+            logger.info(f"📊 {symbol}: RANGING状态识别 - 低趋势低波动 | 趋势:{trend_score:.3f}, 锚定:{anchored_trend:.3f}, 波动:{emotion_volatility:.3f} 基线:{historical_std:.3f}")
 
         # Transition Regime: 趋势与锚定分歧 + 情绪接近零
         elif (abs(trend_score - anchored_trend) > 0.5):
