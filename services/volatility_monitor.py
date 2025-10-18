@@ -429,6 +429,7 @@ class VolatilityMonitor(VolatilityAnalyzer):
         """
         # 计算各时间周期需要的K线数量
         periods = {
+            '15m': max(1, 15 // timeframe_minutes),
             '1h': max(1, 60 // timeframe_minutes),
             '4h': max(1, 240 // timeframe_minutes),
             '24h': max(1, 1440 // timeframe_minutes)

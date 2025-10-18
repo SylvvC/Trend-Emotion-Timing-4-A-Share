@@ -167,6 +167,7 @@ async def root():
             "market_overview": "/api/market-overview",
             "leaderboards": "/api/leaderboard/{buy|sell|all}",
             "volatility": "/api/volatility-ranking",
+            "open_interest_ranking": "/api/open-interest-ranking",
             "timeframes": "/api/timeframes",
             "symbol_detail": {
                 "overview": "/api/symbol/{symbol}/overview",
@@ -1150,6 +1151,99 @@ async def get_symbol_orderbook(
 
     except Exception as e:
         logger.error(f"获取订单簿数据失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/open-interest-ranking")
+async def get_open_interest_ranking(
+    limit: int = Query(50, ge=1, le=100, description="返回记录数限制")
+):
+    """
+    获取持仓量排行榜（包含IO变化率）
+
+    返回数据包含：
+    - 持仓量
+    - 换手率(24h)
+    - IO变化率 (15m, 1h, 4h, 24h)
+    - 当前价格
+    - ATR波动率
+    """
+    try:
+        # 获取所有波动率数据（包含持仓量信息）
+        volatility_ranking_key = "tet:volatility:ranking"
+        raw_data = await redis_client.zrevrange(
+            volatility_ranking_key, 0, limit - 1, withscores=True
+        )
+
+        ranking_list = []
+        for i, (symbol, score) in enumerate(raw_data):
+            symbol_str = symbol.decode('utf-8') if isinstance(symbol, bytes) else str(symbol)
+
+            # 获取详细的波动性数据
+            volatility_key = f"tet:volatility:{symbol_str.replace('/', '_')}"
+            volatility_data = await redis_client.get(volatility_key)
+
+            if not volatility_data:
+                continue
+
+            try:
+                volatility_info = json.loads(volatility_data)
+
+                # 提取持仓量相关数据
+                current_oi = volatility_info.get("current_open_interest", 0)
+
+                # 只包含有持仓量数据的币种
+                if current_oi == 0:
+                    continue
+
+                item = {
+                    "rank": i + 1,
+                    "symbol": symbol_str,
+                    "current_price": volatility_info.get("current_price", 0),
+
+                    # 持仓量数据
+                    "open_interest": current_oi,
+                    "turnover_24h": volatility_info.get("turnover_24h_raw", 0),
+                    "turnover_24h_norm": volatility_info.get("turnover_24h_norm", 0),
+
+                    # IO变化率（涨跌幅）- 4个周期
+                    "io_15m": volatility_info.get("io_15m", 0),
+                    "io_1h": volatility_info.get("io_1h", 0),
+                    "io_4h": volatility_info.get("io_4h", 0),
+                    "io_24h": volatility_info.get("io_24h", 0),
+
+                    # ATR波动率
+                    "atr_24h_pct": volatility_info.get("atr_24h_pct", 0),
+
+                    # 波动性等级
+                    "volatility_level": volatility_info.get("volatility_score", {}).get("overall_level", "UNKNOWN"),
+                    "volatility_score": volatility_info.get("volatility_score", {}).get("overall_score", 0),
+
+                    # 数据时间
+                    "calculated_at": volatility_info.get("calculated_at", ""),
+                    "timeframe_minutes": volatility_info.get("timeframe_minutes", 0)
+                }
+
+                ranking_list.append(item)
+
+            except json.JSONDecodeError as e:
+                logger.warning(f"解析波动性数据失败 ({symbol_str}): {e}")
+                continue
+
+        # 按持仓量重新排序
+        ranking_list.sort(key=lambda x: x["open_interest"], reverse=True)
+
+        # 重新分配排名
+        for i, item in enumerate(ranking_list):
+            item["rank"] = i + 1
+
+        return APIResponse.success(
+            data=ranking_list[:limit],
+            count=len(ranking_list),
+            limit=limit
+        )
+
+    except Exception as e:
+        logger.error(f"获取持仓量排行榜失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/health")

@@ -161,12 +161,19 @@ export interface OpenInterestItem {
 export interface OpenInterestRankingItem {
   rank: number;
   symbol: string;
-  open_interest_current: number;
-  open_interest_24h_change: number;
-  open_interest_24h_change_pct: number;
-  open_interest_7d_change_pct: number;
-  funding_rate: number;
-  long_short_ratio: number;
+  current_price: number;
+  open_interest: number;
+  turnover_24h: number;
+  turnover_24h_norm: number;
+  io_15m: number;
+  io_1h: number;
+  io_4h: number;
+  io_24h: number;
+  atr_24h_pct: number;
+  volatility_level: string;
+  volatility_score: number;
+  calculated_at: string;
+  timeframe_minutes: number;
 }
 
 export interface LiquidationItem {
