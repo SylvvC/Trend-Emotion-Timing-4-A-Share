@@ -36,8 +36,9 @@ class TechnicalIndicators:
         self.lr_periods = [24, 48, 72, 96, 144, 192, 240, 288, 384, 480]
 
         # Emotion indicator parameters
-        self.rsi_periods = [5, 8, 11, 14, 17, 20]
-        self.candle_periods = [3, 6, 9, 12, 15, 18]
+        # 增加中长周期(30, 50)以降低噪音，提升稳定性
+        self.rsi_periods = [5, 8, 11, 14, 17, 20, 30, 50]
+        self.candle_periods = [3, 6, 9, 12, 15, 18, 24, 36]
 
         # Numerical stability constants
         self.eps = 1e-10
