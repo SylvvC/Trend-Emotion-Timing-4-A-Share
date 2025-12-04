@@ -43,7 +43,7 @@ except ImportError:
 class LiquidationWebSocket:
     def __init__(self):
         self.liquidation_url = "wss://fstream.binance.com/ws/!forceOrder@arr"
-        self.redis_db = 1  # Liquidation database
+        self.redis_db = 2  # Liquidation database
         self.data_retention_hours = 24  # Keep 24 hours of data
 
         # Proxy configuration (参考working implementation)

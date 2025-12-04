@@ -51,7 +51,10 @@ logger = logging.getLogger(__name__)
 class RealTimeDataUpdater:
     """实时数据更新服务 - 90秒高频更新，增量拉取，并发优化"""
     
-    def __init__(self):
+    def __init__(self, data_days: int = 30):
+        if data_days < 1:
+            raise ValueError("data_days must be a positive integer")
+
         self.update_interval = 90  # 90秒更新间隔 - 平衡实时性和API限制
         self.max_data_age = 300  # 数据最大延迟5分钟（更合理的容错时间）
         self.concurrent_requests = 12  # 增加并发请求数控制
@@ -102,7 +105,7 @@ class RealTimeDataUpdater:
         
         # K线数据配置
         self.timeframe = '15m'  # 15分钟K线
-        self.data_days = 30     # 基础数据天数
+        self.data_days = data_days     # 基础数据天数
 
     def calculate_optimal_interval(self) -> int:
         """动态计算最优更新间隔"""
@@ -582,12 +585,17 @@ async def main():
     parser.add_argument('--max-age', type=int, default=300, help='数据最大延迟（秒，默认300秒）')
     parser.add_argument('--timeframe', type=str, default='15m', help='K线时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
     
+    parser.add_argument('--days', type=int, default=30, help='历史拉取天数（默认30天）')
+
     args = parser.parse_args()
     
-    logger.info("启动TET实时数据更新服务...")
-    logger.info(f"配置: 间隔{args.interval}秒, 并发{args.concurrent}, 最大延迟{args.max_age}秒, 时间框架{args.timeframe}")
+    if args.days < 1:
+        parser.error('--days 必须大于等于 1')
 
-    async with RealTimeDataUpdater() as updater:
+    logger.info("启动TET实时数据更新服务...")
+    logger.info(f"参数: 周期{args.interval}秒, 并发{args.concurrent}, 数据滞后{args.max_age}秒, 时框{args.timeframe}, 历史拉取{args.days}天")
+
+    async with RealTimeDataUpdater(data_days=args.days) as updater:
 
         # 应用命令行参数（只在与默认值不同时更新）
         if args.interval != 90:

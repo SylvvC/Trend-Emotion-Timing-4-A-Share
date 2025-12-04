@@ -134,24 +134,29 @@ goto :end
 
 :start_global_services
 echo.
-echo Starting global enhanced data feeders (OI, LIQ, Orderbook)...
+echo Starting global enhanced data feeders (OI, Funding, LIQ, Orderbook)...
 echo.
 echo A. Open Interest (OI) updater (global)
 start "TET-OI" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\oi_data_updater.py --timeframe 15m & pause"
 
 timeout /t 2 /nobreak > nul
 
-echo B. Liquidation WebSocket (global)
+echo B. Funding Rate updater (global)
+start "TET-FUNDING" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\funding_rate_updater.py --interval 600 --history-hours 72 --retention-hours 168 & pause"
+
+timeout /t 2 /nobreak > nul
+
+echo C. Liquidation WebSocket (global)
 start "TET-LIQ" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\liquidation_websocket.py --retention-hours 24 & pause"
 
 timeout /t 2 /nobreak > nul
 
-echo C. Orderbook WebSocket (global)
+echo D. Orderbook WebSocket (global)
 start "TET-ORDERBOOK" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\orderbook_websocket.py --retention-hours 2 & pause"
 
 timeout /t 2 /nobreak > nul
 
-echo D. Volatility Monitor (global)
+echo E. Volatility Monitor (global)
 start "TET-VOLATILITY" cmd /c "chcp 65001 >nul & call conda activate base & cd /d D:\Project\trend_emotion_timing & python services\volatility_monitor.py --interval 300 --top 15 & pause"
 
 echo Global enhanced data feeders started

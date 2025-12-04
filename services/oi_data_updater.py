@@ -37,7 +37,7 @@ class OIDataUpdater:
     def __init__(self):
         self.update_interval = 300  # 5-minute update interval
         self.symbols = DEFAULT_SYMBOLS
-        self.redis_db = 0  # OI database
+        self.redis_db = 2  # OI database
         self.timeframe = "5m"
         self.history_hours = 2  # Fetch 2 hours of history
 
