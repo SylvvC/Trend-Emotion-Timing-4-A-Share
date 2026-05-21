@@ -30,9 +30,8 @@ class TechnicalIndicators:
             (20, 50), (50, 100), (100, 200), (20, 100), (20, 200),
             (50, 200), (100, 400), (200, 400), (20, 400), (50, 400)
         ]
-        # Linear regression periods for crypto (in bars, not months)
-        # Covers 6h to 5d for 15m timeframe: [24, 48, 72, 96, 144, 192, 240, 288, 384, 480]
-        # Adjusted to work with ~550 bars of data (5.75 days)
+        # Linear regression periods (in bars). For daily A-share data these represent
+        # roughly 1–2 months to ~2 years of trading days.
         self.lr_periods = [24, 48, 72, 96, 144, 192, 240, 288, 384, 480]
 
         # Emotion indicator parameters

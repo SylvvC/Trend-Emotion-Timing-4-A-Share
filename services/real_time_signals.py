@@ -56,8 +56,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# 减少ccxt和requests的日志输出
-logging.getLogger('ccxt').setLevel(logging.WARNING)
+# 减少第三方库的日志输出
+logging.getLogger('urllib3').setLevel(logging.WARNING)
 logging.getLogger('urllib3').setLevel(logging.WARNING)
 logging.getLogger('requests').setLevel(logging.WARNING)
 
@@ -919,9 +919,8 @@ async def main():
     except ImportError as e:
         # Fallback to hardcoded symbols if config import fails
         default_symbols = [
-            'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT',
-            'DOGE/USDT', 'MATIC/USDT', 'SOL/USDT', 'DOT/USDT', 'AVAX/USDT',
-            'LINK/USDT', 'UNI/USDT', 'LTC/USDT', 'ALGO/USDT', 'VET/USDT'
+            "600519", "000858", "300750", "601318", "600036",
+            "002594", "601166", "600276", "000333", "300059"
         ]
         logger.warning(f"⚠️ 无法从config.py导入交易对列表: {e}，使用默认列表")
 

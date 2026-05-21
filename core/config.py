@@ -1,40 +1,23 @@
 """
-Unified Configuration System for TET Framework
+Unified Configuration System for TET Framework — A-Share Edition
 Uses environment variables and .env files for dynamic configuration
 """
 
 import os
 from dotenv import load_dotenv
-from typing import List, Dict, Any
 
-# Load .env file if it exists
 load_dotenv()
 
 class Config:
-    """Unified configuration class for the TET Framework"""
-
-    # Binance API Configuration
-    BN_API_KEY = os.getenv('BN_API_KEY', 'NSKvDYxR6SP4YDHi4ltFsSKY1sYq0L0SdTtY2lyKAnaVRoPe2fSs8uqcDeDpc60p')
-    BN_API_SECRET = os.getenv('BN_API_SECRET', 'DfG51bUCPAOXM1c6stXGvoLr38cvEmgpmyZfPMbTL7TaVqSWFnB9ozyZURDXYA4x')
-    BN_LISTEN_KEY = os.getenv('BN_LISTEN_KEY', 'oWuKMlK1QxDhMMbS87HaezTaBU9nJQwAYpuF1PH8cocbOZ3I0rm5MsKaqWHpO9rt')
-
-    # Proxy Configuration
-    HTTP_PROXY = os.getenv('HTTP_PROXY', 'http://localhost:7890')
-    HTTPS_PROXY = os.getenv('HTTPS_PROXY', 'http://localhost:7890')
+    """Unified configuration class for the TET Framework (A-shares)"""
 
     # Discord Configuration
-    DISCORD_APPID = os.getenv('DISCORD_APPID', '1148928518948929566')
-    DISCORD_PUBLIC_KEY = os.getenv('DISCORD_PUBLIC_KEY', 'c07cb7ba0498cb3aabe048db2f2c3d8c25a89a1c1a74d3baf1bb7be1d34c87d8')
-    DISCORD_TOKEN = os.getenv('DISCORD_TOKEN', 'MTE0ODgwMDk5NDQwMzE2MDE0NA.GWoXf8.yWb7X9lh61BB0Y5ATp-r4ArUL3m32QsnEYAn7g')
-    DISCORD_WEBHOOK_URL = os.getenv('DISCORD_WEBHOOK_URL', 'https://discord.com/api/webhooks/1150697175609786418/0ra8yty3RU2HD5HN33HBZShO8MIL_KNFh2zn7VPPX4eUWo3AVgipq8j6yFCnXMwUpGG0')
-    DISCORD_IO_WEBHOOK_URL = os.getenv('DISCORD_IO_WEBHOOK_URL', 'https://discordapp.com/api/webhooks/1150812458055901316/Kip1NXBUvkx932gBba2U5g4UMgixRCVNHzkRYiLGTiTHnIy94V2Q99UIVBXEuWEngIv-')
-    DISCORD_LQ_WEBHOOK_URL = os.getenv('DISCORD_LQ_WEBHOOK_URL', 'https://discord.com/api/webhooks/1150697175609786418/0ra8yty3RU2HD5HN33HBZShO8MIL_KNFh2zn7VPPX4eUWo3AVgipq8j6yFCnXMwUpGG0')
-
-    # WebSocket URLs
-    LIQUIDATION_URL = os.getenv('LIQUIDATION_URL', 'wss://fstream.binance.com/ws/!forceOrder@arr')
-    TICKER_URL = os.getenv('TICKER_URL', 'wss://stream.binance.com:9443/ws/!ticker@arr')
-    DEPTH_URL = os.getenv('DEPTH_URL', 'wss://stream.binance.com:9443/ws/{symbol}@depth@1000ms')
-    DEPTH_SNAPSHOT_URL = os.getenv('DEPTH_SNAPSHOT_URL', 'https://api.binance.com/api/v3/depth?symbol={symbol}&limit={limit}')
+    DISCORD_APPID = os.getenv('DISCORD_APPID', '')
+    DISCORD_PUBLIC_KEY = os.getenv('DISCORD_PUBLIC_KEY', '')
+    DISCORD_TOKEN = os.getenv('DISCORD_TOKEN', '')
+    DISCORD_WEBHOOK_URL = os.getenv('DISCORD_WEBHOOK_URL', '')
+    DISCORD_IO_WEBHOOK_URL = os.getenv('DISCORD_IO_WEBHOOK_URL', '')
+    DISCORD_LQ_WEBHOOK_URL = os.getenv('DISCORD_LQ_WEBHOOK_URL', '')
 
     # Redis Configuration
     @property
@@ -79,53 +62,69 @@ class Config:
         db_num = os.getenv('SIGNAL_DB', '2')
         return f'redis://{password_part}{self.redis_host}:{self.redis_port}/{db_num}'
 
-    # Symbol Lists
+    # A-Share Symbol Lists (6-digit SSE/SZSE codes)
     DEFAULT_SYMBOLS = [
-        "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT",
-        "ADA/USDT", "SOL/USDT", "DOGE/USDT", "DOT/USDT",
-        "UNI/USDT", "LINK/USDT", "AVAX/USDT", "MEME/USDT",
-        "PUMP/USDT", "PEOPLE/USDT", "BOME/USDT", "ARB/USDT",
-        "FTM/USDT", "AXS/USDT", "SAND/USDT", "ENA/USDT",
-        "NEAR/USDT", "ALGO/USDT", "XLM/USDT", "AAVE/USDT",
-        "XPL/USDT", "FIL/USDT", "ARB/USDT", "ETHFI/USDT",
-        "LINEA/USDT", "IP/USDT", "FARTCOIN/USDT",
-        "LIT/USDT", "MKR/USDT",
-        "SUSHI/USDT", "CRV/USDT", "1000BONK/USDT",
-        "1000SHIB/USDT", "1000PEPE/USDT", "AVAX/USDT",
-        "PENGU/USDT", "AAVE/USDT","HYPER/USDT",
-        "SUI/USDT", "TRX/USDT", "TRUMP/USDT", "PUMP/USDT", "WIF/USDT",
-        "HBAR/USDT", "APT/USDT", "SEI/USDT", "LDO/USDT", "TAO/USDT",
-        "TON/USDT", "TIA/USDT", "INJ/USDT", "HBAR/USDT",
-        "ONDO/USDT", "FET/USDT", "NMR/USDT", "ETC/USDT", "BCH/USDT"
+        # Blue-chip / large-cap
+        "600519",  # 贵州茅台 Kweichow Moutai
+        "000858",  # 五粮液 Wuliangye
+        "000568",  # 泸州老窖 Luzhou Laojiao
+        "600809",  # 山西汾酒 Shanxi Fenjiu
+        "002594",  # 比亚迪 BYD
+        "300750",  # 宁德时代 CATL
+        "601318",  # 中国平安 Ping An Insurance
+        "600036",  # 招商银行 China Merchants Bank
+        "601166",  # 兴业银行 Industrial Bank
+        "601398",  # 工商银行 ICBC
+        "601288",  # 农业银行 ABC
+        "601988",  # 中国银行 BOC
+        "600900",  # 长江电力 Yangtze Power
+        "601012",  # 隆基绿能 LONGi Green Energy
+        "600438",  # 通威股份 Tongwei
+        "000333",  # 美的集团 Midea Group
+        "002415",  # 海康威视 Hikvision
+        "600276",  # 恒瑞医药 Hengrui Pharma
+        "000725",  # 京东方A BOE Technology
+        "300059",  # 东方财富 East Money
+        "601919",  # 中远海控 COSCO Shipping
+        "600887",  # 伊利股份 Yili
+        "002352",  # 顺丰控股 SF Holdings
+        "601857",  # 中国石油 PetroChina
+        "600028",  # 中国石化 Sinopec
+        "601628",  # 中国人寿 China Life Insurance
+        "300124",  # 汇川技术 Inovance Technology
+        "600600",  # 青岛啤酒 Tsingtao Brewery
+        "601899",  # 紫金矿业 Zijin Mining
+        "000001",  # 平安银行 Ping An Bank
     ]
 
-    # DeFi Symbols
-    DEFI_SYMBOLS = [
-        'UNI/USDT', 'AAVE/USDT', 'COMP/USDT', 'MKR/USDT', 'YFI/USDT',
-        'SUSHI/USDT', 'CRV/USDT', '1INCH/USDT', 'BAL/USDT', 'SNX/USDT'
+    # Market Index Symbols (used as benchmarks in TET analysis)
+    # Format: AKShare prefix "sh" (SSE) or "sz" (SZSE) + 6-digit code
+    INDEX_SYMBOLS = [
+        "sh000001",  # 上证指数 SSE Composite
+        "sh000300",  # 沪深300 CSI 300
+        "sh000905",  # 中证500 CSI 500
+        "sz399006",  # 创业板指 ChiNext
+        "sz399001",  # 深证成指 SZSE Component
     ]
 
-    # Layer1 Symbols
-    LAYER1_SYMBOLS = [
-        'ETH/USDT', 'BNB/USDT', 'ADA/USDT', 'SOL/USDT', 'DOT/USDT',
-        'AVAX/USDT', 'NEAR/USDT', 'ATOM/USDT', 'FTM/USDT', 'LUNA/USDT'
-    ]
+    # Default benchmark for TET joint Trend-Score analysis
+    DEFAULT_BENCHMARK = os.getenv('DEFAULT_BENCHMARK', 'sh000300')  # CSI 300
 
     # Monitoring Parameters
-    TIMEFRAME = os.getenv('TIMEFRAME', '15m')
-    LOOKBACK_DAYS = int(os.getenv('LOOKBACK_DAYS', '30'))
-    SCAN_INTERVAL = int(os.getenv('SCAN_INTERVAL', '30'))
+    # Timeframe options: 'daily', '60' (60-min), '30', '15', '5', '1'
+    TIMEFRAME = os.getenv('TIMEFRAME', 'daily')
+    LOOKBACK_DAYS = int(os.getenv('LOOKBACK_DAYS', '365'))
+    SCAN_INTERVAL = int(os.getenv('SCAN_INTERVAL', '300'))  # seconds between scans
 
-    # Signal Thresholds
+    # Signal Thresholds (Timing-Indicator range is [-2.0, 2.0], threshold ±1.0 per paper)
     STRONG_BUY_THRESHOLD = float(os.getenv('STRONG_BUY_THRESHOLD', '1.0'))
     STRONG_SELL_THRESHOLD = float(os.getenv('STRONG_SELL_THRESHOLD', '-1.0'))
     HIGH_CONFIDENCE_THRESHOLD = int(os.getenv('HIGH_CONFIDENCE_THRESHOLD', '75'))
 
-    # Entry & Filtering Parameters (moved from services)
+    # Entry & Filtering Parameters
     ENTRY_MIN_TIMING = float(os.getenv('ENTRY_MIN_TIMING', '1.0'))
     ENTRY_MIN_TIMING_TEST = float(os.getenv('ENTRY_MIN_TIMING_TEST', '0.8'))
     COOLDOWN_BARS = int(os.getenv('COOLDOWN_BARS', '4'))
-    # Confirm timeframe thresholds (kept for completeness)
     CONFIRM_TF_TREND_THRESH_LONG = float(os.getenv('CONFIRM_TF_TREND_THRESH_LONG', '0.4'))
     CONFIRM_TF_TREND_THRESH_SHORT = float(os.getenv('CONFIRM_TF_TREND_THRESH_SHORT', '-0.4'))
 
@@ -142,12 +141,7 @@ class Config:
 # Create global config instance
 config = Config()
 
-# Backward compatibility - expose common variables at module level
-HTTP_PROXY = config.HTTP_PROXY
-HTTPS_PROXY = config.HTTPS_PROXY
-BN_API_KEY = config.BN_API_KEY
-BN_API_SECRET = config.BN_API_SECRET
-BN_LISTEN_KEY = config.BN_LISTEN_KEY
+# Module-level convenience aliases
 appid = config.DISCORD_APPID
 publickey = config.DISCORD_PUBLIC_KEY
 token = config.DISCORD_TOKEN
@@ -155,18 +149,17 @@ url = f"https://discord.com/api/oauth2/authorize?client_id={config.DISCORD_APPID
 webhook_url = config.DISCORD_WEBHOOK_URL
 io_webhook_url = config.DISCORD_IO_WEBHOOK_URL
 lq_webhook_url = config.DISCORD_LQ_WEBHOOK_URL
-liquidation_url = config.LIQUIDATION_URL
-ticker_url = config.TICKER_URL
-depth_url = config.DEPTH_URL
-depth_snapshot_url = config.DEPTH_SNAPSHOT_URL
+
 ticker_db = config.ticker_db
 liq_db = config.liq_db
 ob_db = config.ob_db
 oi_db = config.oi_db
 signal_db = config.signal_db
+
 DEFAULT_SYMBOLS = config.DEFAULT_SYMBOLS
-DEFI_SYMBOLS = config.DEFI_SYMBOLS
-LAYER1_SYMBOLS = config.LAYER1_SYMBOLS
+INDEX_SYMBOLS = config.INDEX_SYMBOLS
+DEFAULT_BENCHMARK = config.DEFAULT_BENCHMARK
+
 TIMEFRAME = config.TIMEFRAME
 LOOKBACK_DAYS = config.LOOKBACK_DAYS
 SCAN_INTERVAL = config.SCAN_INTERVAL

@@ -6,9 +6,11 @@ pandas>=1.3.0
 matplotlib>=3.5.0
 seaborn>=0.11.0
 
-# Async HTTP and cryptocurrency exchange
+# Async HTTP
 aiohttp>=3.8.0
-ccxt>=3.0.0
+
+# A-share market data
+akshare>=1.0.0
 
 # Redis for caching
 redis>=4.2.0
@@ -25,4 +27,4 @@ colorama>=0.4.4
 plyer>=2.1.0
 pytz>=2023.3
 
-# Note: Redis dependency kept for signal storage only
+# Note: Redis dependency kept for signal caching

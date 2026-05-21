@@ -93,26 +93,20 @@ class RealTimeDataUpdater:
             self.symbols = DEFAULT_SYMBOLS
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
-            # 如果导入失败，使用默认列表
-            self.symbols = [
-                "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", "ADA/USDT",
-                "SOL/USDT", "DOGE/USDT", "DOT/USDT", "UNI/USDT", "LINK/USDT",
-                "AVAX/USDT", "MEME/USDT", "PUMP/USDT", "PEOPLE/USDT", "BOME/USDT",
-                "ARB/USDT", "MATIC/USDT", "FTM/USDT", "SAND/USDT", "AXS/USDT",
-                "NEAR/USDT", "ALGO/USDT", "XLM/USDT", "LIT/USDT", "MKR/USDT"
-            ]
-            logger.warning("配置文件导入失败，使用默认交易对列表")
-        
+            self.symbols = ["600519", "000858", "300750", "601318", "600036",
+                            "002594", "601166", "600276", "000333", "300059"]
+            logger.warning("配置文件导入失败，使用默认A股列表")
+
         # K线数据配置
-        self.timeframe = '15m'  # 15分钟K线
+        self.timeframe = 'daily'  # 日线数据（A股以日线为主）
         self.data_days = data_days     # 基础数据天数
 
     def calculate_optimal_interval(self) -> int:
         """动态计算最优更新间隔"""
         current_hour = datetime.now().hour
         
-        # 交易活跃时段（UTC时间）
-        peak_hours = [7, 8, 9, 13, 14, 15, 21, 22]  # 对应亚洲、欧洲、美洲开盘
+        # A股交易时段（UTC时间）北京时间 9:30-11:30 和 13:00-15:00 对应 UTC 1:30-3:30 和 5:00-7:00
+        peak_hours = [1, 2, 3, 5, 6, 7]
         
         base_interval = self.base_interval
         

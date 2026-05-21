@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 Main Execution Script for Trend-Emotion-Timing (TET) Framework
-Implementation of Dr. Oliver Reiss's Trend-Emotion-Timing research for cryptocurrency markets
+Implementation of Dr. Oliver Reiss's Trend-Emotion-Timing research — A-share edition
 
 Usage:
-    python tet_analyzer.py --symbol BTC/USDT --days 365
-    python tet_analyzer.py --portfolio --symbols BTC/USDT,ETH/USDT,BNB/USDT --days 180
-    python tet_analyzer.py --symbols BTC/USDT --benchmark ETH/USDT --visualize
+    python tet_analyzer.py --symbol 600519 --days 365
+    python tet_analyzer.py --portfolio --symbols 600519,000858,300750 --days 180
+    python tet_analyzer.py --symbol 600519 --benchmark sh000300 --visualize
 """
 
 import argparse
@@ -53,7 +53,7 @@ class TETAnalyzer:
     async def analyze_single_symbol(self, symbol: str, days: int, benchmark: str,
                                   visualize: bool = False, save_plots: bool = False) -> None:
         """
-        Analyze a single cryptocurrency symbol
+        Analyze a single A-share symbol
         
         Args:
             symbol: Trading symbol to analyze
@@ -274,20 +274,20 @@ class TETAnalyzer:
 def parse_arguments():
     """Parse command line arguments"""
     parser = argparse.ArgumentParser(
-        description="Trend-Emotion-Timing (TET) Framework for Cryptocurrency Analysis",
+        description="Trend-Emotion-Timing (TET) Framework for A-Share Analysis",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Analyze single symbol
-  python tet_analyzer.py --symbol BTC/USDT --days 365 --visualize
+  # Analyze single symbol (Moutai)
+  python tet_analyzer.py --symbol 600519 --days 365 --visualize
 
   # Analyze portfolio
-  python tet_analyzer.py --portfolio --symbols BTC/USDT,ETH/USDT,BNB/USDT --days 180
+  python tet_analyzer.py --portfolio --symbols 600519,000858,300750 --days 180
 
-  # Use custom benchmark
-  python tet_analyzer.py --symbol ETH/USDT --benchmark BTC/USDT --days 90
+  # Use custom benchmark (SSE Composite instead of CSI 300)
+  python tet_analyzer.py --symbol 600519 --benchmark sh000001 --days 90
 
-  # Analyze default symbols
+  # Analyze default A-share symbols
   python tet_analyzer.py --portfolio --default-symbols --days 30 --save-plots
         """
     )
@@ -306,8 +306,8 @@ Examples:
     # Analysis parameters
     parser.add_argument('--days', type=int, default=365,
                        help='Number of days of historical data (default: 365)')
-    parser.add_argument('--benchmark', type=str, default='BTC/USDT',
-                       help='Benchmark symbol for comparison (default: BTC/USDT)')
+    parser.add_argument('--benchmark', type=str, default='sh000300',
+                       help='Benchmark index for comparison (default: sh000300 CSI 300)')
     
     # Visualization options
     parser.add_argument('--visualize', action='store_true',

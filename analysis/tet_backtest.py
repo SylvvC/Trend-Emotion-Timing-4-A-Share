@@ -549,9 +549,9 @@ class BacktestVisualizer:
 
 async def main():
     parser = argparse.ArgumentParser(description='TET交易系统回测')
-    parser.add_argument('--symbol', default='BTC/USDT', help='交易标的')
+    parser.add_argument('--symbol', default='600519', help='A股标的代码（如 600519 贵州茅台）')
     parser.add_argument('--days', type=int, default=90, help='回测天数')
-    parser.add_argument('--timeframe', default='1h', choices=['15m', '30m', '1h', '4h', '1d'], help='时间框架')
+    parser.add_argument('--timeframe', default='daily', choices=['1m', '5m', '15m', '30m', '60', 'daily'], help='时间框架')
     parser.add_argument('--capital', type=float, default=10000, help='初始资金')
     parser.add_argument('--max-position', type=float, default=0.8, help='最大仓位比例')
     parser.add_argument('--stop-loss', type=float, default=0.08, help='止损比例')

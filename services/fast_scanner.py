@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(project_root, 'core'))
 from core.data_processor import CryptoDataProcessor
 from core.technical_indicators import TechnicalIndicators  # 直接使用原始组件
 from core.anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
-from core.futures_trader import FuturesTrader  # 添加合约交易器
+from core.futures_trader import FuturesTrader  # stub — no-op for A-shares
 from core.config import ENTRY_MIN_TIMING, ENTRY_MIN_TIMING_TEST, COOLDOWN_BARS
 
 # 配置日志
@@ -279,7 +279,7 @@ class FastScanner:
         self.background_timeframe = self._get_background_timeframe(timeframe)
 
         # 基准配置
-        self.benchmark_symbol = "BTC/USDT"
+        self.benchmark_symbol = "sh000300"  # CSI 300 index
 
         # 合约交易功能
         self.enable_trading = enable_trading
@@ -292,29 +292,8 @@ class FastScanner:
         self.stop_loss_pct = stop_loss_pct if stop_loss_pct is not None else 0.03  # 3%
         self.take_profit_pct = take_profit_pct if take_profit_pct is not None else 0.08  # 8%
 
-        if (enable_trading or test_trading) and api_key and api_secret:
-            self.futures_trader = FuturesTrader(
-                api_key=api_key,
-                api_secret=api_secret,
-                leverage=20,  # 20倍杠杆
-                position_size_usdt=100.0,  # 100U总仓位
-                testnet=False,  # 实盘交易
-                dingtalk_webhook=dingtalk_webhook,  # 钉钉通知开仓
-                dingtalk_secret=dingtalk_secret,
-                max_positions=self.max_positions,  # 传递最大持仓数
-                stop_loss_pct=self.stop_loss_pct,  # 传递止损百分比
-                take_profit_pct=self.take_profit_pct,  # 传递止盈百分比
-                enable_martingale=enable_martingale,  # 马丁格尔开关
-                martingale_max_levels=martingale_max_levels,  # 马丁最大层数
-                martingale_multiplier=martingale_multiplier  # 马丁递增倍率
-            )
-            if test_trading:
-                logger.info("🧪 测试交易模式已启用 - 将执行一次测试开仓")
-            else:
-                logger.info(f"✅ 合约交易功能已启用 - 20x杠杆，100U仓位")
-                logger.info(f"   风控设置: 最大{self.max_positions}个持仓, 止损{self.stop_loss_pct*100:.1f}%, 止盈{self.take_profit_pct*100:.1f}%")
-        else:
-            logger.info("ℹ️ 合约交易功能未启用")
+        # FuturesTrader is a no-op stub for A-shares; self.futures_trader stays None
+        logger.info("合约交易功能不适用于A股，已禁用")
 
         self.data_processor = CryptoDataProcessor()
         # Recorder for historical signal/scan storage (initialized in __aenter__)
@@ -375,14 +354,9 @@ class FastScanner:
             self.symbols = DEFAULT_SYMBOLS
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
-            self.symbols = [
-                "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", "ADA/USDT",
-                "SOL/USDT", "DOGE/USDT", "DOT/USDT", "UNI/USDT", "LINK/USDT",
-                "AVAX/USDT", "MEME/USDT", "PUMP/USDT", "PEOPLE/USDT", "BOME/USDT",
-                "ARB/USDT", "MATIC/USDT", "FTM/USDT", "SAND/USDT", "AXS/USDT",
-                "NEAR/USDT", "ALGO/USDT", "XLM/USDT", "LIT/USDT", "MKR/USDT"
-            ]
-            logger.warning("配置文件导入失败，使用默认交易对列表")
+            self.symbols = ["600519", "000858", "300750", "601318", "600036",
+                            "002594", "601166", "600276", "000333", "300059"]
+            logger.warning("配置文件导入失败，使用默认A股列表")
         
     async def __aenter__(self):
         await self.data_processor.initialize()
@@ -2293,16 +2267,9 @@ async def main():
     # 尝试从配置文件加载API密钥
     api_key = args.api_key
     api_secret = args.api_secret
-    if not api_key or not api_secret:
-        try:
-            from core.config import BN_API_KEY, BN_API_SECRET
-            api_key = api_key or BN_API_KEY
-            api_secret = api_secret or BN_API_SECRET
-            logger.info("✅ 从config.py加载API密钥")
-        except ImportError:
-            if args.enable_trading or args.test_trading:
-                logger.error("❌ 启用交易但未提供API密钥，请使用 --api-key 和 --api-secret 参数")
-                return
+    # A-share edition: trading via FuturesTrader is disabled — no API keys needed
+    if (args.enable_trading or args.test_trading) and (not api_key or not api_secret):
+        logger.warning("合约交易在A股版本中不可用，忽略 --enable-trading / --test-trading 参数")
 
     # TET模式配置
     use_tet_logic = not args.disable_tet

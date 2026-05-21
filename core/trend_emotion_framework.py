@@ -195,7 +195,7 @@ class TrendEmotionTimingFramework:
             return "NEUTRAL"
     
     async def analyze_symbol(self, symbol: str, days: int = 365,
-                           benchmark_symbol: str = "BTC/USDT", timeframe: str = "1d") -> Dict:
+                           benchmark_symbol: str = "sh000300", timeframe: str = "daily") -> Dict:
         """
         Perform complete TET analysis for a single symbol
         
@@ -298,7 +298,7 @@ class TrendEmotionTimingFramework:
         return summary
     
     async def analyze_portfolio(self, symbols: List[str], days: int = 365, 
-                              benchmark_symbol: str = "BTC/USDT") -> Dict:
+                              benchmark_symbol: str = "sh000300") -> Dict:
         """
         Analyze multiple symbols for portfolio optimization
         
@@ -389,17 +389,17 @@ async def test_framework():
     logger.info("Testing complete Trend-Emotion-Timing Framework...")
     
     async with TrendEmotionTimingFramework() as framework:
-        # Test single symbol analysis
-        btc_result = await framework.analyze_symbol("BTC/USDT", days=90)
-        
-        if 'error' not in btc_result:
-            logger.info(f"BTC Analysis Summary:")
-            if 'summary' in btc_result:
-                for key, value in btc_result['summary'].items():
-                    logger.info(f"  {key}: {value}")
-        
+        # Test single symbol analysis (Moutai 600519)
+        result = await framework.analyze_symbol("600519", days=90)
+
+        if 'error' not in result:
+            logger.info("600519 (Moutai) Analysis Summary:")
+            if 'summary' in result:
+                for key, value in result['summary'].items():
+                    logger.info("  %s: %s", key, value)
+
         # Test portfolio analysis
-        test_symbols = ["BTC/USDT", "ETH/USDT"]
+        test_symbols = ["600519", "000858"]
         portfolio_result = await framework.analyze_portfolio(test_symbols, days=60)
         
         logger.info(f"Portfolio Analysis:")

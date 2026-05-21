@@ -162,16 +162,9 @@ def test_configuration():
     
     # Test configuration file
     try:
-        from config import BN_API_KEY, BN_API_SECRET, DEFAULT_SYMBOLS
+        from config import DEFAULT_SYMBOLS
         logger.info("✓ Configuration file loaded")
-        
-        # Check if API keys are configured
-        if BN_API_KEY and BN_API_SECRET:
-            logger.info("✓ Binance API keys configured")
-        else:
-            logger.warning("⚠ Binance API keys not configured - data fetching may fail")
-            
-        logger.info(f"✓ Default symbols list: {len(DEFAULT_SYMBOLS)} symbols")
+        logger.info(f"✓ Default A-share symbols list: {len(DEFAULT_SYMBOLS)} symbols")
         
     except ImportError as e:
         logger.error(f"✗ Configuration import failed: {e}")

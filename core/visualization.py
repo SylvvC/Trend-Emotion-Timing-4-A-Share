@@ -286,7 +286,7 @@ class TETVisualizer:
             
             # Add symbol labels
             for i, symbol in enumerate(symbols):
-                ax1.annotate(symbol.replace('/USDT', ''), (positions_x[i], positions_y[i]),
+                ax1.annotate(symbol, (positions_x[i], positions_y[i]),
                            xytext=(5, 5), textcoords='offset points', fontsize=8)
         
         ax1.set_xlabel('Anchored Trend Score')

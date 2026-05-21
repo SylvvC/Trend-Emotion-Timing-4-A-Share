@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(project_root, 'core'))
 from core.data_processor import CryptoDataProcessor
 from core.technical_indicators import TechnicalIndicators
 from core.anchoring_mechanism import AnchoringMechanism
-from core.futures_trader import FuturesTrader
+from core.futures_trader import FuturesTrader  # stub — no-op for A-shares
 
 import requests
 import hmac
@@ -230,22 +230,7 @@ class FastScannerNew:
         self.test_trade_executed = False
         # 退出偏好设置
         self.prefer_counter_exit = prefer_counter_exit
-        if (enable_trading or test_trading) and api_key and api_secret:
-            self.futures_trader = FuturesTrader(
-                api_key=api_key,
-                api_secret=api_secret,
-                leverage=20,
-                position_size_usdt=100.0,
-                testnet=False,
-                dingtalk_webhook=dingtalk_webhook,
-                dingtalk_secret=dingtalk_secret,
-                max_positions=self.max_positions,
-                stop_loss_pct=self.stop_loss_pct,
-                take_profit_pct=self.take_profit_pct,
-                enable_martingale=enable_martingale,
-                martingale_max_levels=martingale_max_levels,
-                martingale_multiplier=martingale_multiplier,
-            )
+        # FuturesTrader is a no-op stub for A-shares; self.futures_trader stays None
 
         # 数据与指标
         self.data_processor = CryptoDataProcessor()
@@ -264,13 +249,12 @@ class FastScannerNew:
         self.emotion_history_length = 10
         self.ti_state: Dict[str, Dict] = {}
 
-        # 交易对列表
-        self.symbols = [
-            "BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT", "DOGE/USDT",
-            "OP/USDT", "PEPE/USDT", "PEOPLE/USDT", "BOME/USDT",
-            "ARB/USDT", "MATIC/USDT", "FTM/USDT", "SAND/USDT", "AXS/USDT",
-            "NEAR/USDT", "ALGO/USDT", "XLM/USDT", "LIT/USDT", "MKR/USDT"
-        ]
+        # A-share symbol list from config
+        try:
+            from core.config import DEFAULT_SYMBOLS as _DEFAULT_SYMBOLS
+            self.symbols = _DEFAULT_SYMBOLS
+        except ImportError:
+            self.symbols = ["600519", "000858", "300750", "601318", "600036"]
 
     async def __aenter__(self):
         await self.data_processor.initialize()
@@ -710,7 +694,7 @@ async def main():
     parser.add_argument('--counter-exit-threshold', type=float, default=1.0, help='严格反向阈值')
     parser.add_argument('--min-hold-bars', type=int, default=8, help='最小持仓K线数')
     # 告警与出场策略
-    parser.add_argument('--alert-confidence', type=float, default=75, help='告警置信度阈值(%)')
+    parser.add_argument('--alert-confidence', type=float, default=75, help='告警置信度阈值(%%)')
     parser.add_argument('--prefer-counter-exit', dest='prefer_counter_exit', action='store_true',
                         help='优先使用反向信号平仓(默认)')
     parser.add_argument('--no-prefer-counter-exit', dest='prefer_counter_exit', action='store_false',
