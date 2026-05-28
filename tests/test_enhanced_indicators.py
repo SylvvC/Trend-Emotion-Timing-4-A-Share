@@ -58,7 +58,7 @@ def align_to_base(arr, base_len: int) -> Optional[np.ndarray]:
         logger.warning(f"数据对齐失败: {e}")
         return np.zeros(base_len)
 
-async def test_single_symbol_enhanced(symbol="BTC/USDT"):
+async def test_single_symbol_enhanced(symbol="300750"):
     """测试单个标的的增强指标"""
     print(f"\n🧪 测试 {symbol} 增强指标输出")
     print("="*60)
@@ -288,7 +288,7 @@ async def main():
     print("="*60)
 
     # 测试标的
-    test_symbols = ["BTC/USDT", "ETH/USDT"]
+    test_symbols = ["300750", "300274"]
 
     for symbol in test_symbols:
         await test_single_symbol_enhanced(symbol)

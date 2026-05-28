@@ -353,11 +353,10 @@ class VolatilityMonitor(VolatilityAnalyzer):
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
             self.symbols = [
-                "BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", "ADA/USDT",
-                "SOL/USDT", "DOGE/USDT", "DOT/USDT", "UNI/USDT", "LINK/USDT",
-                "AVAX/USDT", "MEME/USDT", "PUMP/USDT", "PEOPLE/USDT", "BOME/USDT",
-                "ARB/USDT", "MATIC/USDT", "FTM/USDT", "SAND/USDT", "AXS/USDT",
-                "NEAR/USDT", "ALGO/USDT", "XLM/USDT", "LIT/USDT", "MKR/USDT"
+                "300750", "002594", "300014", "002812", "002460",
+                "300274", "601012", "600438", "002129", "605117",
+                "002202", "601615", "600900", "600905", "600089",
+                "600875", "601877", "600406", "300124", "300990"
             ]
             logger.warning("配置文件导入失败，使用默认交易对列表")
 
@@ -370,7 +369,7 @@ class VolatilityMonitor(VolatilityAnalyzer):
         if self.data_processor:
             await self.data_processor.cleanup()
 
-    def _get_kline_redis_key(self, symbol: str, timeframe: str = '15m') -> str:
+    def _get_kline_redis_key(self, symbol: str, timeframe: str = 'daily') -> str:
         """获取K线数据Redis键名（与real_time_data_updater格式一致）"""
         return f"tet:kline:{timeframe}:{symbol.replace('/', '_')}"
 
@@ -440,8 +439,8 @@ class VolatilityMonitor(VolatilityAnalyzer):
     async def load_market_data(self, symbol: str, fallback_timeframe: str = '1h', fallback_days: int = 30) -> Optional[pd.DataFrame]:
         """优先从Redis加载市场数据，失败时使用API作为fallback"""
         try:
-            # 首先尝试从Redis获取数据（优先使用15m数据）
-            redis_key = self._get_kline_redis_key(symbol, '15m')
+            # 首先尝试从Redis获取数据（优先使用daily数据）
+            redis_key = self._get_kline_redis_key(symbol, 'daily')
             cached_data = await self.data_processor.redis_client.get(redis_key)
 
             if cached_data:
@@ -518,14 +517,8 @@ class VolatilityMonitor(VolatilityAnalyzer):
             volume = df['volume']
             avg_volume = volume.rolling(window=min(periods_24h, len(df))).mean()
 
-            # 估算持仓量（通常是成交量的2-5倍）
-            # 对于不同类型的币种使用不同的倍数
-            if symbol in ['BTC/USDT', 'ETH/USDT']:
-                multiplier = 3.0  # 主流币
-            elif 'USDT' in symbol:
-                multiplier = 2.5  # 其他币种
-            else:
-                multiplier = 2.0  # 小币种
+            # A股不适用持仓量（OI）概念；用固定倍数估算流通市值参考值
+            multiplier = 2.0
 
             # 添加一些随机波动（±20%）
             np.random.seed(hash(symbol) % 2**32)
@@ -938,7 +931,7 @@ async def main():
     parser.add_argument('--once', action='store_true', help='只执行一次扫描后退出')
     parser.add_argument('--interval', type=int, default=300, help='扫描间隔（秒）')
     parser.add_argument('--top', type=int, default=15, help='显示排行榜数量')
-    parser.add_argument('--timeframe', type=str, default='1h', help='数据时间框架 (15m, 30m, 1h, 4h, 1d)')
+    parser.add_argument('--timeframe', type=str, default='daily', help='数据时间框架 (daily, 60, 30, 15)')
     parser.add_argument('--days', type=int, default=30, help='历史数据天数')
     parser.add_argument('--example', action='store_true', help='显示换手率计算示例并退出')
 
@@ -985,10 +978,10 @@ def calculate_turnover_rate_example():
 
     # 示例数据
     examples = [
-        {"symbol": "BTC/USDT", "volume": 1000000000, "oi": 500000000},  # 2.0x换手
-        {"symbol": "ETH/USDT", "volume": 800000000, "oi": 400000000},   # 2.0x换手
-        {"symbol": "MEME/USDT", "volume": 500000000, "oi": 100000000},  # 5.0x换手
-        {"symbol": "STABLE/USDT", "volume": 100000000, "oi": 200000000}, # 0.5x换手
+        {"symbol": "300750", "volume": 8000000000, "oi": 2000000000},   # 宁德时代
+        {"symbol": "002594", "volume": 6000000000, "oi": 1800000000},   # 比亚迪
+        {"symbol": "300274", "volume": 4000000000, "oi": 1200000000},   # 阳光电源
+        {"symbol": "601012", "volume": 3000000000, "oi": 900000000},    # 隆基绿能
     ]
 
     print(f"{'交易对':<12} {'成交量(USD)':<15} {'持仓量(USD)':<15} {'原始换手率':<12} {'归一化换手率':<15} {'换手等级':<10}")

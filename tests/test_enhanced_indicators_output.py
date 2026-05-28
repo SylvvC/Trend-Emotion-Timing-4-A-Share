@@ -47,9 +47,9 @@ class EnhancedIndicatorsTester:
 
         # 测试标的列表
         self.test_symbols = [
-            "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
-            "ADA/USDT", "DOGE/USDT", "MATIC/USDT", "DOT/USDT",
-            "AVAX/USDT", "LINK/USDT"
+            "300750", "002594", "300014", "300274",
+            "601012", "600438", "002202", "600900",
+            "600089", "300124"
         ]
 
         # 结果收集

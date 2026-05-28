@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 class SignalDashboard:
     """信号展示面板 - 纯显示，严格按照real_time_signals.py的显示格式"""
 
-    def __init__(self, timeframe: str = "15m"):
+    def __init__(self, timeframe: str = "daily"):
         self.data_processor = None
         self.refresh_interval = 10
         self.is_running = False
@@ -334,7 +334,7 @@ class SignalDashboard:
             
             # 优先使用短期时间框架(15m, 30m)的平均成功率
             short_term_rates = []
-            for tf_name in ['15m', '30m']:
+            for tf_name in ['daily', '60']:
                 tf_data = timeframe_analysis.get(tf_name, {})
                 success_rate = tf_data.get('combined_success_rate', 0)
                 if success_rate > 0:
@@ -657,7 +657,7 @@ async def main():
                        default='dashboard', help='运行模式')
     parser.add_argument('--symbol', type=str, help='查看详情的交易对（仅用于detail模式）')
     parser.add_argument('--interval', type=int, default=10, help='刷新间隔（秒）')
-    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
+    parser.add_argument('--timeframe', type=str, default='daily', help='时间框架 (daily, 60, 30, 15)')
     
     args = parser.parse_args()
     

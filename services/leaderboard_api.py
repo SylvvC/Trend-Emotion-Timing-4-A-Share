@@ -81,7 +81,7 @@ async def shutdown_event():
         await redis_client.close()
         logger.info("Redis连接已关闭")
 
-async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe: str = "15m") -> List[Dict]:
+async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe: str = "daily") -> List[Dict]:
     """
     从Redis获取榜单数据
 
@@ -195,7 +195,7 @@ async def get_market_regime_data(timeframes: List[str] = None) -> Dict:
     """
     try:
         if not timeframes:
-            timeframes = ["15m", "1h", "4h", "1d"]
+            timeframes = ["daily", "60", "30", "15"]
 
         regime_data = {
             "timeframes": {},
@@ -299,7 +299,7 @@ async def get_emotion_statistics_data(timeframes: List[str] = None) -> Dict:
     """
     try:
         if not timeframes:
-            timeframes = ["15m", "1h", "4h", "1d"]
+            timeframes = ["daily", "60", "30", "15"]
 
         emotion_data = {
             "timeframes": {},
@@ -415,7 +415,7 @@ async def get_market_overview_data(timeframes: List[str] = None) -> Dict:
     """
     try:
         if not timeframes:
-            timeframes = ["15m", "1h", "4h", "1d"]
+            timeframes = ["daily", "60", "30", "15"]
 
         # 获取市场制度数据和情绪统计数据
         regime_data = await get_market_regime_data(timeframes)
@@ -633,26 +633,26 @@ async def root():
         "service": "TET信号榜单API",
         "version": "2.0.0",
         "features": [
-            "支持多时间框架 (15m, 1h, 4h, 1d)",
+            "支持多时间框架 (daily, 60, 30, 15)",
             "按时间框架分类存储信号",
             "支持时间框架过滤查询"
         ],
         "endpoints": {
-            "买入榜单": "/leaderboard/buy?timeframe=15m",
-            "卖出榜单": "/leaderboard/sell?timeframe=15m",
-            "全部榜单": "/leaderboard/all?timeframe=15m",
+            "买入榜单": "/leaderboard/buy?timeframe=daily",
+            "卖出榜单": "/leaderboard/sell?timeframe=daily",
+            "全部榜单": "/leaderboard/all?timeframe=daily",
             "可用时间框架": "/leaderboard/timeframes",
             "榜单统计": "/leaderboard/stats",
-            "清除榜单": "/leaderboard/clear?timeframe=15m",
+            "清除榜单": "/leaderboard/clear?timeframe=daily",
             "波动率榜单": "/leaderboard/volatility",
             "市场概览": "/leaderboard/market-overview",
             "HTML页面": "/leaderboard/html?refresh=30",
             "API文档": "/docs"
         },
         "example_usage": {
-            "获取15分钟买入榜单": "/leaderboard/buy?timeframe=15m&limit=20",
-            "获取1小时全部榜单": "/leaderboard/all?timeframe=1h&limit=50",
-            "清除4小时榜单": "/leaderboard/clear?timeframe=4h",
+            "获取日线买入榜单": "/leaderboard/buy?timeframe=daily&limit=20",
+            "获取60分钟全部榜单": "/leaderboard/all?timeframe=60&limit=50",
+            "清除30分钟榜单": "/leaderboard/clear?timeframe=30",
             "获取波动率榜单": "/leaderboard/volatility?limit=20",
             "获取市场概览": "/leaderboard/market-overview",
             "30秒自动刷新页面": "/leaderboard/html?refresh=30",
@@ -695,14 +695,14 @@ async def get_available_timeframes():
 @app.get("/leaderboard/buy")
 async def get_buy_leaderboard(
     limit: int = Query(50, ge=1, le=100),
-    timeframe: str = Query("15m", description="时间框架 (15m, 1h, 4h, 1d)")
+    timeframe: str = Query("daily", description="时间框架 (daily, 60, 30, 15)")
 ):
     """
     获取买入信号榜单
 
     Args:
         limit: 返回记录数限制 (1-100)
-        timeframe: 时间框架 (15m, 1h, 4h, 1d)
+        timeframe: 时间框架 (daily, 60, 30, 15)
 
     Returns:
         买入信号排行榜
@@ -728,14 +728,14 @@ async def get_buy_leaderboard(
 @app.get("/leaderboard/sell")
 async def get_sell_leaderboard(
     limit: int = Query(50, ge=1, le=100),
-    timeframe: str = Query("15m", description="时间框架 (15m, 1h, 4h, 1d)")
+    timeframe: str = Query("daily", description="时间框架 (daily, 60, 30, 15)")
 ):
     """
     获取卖出信号榜单
 
     Args:
         limit: 返回记录数限制 (1-100)
-        timeframe: 时间框架 (15m, 1h, 4h, 1d)
+        timeframe: 时间框架 (daily, 60, 30, 15)
 
     Returns:
         卖出信号排行榜
@@ -761,14 +761,14 @@ async def get_sell_leaderboard(
 @app.get("/leaderboard/all")
 async def get_all_leaderboard(
     limit: int = Query(50, ge=1, le=100),
-    timeframe: str = Query("15m", description="时间框架 (15m, 1h, 4h, 1d)")
+    timeframe: str = Query("daily", description="时间框架 (daily, 60, 30, 15)")
 ):
     """
     获取全部信号榜单（按信号强度排序）
 
     Args:
         limit: 返回记录数限制 (1-100)
-        timeframe: 时间框架 (15m, 1h, 4h, 1d)
+        timeframe: 时间框架 (daily, 60, 30, 15)
 
     Returns:
         全部信号排行榜
@@ -918,7 +918,7 @@ async def get_volatility_leaderboard(
 
 @app.get("/leaderboard/market-overview")
 async def get_market_overview(
-    timeframes: str = Query("15m,1h,4h,1d", description="时间框架列表，用逗号分隔")
+    timeframes: str = Query("daily,60,30,15", description="时间框架列表，用逗号分隔")
 ):
     """
     获取市场概览（趋势强度和情绪指数）
@@ -955,7 +955,7 @@ async def get_leaderboard_html(
     try:
         # 获取所有可用的时间框架
         timeframes_response = await get_available_timeframes()
-        available_timeframes = sorted(timeframes_response.get("timeframes", ["15m"]))
+        available_timeframes = sorted(timeframes_response.get("timeframes", ["daily"]))
 
         # 为每个时间框架获取榜单数据
         all_timeframe_data = {}
@@ -1632,8 +1632,8 @@ async def get_leaderboard_html(
 
         # 生成时间框架数据行
         timeframe_display_map = {
-            "15m": "15分钟", "30m": "30分钟", "1h": "1小时",
-            "2h": "2小时", "4h": "4小时", "1d": "日线"
+            "daily": "日线", "60": "60分钟", "30": "30分钟",
+            "15": "15分钟", "5": "5分钟", "1": "1分钟"
         }
 
         for timeframe, data in market_overview['timeframes'].items():
@@ -1755,12 +1755,12 @@ async def get_leaderboard_html(
         else:
             # 时间框架显示名称映射
             timeframe_display_map = {
-                "15m": "15分钟",
-                "30m": "30分钟",
-                "1h": "1小时",
-                "2h": "2小时",
-                "4h": "4小时",
-                "1d": "日线"
+                "daily": "日线",
+                "60": "60分钟",
+                "30": "30分钟",
+                "15": "15分钟",
+                "5": "5分钟",
+                "1": "1分钟"
             }
 
             # 1. 买入信号区域

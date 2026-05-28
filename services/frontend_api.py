@@ -108,7 +108,7 @@ def normalize_timeframe(timeframe: str) -> str:
     """
     return timeframe.lower()
 
-async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe: str = "15m") -> List[Dict]:
+async def get_leaderboard_data(leaderboard_key: str, limit: int = 50, timeframe: str = "daily") -> List[Dict]:
     """
     从Redis获取榜单数据（优化版）
     """
@@ -208,7 +208,7 @@ async def get_timeframes():
 @app.get("/api/leaderboard/{signal_type}")
 async def get_leaderboard(
     signal_type: str,
-    timeframe: str = Query("15m", description="时间框架"),
+    timeframe: str = Query("daily", description="时间框架"),
     limit: int = Query(50, ge=1, le=100, description="返回记录数限制")
 ):
     """
@@ -287,7 +287,7 @@ async def get_volatility_ranking(
 
 @app.get("/api/market-overview")
 async def get_market_overview(
-    timeframes: str = Query("15m,30m,1h,2h,4h,1d", description="时间框架列表，逗号分隔")
+    timeframes: str = Query("daily,60,30,15", description="时间框架列表，逗号分隔")
 ):
     """获取市场概览数据"""
     try:
@@ -594,7 +594,7 @@ async def clear_leaderboards(
 @app.get("/api/symbol/{symbol:path}/overview")
 async def get_symbol_overview(
     symbol: str,
-    timeframe: str = Query("15m", description="时间框架")
+    timeframe: str = Query("daily", description="时间框架")
 ):
     """获取币种概览信息"""
     try:
@@ -660,7 +660,7 @@ async def get_symbol_overview(
 @app.get("/api/symbol/{symbol:path}/price-history")
 async def get_symbol_price_history(
     symbol: str,
-    timeframe: str = Query("15m", description="时间框架"),
+    timeframe: str = Query("daily", description="时间框架"),
     limit: int = Query(100, ge=1, le=500, description="返回记录数限制")
 ):
     """获取币种价格历史数据"""
@@ -746,7 +746,7 @@ async def get_symbol_price_history(
 @app.get("/api/symbol/{symbol:path}/signal-history")
 async def get_symbol_signal_history(
     symbol: str,
-    timeframe: str = Query("15m", description="时间框架"),
+    timeframe: str = Query("daily", description="时间框架"),
     limit: int = Query(50, ge=1, le=200, description="返回记录数限制")
 ):
     """获取币种信号历史数据"""
@@ -837,7 +837,7 @@ async def get_symbol_signal_history(
 @app.get("/api/symbol/{symbol:path}/emotion-history")
 async def get_symbol_emotion_history(
     symbol: str,
-    timeframe: str = Query("15m", description="时间框架"),
+    timeframe: str = Query("daily", description="时间框架"),
     limit: int = Query(100, ge=1, le=500, description="返回记录数限制")
 ):
     """获取币种情绪变化历史数据"""
@@ -1052,7 +1052,7 @@ async def get_symbol_liquidation(
 @app.get("/api/symbol/{symbol:path}/scan-history")
 async def get_symbol_scan_history(
     symbol: str,
-    timeframe: str = Query("15m", description="时间框架"),
+    timeframe: str = Query("daily", description="时间框架"),
     limit: int = Query(50, ge=1, le=200, description="返回记录数限制")
 ):
     """获取币种实时扫描历史数据"""
@@ -1158,12 +1158,10 @@ async def get_open_interest_ranking(
     limit: int = Query(50, ge=1, le=100, description="返回记录数限制")
 ):
     """
-    获取持仓量排行榜（包含IO变化率）
+    获取波动率排行榜
 
     返回数据包含：
-    - 持仓量
-    - 换手率(24h)
-    - IO变化率 (15m, 1h, 4h, 24h)
+    - 换手率(日)
     - 当前价格
     - ATR波动率
     """

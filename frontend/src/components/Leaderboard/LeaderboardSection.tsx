@@ -15,12 +15,12 @@ interface LeaderboardSectionProps {
 }
 
 const timeframeDisplayMap: Record<string, string> = {
-  '15m': '15分钟',
-  '30m': '30分钟',
-  '1h': '1小时',
-  '2h': '2小时',
-  '4h': '4小时',
-  '1d': '日线',
+  'daily': '日线',
+  '60': '60分钟',
+  '30': '30分钟',
+  '15': '15分钟',
+  '5': '5分钟',
+  '1': '1分钟',
 };
 
 export function LeaderboardSection({ signalType, title, icon, limit = 50 }: LeaderboardSectionProps) {

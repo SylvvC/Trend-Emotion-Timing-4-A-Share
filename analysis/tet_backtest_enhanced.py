@@ -613,9 +613,9 @@ class EnhancedBacktestVisualizer:
 
 async def main():
     parser = argparse.ArgumentParser(description='增强版TET交易系统回测')
-    parser.add_argument('--symbol', default='600519', help='A股标的代码（如 600519 贵州茅台）')
+    parser.add_argument('--symbol', default='300750', help='A股标的代码（如 300750 宁德时代）')
     parser.add_argument('--days', type=int, default=90, help='回测天数')
-    parser.add_argument('--timeframe', default='daily', choices=['1m', '5m', '15m', '30m', '60', 'daily'], help='时间框架')
+    parser.add_argument('--timeframe', default='daily', choices=['1', '5', '15', '30', '60', 'daily'], help='时间框架')
     parser.add_argument('--capital', type=float, default=10000, help='初始资金')
     parser.add_argument('--max-position', type=float, default=0.8, help='最大仓位比例')
     parser.add_argument('--atr-multiplier', type=float, default=2.0, help='ATR止损倍数')

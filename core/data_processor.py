@@ -454,10 +454,10 @@ async def test_data_processor():
     logger.info("Testing StockDataProcessor (A-shares)...")
 
     async with CryptoDataProcessor() as processor:
-        df = await processor.fetch_historical_data("600519", days=30)
-        logger.info(f"600519 (Moutai) data shape: {df.shape}")
+        df = await processor.fetch_historical_data("300750", days=900)
+        logger.info(f"300750 (CATL) data shape: {df.shape}")
 
-        symbols = ["600519", "sh000300"]
+        symbols = ["300750", "sh000300"]
         multi = await processor.fetch_multiple_symbols(symbols, days=30)
         for sym, data in multi.items():
             if not data.empty:

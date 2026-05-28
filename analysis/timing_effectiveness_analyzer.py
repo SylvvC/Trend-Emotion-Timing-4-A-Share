@@ -6,8 +6,8 @@ Timing 有效性分析脚本
 - 模式2（symbol）：直接拉取数据计算 Timing 序列，对不同分箱与不同前瞻持有期（h）的条件期望与胜率进行评估。
 
 建议放在 analysis/ 目录下运行，例如：
-- python analysis/timing_effectiveness_analyzer.py --mode log --log backtest/results/backtest_BTC_USDT_20250101_120000.json
-- python analysis/timing_effectiveness_analyzer.py --mode symbol --symbol BTC/USDT --timeframe 15m --days 30
+- python analysis/timing_effectiveness_analyzer.py --mode log --log backtest/results/backtest_300750_20250101_120000.json
+- python analysis/timing_effectiveness_analyzer.py --mode symbol --symbol 300750 --timeframe daily --days 365
 """
 
 from __future__ import annotations
@@ -213,13 +213,13 @@ def main() -> None:
         epilog=(
             "示例：\n"
             "  分析日志：python analysis/timing_effectiveness_analyzer.py --mode log --log backtest/results/xxx.json\n"
-            "  分箱评估：python analysis/timing_effectiveness_analyzer.py --mode symbol --symbol BTC/USDT --timeframe 15m --days 30\n"
+            "  分箱评估：python analysis/timing_effectiveness_analyzer.py --mode symbol --symbol 300750 --timeframe daily --days 365\n"
         ),
     )
     parser.add_argument('--mode', choices=['log', 'symbol'], required=True, help='分析模式: log 或 symbol')
     parser.add_argument('--log', type=str, help='回测日志 JSON 路径（mode=log 时必填）')
-    parser.add_argument('--symbol', type=str, help='交易对，如 BTC/USDT（mode=symbol 时必填）')
-    parser.add_argument('--timeframe', type=str, default='15m', help='K线周期（默认15m）')
+    parser.add_argument('--symbol', type=str, help='A股代码，如 300750 或 sh000300（mode=symbol 时必填）')
+    parser.add_argument('--timeframe', type=str, default='daily', help='K线周期（默认daily）')
     parser.add_argument('--days', type=int, default=30, help='历史天数（默认30）')
     parser.add_argument('--horizons', type=str, default='4,8,16', help='前瞻持有期（K线数，逗号分隔）')
     parser.add_argument('--bins', type=str, default='-2,-1,-0.5,0.5,1,2', help='Timing 分箱边界（逗号分隔）')

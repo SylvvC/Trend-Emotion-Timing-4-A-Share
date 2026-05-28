@@ -9,9 +9,9 @@ const DEFAULT_REFRESH_SETTINGS: RefreshSettings = {
 
 export const useAppStore = create<AppStore>()((set, get) => ({
   timeframeBySignal: {
-    buy: (localStorage.getItem('activeBuyTimeframe') as Timeframe) || '15m',
-    sell: (localStorage.getItem('activeSellTimeframe') as Timeframe) || '15m',
-    all: (localStorage.getItem('activeAllTimeframe') as Timeframe) || '15m',
+    buy: (localStorage.getItem('activeBuyTimeframe') as Timeframe) || 'daily',
+    sell: (localStorage.getItem('activeSellTimeframe') as Timeframe) || 'daily',
+    all: (localStorage.getItem('activeAllTimeframe') as Timeframe) || 'daily',
   },
   selectedSignalType: 'all',
   refreshSettings: DEFAULT_REFRESH_SETTINGS,

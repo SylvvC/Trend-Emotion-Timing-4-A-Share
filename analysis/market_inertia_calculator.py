@@ -596,7 +596,7 @@ async def test_inertia_calculator():
         await calculator.initialize_redis_connections()
 
         # 测试单个交易对
-        test_symbol = "BTC/USDT"
+        test_symbol = "300750"
         result = await calculator.calculate_symbol_inertia(test_symbol)
 
         if result:
@@ -619,7 +619,7 @@ async def test_inertia_calculator():
             logger.warning(f"无法计算 {test_symbol} 的惯性值")
 
         # 测试多个交易对
-        test_symbols = ["BTC/USDT", "ETH/USDT", "BNB/USDT"]
+        test_symbols = ["300750", "300274", "002594"]
         multi_results = await calculator.calculate_multiple_symbols_inertia(test_symbols)
 
         logger.info(f"\n多交易对惯性分析:")

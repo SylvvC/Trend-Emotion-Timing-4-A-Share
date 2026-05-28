@@ -189,9 +189,9 @@ async def main():
         if success:
             print("\n🎉 All tests passed! Framework is ready to use.")
             print("\nNext steps:")
-            print("1. Configure your Binance API keys in src/config.py")
+            print("1. Configure AKShare settings in core/config.py")
             print("2. Start Redis server")
-            print("3. Run: python src/tet_analyzer.py --symbol BTC/USDT --days 90 --visualize")
+            print("3. Run: python core/tet_analyzer.py --symbol 300750 --days 900 --visualize")
             return 0
         else:
             print("\n❌ Some tests failed. Please check the logs above.")

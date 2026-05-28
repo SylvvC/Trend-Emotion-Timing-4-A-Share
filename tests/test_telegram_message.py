@@ -17,9 +17,10 @@ def test_real_message_format():
     print("🧪 测试真实Telegram消息格式")
     print("=" * 50)
     
-    # 使用真实的配置
-    bot_token = "8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M"
-    chat_id = "-4820667365"
+    # 从环境变量读取配置（在.env中设置）
+    import os
+    bot_token = os.getenv('TELEGRAM_BOT_TOKEN', '')
+    chat_id = os.getenv('TELEGRAM_CHAT_ID', '')
     
     # 创建Telegram实例
     tg = Telegram(bot_token, chat_id)
@@ -28,35 +29,35 @@ def test_real_message_format():
     test_cases = [
         {
             "name": "STRONG_BUY信号",
-            "title": "🔔 邪修MACD信号 - BTC/USDT",
+            "title": "🔔 TET信号 - 300750 宁德时代",
             "text_lines": [
                 "## 🚀 **STRONG_BUY**",
-                "**交易对:** BTC/USDT",
-                "**价格:** $45234.5678",
+                "**股票代码:** 300750",
+                "**价格:** ¥182.35",
                 "**指标:** 1.750",
                 "**置信度:** 95.0%",
-                "**时间:** 18:30:00"
+                "**时间:** 14:30:00"
             ]
         },
         {
             "name": "STRONG_SELL信号",
-            "title": "🔔 邪修MACD信号 - ETH/USDT",
+            "title": "🔔 TET信号 - 300274 阳光电源",
             "text_lines": [
                 "## 🔻 **STRONG_SELL**",
-                "**交易对:** ETH/USDT",
-                "**价格:** $2456.78",
+                "**股票代码:** 300274",
+                "**价格:** ¥54.68",
                 "**指标:** -1.820",
                 "**置信度:** 91.0%",
-                "**时间:** 18:32:10"
+                "**时间:** 14:32:10"
             ]
         },
         {
             "name": "简化消息",
-            "title": "邪修MACD信号 - FET/USDT",
+            "title": "TET信号 - 300750 宁德时代",
             "text_lines": [
                 "STRONG_BUY",
-                "交易对: FET/USDT",
-                "价格: $1.234",
+                "股票代码: 300750",
+                "价格: ¥231.45",
                 "指标: 1.650",
                 "置信度: 88.5%",
                 "时间: 20:35:51"

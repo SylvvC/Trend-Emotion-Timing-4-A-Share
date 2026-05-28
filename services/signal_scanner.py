@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(project_root, 'core'))
 from core.data_processor import CryptoDataProcessor
 from core.technical_indicators import TechnicalIndicators
 from core.anchoring_mechanism import AnchoringMechanism
-from core.futures_trader import FuturesTrader  # stub — no-op for A-shares
+from core.order_executor import FuturesTrader  # stub — no-op for A-shares
 
 import requests
 import hmac
@@ -179,7 +179,7 @@ class FastScannerNew:
         max_positions: int = 10,
         stop_loss_pct: float = 0.03,
         take_profit_pct: float = 0.08,
-        timeframe: str = "15m",
+        timeframe: str = "daily",
         enable_martingale: bool = False,
         martingale_max_levels: int = 3,
         martingale_multiplier: float = 2.0,
@@ -254,7 +254,7 @@ class FastScannerNew:
             from core.config import DEFAULT_SYMBOLS as _DEFAULT_SYMBOLS
             self.symbols = _DEFAULT_SYMBOLS
         except ImportError:
-            self.symbols = ["600519", "000858", "300750", "601318", "600036"]
+            self.symbols = ["300750", "002594", "300274", "601012", "600438"]
 
     async def __aenter__(self):
         await self.data_processor.initialize()
@@ -672,7 +672,7 @@ async def main():
     parser = argparse.ArgumentParser(description='独立快速扫描器 - test_indicators 机制')
     parser.add_argument('--once', action='store_true', help='只执行一次扫描')
     parser.add_argument('--interval', type=int, default=60, help='扫描间隔（秒）')
-    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 30m, 1h)')
+    parser.add_argument('--timeframe', type=str, default='daily', help='时间框架 (daily, 60, 30, 15)')
     parser.add_argument('--dingtalk-webhook', type=str, help='钉钉Webhook')
     parser.add_argument('--dingtalk-secret', type=str, help='钉钉Secret')
     parser.add_argument('--telegram-token', type=str, help='Telegram Token')

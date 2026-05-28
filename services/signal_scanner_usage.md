@@ -1,4 +1,4 @@
-# fast_scanner_new 使用说明
+# signal_scanner 使用说明
 
 独立快速扫描器（test_indicators 机制），移除了 TET 三重验证，信号/开仓规则与回测脚本一致；保留数据读取、Redis、告警、交易对接等能力。
 
@@ -6,12 +6,12 @@
 
 - 单次扫描：
 ```
-python services/fast_scanner_new.py --once --timeframe 15m --buy-threshold 1.2 --sell-threshold -1.2
+python services/signal_scanner.py --once --timeframe 15m --buy-threshold 1.2 --sell-threshold -1.2
 ```
 
 - 持续扫描：
 ```
-python services/fast_scanner_new.py --interval 60 --timeframe 15m --buy-threshold 1.2 --sell-threshold -1.2
+python services/signal_scanner.py --interval 60 --timeframe 15m --buy-threshold 1.2 --sell-threshold -1.2
 ```
 
 ## 告警

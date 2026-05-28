@@ -42,12 +42,12 @@ except ImportError as e:
     print("将使用模拟数据进行测试")
     CryptoDataProcessor = None
 
-def generate_mock_data(symbol="BTC/USDT", days=30):
+def generate_mock_data(symbol="300750", days=30):
     """生成模拟测试数据"""
     np.random.seed(42)
 
-    # 基础OHLCV数据
-    base_price = 50000
+    # 基础OHLCV数据（模拟A股价格区间）
+    base_price = 180
     prices = [base_price]
     for i in range(days * 24):  # 每小时一个数据点
         change = np.random.normal(0, 0.01)
@@ -107,7 +107,7 @@ def generate_mock_data(symbol="BTC/USDT", days=30):
         'enhanced_enabled': True
     }
 
-async def test_enhanced_indicators(symbol="BTC/USDT"):
+async def test_enhanced_indicators(symbol="300750"):
     """测试增强指标"""
     print(f"\n🧪 测试 {symbol} 增强指标")
     print("="*50)
@@ -300,7 +300,7 @@ async def main():
     print("="*50)
 
     # 测试标的列表
-    test_symbols = ["BTC/USDT", "ETH/USDT", "BNB/USDT"]
+    test_symbols = ["300750", "002594", "300274"]
 
     try:
         for symbol in test_symbols[:2]:  # 只测试前2个

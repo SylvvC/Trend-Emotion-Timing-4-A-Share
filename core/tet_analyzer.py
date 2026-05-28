@@ -4,9 +4,9 @@ Main Execution Script for Trend-Emotion-Timing (TET) Framework
 Implementation of Dr. Oliver Reiss's Trend-Emotion-Timing research — A-share edition
 
 Usage:
-    python tet_analyzer.py --symbol 600519 --days 365
-    python tet_analyzer.py --portfolio --symbols 600519,000858,300750 --days 180
-    python tet_analyzer.py --symbol 600519 --benchmark sh000300 --visualize
+    python tet_analyzer.py --symbol 300750 --days 900
+    python tet_analyzer.py --portfolio --symbols 300750,002594,300274,601012 --days 900
+    python tet_analyzer.py --symbol 300750 --benchmark sh000300 --visualize
 """
 
 import argparse
@@ -278,14 +278,14 @@ def parse_arguments():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Analyze single symbol (Moutai)
-  python tet_analyzer.py --symbol 600519 --days 365 --visualize
+  # Analyze single symbol (CATL)
+  python tet_analyzer.py --symbol 300750 --days 900 --visualize
 
   # Analyze portfolio
-  python tet_analyzer.py --portfolio --symbols 600519,000858,300750 --days 180
+  python tet_analyzer.py --portfolio --symbols 300750,002594,300274,601012 --days 900
 
   # Use custom benchmark (SSE Composite instead of CSI 300)
-  python tet_analyzer.py --symbol 600519 --benchmark sh000001 --days 90
+  python tet_analyzer.py --symbol 300750 --benchmark sh000001 --days 900
 
   # Analyze default A-share symbols
   python tet_analyzer.py --portfolio --default-symbols --days 30 --save-plots

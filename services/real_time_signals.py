@@ -253,7 +253,7 @@ class Telegram:
 class RealTimeSignalMonitor:
     """Real-time trading signals monitor"""
     
-    def __init__(self, symbols: List[str], timeframe: str = '15m', lookback_days: int = 30,
+    def __init__(self, symbols: List[str], timeframe: str = 'daily', lookback_days: int = 30,
                  dingtalk_webhook: str = None, dingtalk_secret: str = None,
                  telegram_bot_token: str = None, telegram_chat_id: str = None):
         """
@@ -903,7 +903,7 @@ async def main():
     import argparse
 
     parser = argparse.ArgumentParser(description='TET实时信号监控服务')
-    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 1h, 4h, 1d)')
+    parser.add_argument('--timeframe', type=str, default='daily', help='时间框架 (daily, 60, 30, 15)')
     parser.add_argument('--lookback-days', type=int, default=30, help='历史数据天数')
     parser.add_argument('--scan-interval', type=int, default=60, help='扫描间隔（秒）')
 
@@ -919,8 +919,8 @@ async def main():
     except ImportError as e:
         # Fallback to hardcoded symbols if config import fails
         default_symbols = [
-            "600519", "000858", "300750", "601318", "600036",
-            "002594", "601166", "600276", "000333", "300059"
+            "300750", "002594", "300014", "300274", "601012",
+            "600438", "002202", "600900", "600089", "300124"
         ]
         logger.warning(f"⚠️ 无法从config.py导入交易对列表: {e}，使用默认列表")
 

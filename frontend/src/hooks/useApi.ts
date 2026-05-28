@@ -42,13 +42,13 @@ export function useVolatilityRanking(limit: number = 50) {
   });
 }
 
-// Liquidation Ranking Query
+// Liquidation Ranking Query (not applicable for A-shares — always returns [])
 export function useLiquidationRanking(limit: number = 50) {
   return useQuery({
     queryKey: queryKeys.liquidationRanking(limit),
     queryFn: () => TETApiService.getLiquidationRanking(limit),
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // 1 minute
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
 
@@ -63,7 +63,7 @@ export function useOpenInterestRanking(limit: number = 50) {
 }
 
 // Market Overview Query
-export function useMarketOverview(timeframes: Timeframe[] = ['15m', '30m', '1h', '2h', '4h', '1d']) {
+export function useMarketOverview(timeframes: Timeframe[] = ['daily', '60', '30', '15']) {
   return useQuery({
     queryKey: queryKeys.marketOverview(timeframes),
     queryFn: () => TETApiService.getMarketOverview(timeframes),
@@ -90,9 +90,8 @@ export function useClearLeaderboards() {
   return useMutation({
     mutationFn: (timeframe?: Timeframe) => TETApiService.clearLeaderboards(timeframe),
     onSuccess: () => {
-      // 清除相关的查询缓存
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.marketOverview(['15m', '30m', '1h', '2h', '4h', '1d']) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.marketOverview(['daily', '60', '30', '15']) });
     },
   });
 }

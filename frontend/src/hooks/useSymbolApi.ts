@@ -17,8 +17,8 @@ import type {
 const isDev = import.meta.env.DEV;
 const API_BASE_URL = isDev ? '' : (import.meta.env.VITE_API_BASE_URL || '');
 
-// 获取币种概览信息
-export function useSymbolOverview(symbol: string, timeframe: string = '15m') {
+// 获取股票概览信息
+export function useSymbolOverview(symbol: string, timeframe: string = 'daily') {
   return useQuery<APIResponse<SymbolOverview>>({
     queryKey: ['symbol-overview', symbol, timeframe],
     queryFn: async () => {
@@ -33,7 +33,7 @@ export function useSymbolOverview(symbol: string, timeframe: string = '15m') {
 }
 
 // 获取价格历史数据
-export function useSymbolPriceHistory(symbol: string, timeframe: string = '15m', limit: number = 100) {
+export function useSymbolPriceHistory(symbol: string, timeframe: string = 'daily', limit: number = 100) {
   return useQuery<APIResponse<PriceHistoryItem[]>>({
     queryKey: ['symbol-price-history', symbol, timeframe, limit],
     queryFn: async () => {
@@ -48,7 +48,7 @@ export function useSymbolPriceHistory(symbol: string, timeframe: string = '15m',
 }
 
 // 获取信号历史数据
-export function useSymbolSignalHistory(symbol: string, timeframe: string = '15m', limit: number = 50) {
+export function useSymbolSignalHistory(symbol: string, timeframe: string = 'daily', limit: number = 50) {
   return useQuery<APIResponse<SignalHistoryItem[]>>({
     queryKey: ['symbol-signal-history', symbol, timeframe, limit],
     queryFn: async () => {
@@ -63,7 +63,7 @@ export function useSymbolSignalHistory(symbol: string, timeframe: string = '15m'
 }
 
 // 获取情绪历史数据
-export function useSymbolEmotionHistory(symbol: string, timeframe: string = '15m', limit: number = 100) {
+export function useSymbolEmotionHistory(symbol: string, timeframe: string = 'daily', limit: number = 100) {
   return useQuery<APIResponse<EmotionHistoryItem[]>>({
     queryKey: ['symbol-emotion-history', symbol, timeframe, limit],
     queryFn: async () => {
@@ -77,7 +77,7 @@ export function useSymbolEmotionHistory(symbol: string, timeframe: string = '15m
   });
 }
 
-// 获取持仓数据
+// 获取持仓数据（A股不适用，始终返回空数组）
 export function useSymbolOpenInterest(symbol: string, limit: number = 100) {
   return useQuery<APIResponse<OpenInterestItem[]>>({
     queryKey: ['symbol-open-interest', symbol, limit],
@@ -92,7 +92,7 @@ export function useSymbolOpenInterest(symbol: string, limit: number = 100) {
   });
 }
 
-// 获取爆仓数据
+// 获取爆仓数据（A股不适用，始终返回空数组）
 export function useSymbolLiquidation(symbol: string, limit: number = 100) {
   return useQuery<APIResponse<LiquidationItem[]>>({
     queryKey: ['symbol-liquidation', symbol, limit],
@@ -108,7 +108,7 @@ export function useSymbolLiquidation(symbol: string, limit: number = 100) {
 }
 
 // 获取扫描历史数据
-export function useSymbolScanHistory(symbol: string, timeframe: string = '15m', limit: number = 50) {
+export function useSymbolScanHistory(symbol: string, timeframe: string = 'daily', limit: number = 50) {
   return useQuery<APIResponse<ScanHistoryItem[]>>({
     queryKey: ['symbol-scan-history', symbol, timeframe, limit],
     queryFn: async () => {
@@ -122,7 +122,7 @@ export function useSymbolScanHistory(symbol: string, timeframe: string = '15m', 
   });
 }
 
-// 获取订单簿数据
+// 获取订单簿数据（A股不适用，始终返回空数组）
 export function useSymbolOrderbook(symbol: string, limit: number = 50) {
   return useQuery<APIResponse<OrderbookItem[]>>({
     queryKey: ['symbol-orderbook', symbol, limit],
@@ -138,7 +138,7 @@ export function useSymbolOrderbook(symbol: string, limit: number = 50) {
 }
 
 // 获取时机指标历史数据（基于信号历史数据）
-export function useSymbolTimingHistory(symbol: string, timeframe: string = '15m', limit: number = 100) {
+export function useSymbolTimingHistory(symbol: string, timeframe: string = 'daily', limit: number = 100) {
   return useQuery<APIResponse<{ timestamp: string; timing_indicator: number }[]>>({
     queryKey: ['symbol-timing-history', symbol, timeframe, limit],
     queryFn: async () => {

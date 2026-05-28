@@ -11,7 +11,7 @@ from datetime import datetime
 import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
-from futures_trader import FuturesTrader
+from core.order_executor import FuturesTrader
 
 # 尝试从config导入API密钥和代理设置
 try:

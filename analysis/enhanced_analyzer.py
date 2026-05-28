@@ -33,15 +33,15 @@ class EnhancedTETAnalyzer:
         self.am = AnchoringMechanism()
         self.visualizer = TETVisualizer()
     
-    async def analyze_symbol_multi_timeframe(self, symbol: str, days: int = 90, 
+    async def analyze_symbol_multi_timeframe(self, symbol: str, days: int = 90,
                                            custom_timeframe: str = None):
         """
         Analyze symbol with automatically selected or custom timeframe
-        
+
         Args:
-            symbol: Trading symbol (e.g., 'BTC/USDT')
+            symbol: A-share stock code or index (e.g., '300750', 'sh000300')
             days: Number of days to analyze
-            custom_timeframe: Optional custom timeframe override
+            custom_timeframe: Optional custom timeframe override ('daily', '60', '30', '15', '5', '1')
         """
         logger.info(f"Starting enhanced analysis for {symbol} over {days} days")
         
@@ -66,8 +66,8 @@ class EnhancedTETAnalyzer:
             
             logger.info(f"Received {len(data)} data points spanning {data.index[0]} to {data.index[-1]}")
             
-            # Get benchmark data
-            benchmark_data = await processor.get_benchmark_data("BTC/USDT", days, timeframe)
+            # Get benchmark data (CSI 300 as default A-share benchmark)
+            benchmark_data = await processor.get_benchmark_data("sh000300", days, timeframe)
             
             if benchmark_data.empty:
                 logger.warning("No benchmark data available, using asset-only analysis")
@@ -320,7 +320,7 @@ Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
 async def main():
     parser = argparse.ArgumentParser(description='Enhanced TET Framework Analyzer')
-    parser.add_argument('--symbol', default='BTC/USDT', help='Trading symbol')
+    parser.add_argument('--symbol', default='300750', help='A-share stock code or index (e.g., 300750, sh000300)')
     parser.add_argument('--days', type=int, default=30, help='Analysis period in days')
     parser.add_argument('--timeframe', help='Custom timeframe (15m, 1h, 4h, 1d)')
     parser.add_argument('--visualize', action='store_true', help='Show visualizations')

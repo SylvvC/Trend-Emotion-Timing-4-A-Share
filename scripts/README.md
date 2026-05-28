@@ -536,10 +536,10 @@ Redis DB 3: Signal (信号) 数据
 # 方式1：使用 start_multi_timeframe.bat（自动启动）
 start_multi_timeframe.bat
 
-# 方式2：手动启动（如果使用 start_tet_services.bat）
-start "TET-OI" cmd /c "python services\oi_data_updater.py"
-start "TET-LIQ" cmd /c "python services\liquidation_websocket.py"
-start "TET-ORDERBOOK" cmd /c "python services\orderbook_websocket.py"
+# 方式2：手动启动核心服务（legacy/目录下的crypto存根无需启动）
+start "TET-DATA" cmd /c "python services\real_time_data_updater.py --timeframe daily --days 900"
+start "TET-SCANNER" cmd /c "python services\fast_scanner.py --timeframe daily --interval 300"
+start "TET-API" cmd /c "python -m uvicorn services.frontend_api:app --port 8000"
 ```
 
 ---

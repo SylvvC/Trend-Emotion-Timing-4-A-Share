@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(project_root, 'core'))
 from core.data_processor import CryptoDataProcessor
 from core.technical_indicators import TechnicalIndicators  # 直接使用原始组件
 from core.anchoring_mechanism import AnchoringMechanism   # 直接使用原始组件
-from core.futures_trader import FuturesTrader  # stub — no-op for A-shares
+from core.order_executor import FuturesTrader  # stub — no-op for A-shares
 from core.config import ENTRY_MIN_TIMING, ENTRY_MIN_TIMING_TEST, COOLDOWN_BARS
 
 # 配置日志
@@ -231,7 +231,7 @@ class FastScanner:
          enable_trading: bool = False, api_key: str = None, api_secret: str = None,
          test_trading: bool = False, max_positions: int = None,
          stop_loss_pct: float = None, take_profit_pct: float = None,
-         timeframe: str = "15m", enable_martingale: bool = False,
+         timeframe: str = "daily", enable_martingale: bool = False,
          martingale_max_levels: int = 3, martingale_multiplier: float = 2.0, enable_enhanced_indicators: bool = False):
 
         # 添加通知配置
@@ -354,8 +354,8 @@ class FastScanner:
             self.symbols = DEFAULT_SYMBOLS
             logger.info(f"已从配置文件加载 {len(self.symbols)} 个交易对")
         except ImportError:
-            self.symbols = ["600519", "000858", "300750", "601318", "600036",
-                            "002594", "601166", "600276", "000333", "300059"]
+            self.symbols = ["300750", "002594", "300014", "300274", "601012",
+                            "600438", "002202", "600900", "600089", "300124"]
             logger.warning("配置文件导入失败，使用默认A股列表")
         
     async def __aenter__(self):
@@ -987,14 +987,10 @@ class FastScanner:
                         except Exception:
                             return None
 
-                    # 方案1优化：使用已加载的market_data，避免重复API调用
-                    # 只从Redis异步获取增强数据（OI、清算、订单流）
-                    binance_symbol = symbol.replace('/', '').upper()
-
-                    # 并行获取所有增强数据以提升性能
+                    # 并行获取所有增强数据（A股版：OI/清算/订单流均为空存根，立即返回）
                     oi_task = self.data_processor.fetch_oi_data_for_calculation(symbol, days=7)
-                    liq_task = self.data_processor.fetch_liquidation_data_for_calculation(binance_symbol, hours=48)
-                    of_task = self.data_processor.fetch_order_flow_data_for_calculation(binance_symbol, hours=48)
+                    liq_task = self.data_processor.fetch_liquidation_data_for_calculation(symbol, hours=48)
+                    of_task = self.data_processor.fetch_order_flow_data_for_calculation(symbol, hours=48)
 
                     oi_data, liquidation_data_raw, order_flow_data_raw = await asyncio.gather(
                         oi_task, liq_task, of_task, return_exceptions=True
@@ -2230,12 +2226,12 @@ async def main():
     )
     parser.add_argument('--once', action='store_true', help='只执行一次扫描后退出')
     parser.add_argument('--interval', type=int, default=60, help='扫描间隔（秒）')
-    parser.add_argument('--timeframe', type=str, default='15m', help='时间框架 (15m, 30m, 1h, 2h, 4h, 1d)')
+    parser.add_argument('--timeframe', type=str, default='daily', help='时间框架 (daily, 60, 30, 15)')
     # 添加通知参数
-    parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default='https://oapi.dingtalk.com/robot/send?access_token=68013d418c0cc183e180208be28f45746f88f41844f6b84fd1e558c1d95b665f')
-    parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default='SEC94bb15b69f4c9a45f2d57fa639d46d5eedd77cb6f7b7faa3790c712a7ad666de')
-    parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default="8446210845:AAEy90JC5_XiGN5RzUVkKtVjir75xF1w57M")
-    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID') #"-4820667365" , default="-1003072170844"
+    parser.add_argument('--dingtalk-webhook', type=str, help='钉钉机器人Webhook URL', default=os.getenv('DINGTALK_WEBHOOK', ''))
+    parser.add_argument('--dingtalk-secret', type=str, help='钉钉机器人Secret密钥', default=os.getenv('DINGTALK_SECRET', ''))
+    parser.add_argument('--telegram-token', type=str, help='Telegram机器人Token', default=os.getenv('TELEGRAM_BOT_TOKEN', ''))
+    parser.add_argument('--telegram-chat-id', type=str, help='Telegram聊天ID', default=os.getenv('TELEGRAM_CHAT_ID', ''))
     # 交易参数
     parser.add_argument('--enable-trading', action='store_true', help='启用合约交易功能')
     parser.add_argument('--test-trading', action='store_true', help='启用测试交易模式（只开仓一次）')

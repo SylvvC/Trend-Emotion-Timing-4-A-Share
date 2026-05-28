@@ -21,7 +21,7 @@ function HomePage() {
               <Icon library="material" name="stacked_line_chart" className="text-2xl text-purple-600" />
             </h1>
             <p className="text-gray-600 text-sm">
-              实时监控市场趋势、情绪和时机指标，全方位分析加密货币市场动态
+              实时监控A股趋势、情绪和时机指标，基于 TET 框架全方位分析沪深两市动态
             </p>
           </div>
         </CardBody>

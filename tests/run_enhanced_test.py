@@ -23,7 +23,7 @@ async def quick_test(symbols=None, save_to_file=True):
     """快速测试指定标的"""
     if symbols is None:
         # 默认测试几个主流标的
-        symbols = ["BTC/USDT", "ETH/USDT", "BNB/USDT"]
+        symbols = ["300750", "002594", "300274"]
 
     print(f"🧪 快速测试增强指标 - 标的: {', '.join(symbols)}")
 
@@ -41,7 +41,7 @@ async def quick_test(symbols=None, save_to_file=True):
         except Exception as e:
             print(f"❌ 测试失败: {e}")
 
-async def single_symbol_test(symbol="BTC/USDT"):
+async def single_symbol_test(symbol="300750"):
     """单个标的详细测试"""
     print(f"🎯 单个标的详细测试: {symbol}")
 
@@ -127,9 +127,9 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description='增强指标快速测试工具')
-    parser.add_argument('--symbol', '-s', type=str, help='单个标的测试 (例如: BTC/USDT)')
-    parser.add_argument('--symbols', '-m', type=str, nargs='+', help='多个标的测试 (例如: BTC/USDT ETH/USDT)')
-    parser.add_argument('--quick', '-q', action='store_true', help='快速测试模式 (BTC, ETH, BNB)')
+    parser.add_argument('--symbol', '-s', type=str, help='单个标的测试 (例如: 300750)')
+    parser.add_argument('--symbols', '-m', type=str, nargs='+', help='多个标的测试 (例如: 300750 002594)')
+    parser.add_argument('--quick', '-q', action='store_true', help='快速测试模式 (宁德时代、比亚迪、阳光电源)')
     parser.add_argument('--no-save', action='store_true', help='不保存结果到文件')
 
     args = parser.parse_args()
@@ -148,8 +148,8 @@ def main():
             # 默认展示帮助
             parser.print_help()
             print(f"\n示例用法:")
-            print(f"  python run_enhanced_test.py -s BTC/USDT         # 单个标的详细测试")
-            print(f"  python run_enhanced_test.py -m BTC/USDT ETH/USDT  # 多个标的测试")
+            print(f"  python run_enhanced_test.py -s 300750           # 单个标的详细测试")
+            print(f"  python run_enhanced_test.py -m 300750 002594     # 多个标的测试")
             print(f"  python run_enhanced_test.py -q                  # 快速测试模式")
 
     except KeyboardInterrupt:

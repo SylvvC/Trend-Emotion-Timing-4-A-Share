@@ -38,7 +38,7 @@ def generate_mock_ohlcv_data(days=600):
     np.random.seed(42)  # 确保可重复性
 
     # 生成趋势性价格数据（确保有足够的数据点用于所有指标）
-    base_price = 50000
+    base_price = 180  # 模拟A股价格区间（宁德时代约180元）
     returns = np.random.normal(0.001, 0.02, days)  # 轻微上涨趋势
     prices = [base_price]
 
@@ -118,7 +118,7 @@ def generate_mock_enhanced_data():
             'pressure': np.random.uniform(-0.2, 0.2, flow_count)
         },
         'timestamps': np.arange(flow_count),
-        'current_prices': np.random.uniform(49000, 51000, flow_count)
+        'current_prices': np.random.uniform(170, 195, flow_count)
     }
 
     return {
@@ -126,9 +126,8 @@ def generate_mock_enhanced_data():
         'oi': oi_data,
         'liquidation': liquidation_data,
         'order_flow': order_flow_data,
-        'symbol': 'BTC/USDT',
-        'binance_symbol': 'BTCUSDT',
-        'timeframe': '1d',
+        'symbol': '300750',
+        'timeframe': 'daily',
         'days': 600,
         'enhanced_enabled': True
     }
@@ -154,8 +153,8 @@ async def demo_standard_indicators():
             async with CryptoDataProcessor() as processor:
                 # 获取标准数据
                 enhanced_data = await processor.fetch_enhanced_data_for_indicators(
-                    symbol="BTC/USDT",
-                    timeframe="1d",
+                    symbol="300750",
+                    timeframe="daily",
                     days=600,  # 足够的数据点
                     enable_enhanced=False  # 关闭增强数据获取
                 )
@@ -193,8 +192,8 @@ async def demo_enhanced_indicators():
             async with CryptoDataProcessor() as processor:
                 # 获取增强数据
                 enhanced_data = await processor.fetch_enhanced_data_for_indicators(
-                    symbol="BTC/USDT",
-                    timeframe="1d",
+                    symbol="300750",
+                    timeframe="daily",
                     days=600,  # 足够的数据点
                     enable_enhanced=True  # 开启增强数据获取
                 )

@@ -42,7 +42,7 @@ export function MarketRegimeTimeSeriesChart({ className }: MarketRegimeTimeSerie
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
 
-  const [selectedTimeframe, setSelectedTimeframe] = useState('15m');
+  const [selectedTimeframe, setSelectedTimeframe] = useState('daily');
   const [chartType, setChartType] = useState<ChartType>('emotion');
   const [availableTimeframes, setAvailableTimeframes] = useState<string[]>([]);
   const [timeSeriesData, setTimeSeriesData] = useState<any[]>([]);
@@ -221,7 +221,7 @@ export function MarketRegimeTimeSeriesChart({ className }: MarketRegimeTimeSerie
     } catch (error) {
       console.error('获取可用时间周期失败，使用fallback:', error);
       // Fallback to common timeframes
-      setAvailableTimeframes(['15m', '30m', '1h']);
+      setAvailableTimeframes(['daily', '60', '30', '15']);
     }
   };
 
@@ -305,12 +305,12 @@ export function MarketRegimeTimeSeriesChart({ className }: MarketRegimeTimeSerie
 
         // 根据时间周期确定间隔
         const intervalMap: { [key: string]: number } = {
-          '5m': 300,   // 5分钟
-          '15m': 900,  // 15分钟
-          '30m': 1800, // 30分钟
-          '1h': 3600,  // 1小时
-          '4h': 14400, // 4小时
-          '1d': 86400  // 1天
+          '1': 60,       // 1分钟
+          '5': 300,      // 5分钟
+          '15': 900,     // 15分钟
+          '30': 1800,    // 30分钟
+          '60': 3600,    // 60分钟
+          'daily': 86400 // 日线
         };
 
         const interval = intervalMap[timeframe] || 900;

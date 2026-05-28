@@ -159,17 +159,20 @@ redis-cli -p 6388 ping
 ### 4. 启动服务
 
 ```bash
-# 启动后端服务 (后台运行)
-python services/real_time_data_updater.py &
-python services/oi_data_updater.py &
-python services/liquidation_websocket.py &
-python services/fast_scanner.py &
-python services/frontend_api.py &
+# 推荐：一键启动所有服务
+bash start.sh
+
+# 或手动逐个启动
+python services/real_time_data_updater.py --timeframe daily --days 900 &
+python services/fast_scanner.py --timeframe daily --interval 300 &
+python -m uvicorn services.frontend_api:app --port 8000 &
 
 # 启动前端
 cd frontend
 npm run dev
 ```
+
+> `services/legacy/` 目录下的 oi/liquidation/funding/orderbook 服务是 crypto 时代的存根，A股版本中已禁用，无需启动。
 
 ## Docker 安装
 

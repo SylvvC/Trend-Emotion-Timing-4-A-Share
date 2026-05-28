@@ -22,7 +22,7 @@ def test_dingtalk_cooldown():
     dingtalk = DingTalk("")
 
     # 模拟多个不同交易对的信号
-    symbols = ["BTC/USDT", "ETH/USDT", "VET/USDT", "TIA/USDT", "ETC/USDT"]
+    symbols = ["300750", "002594", "300274", "601012", "600438"]
 
     for i, symbol in enumerate(symbols):
         print(f"  📊 发送 {symbol} 信号...")
@@ -55,7 +55,7 @@ def test_telegram_cooldown():
     telegram = Telegram("", "")
 
     # 模拟多个不同交易对的信号
-    symbols = ["BTC/USDT", "ETH/USDT", "VET/USDT", "TIA/USDT", "ETC/USDT"]
+    symbols = ["300750", "002594", "300274", "601012", "600438"]
 
     for i, symbol in enumerate(symbols):
         print(f"  📊 发送 {symbol} 信号...")

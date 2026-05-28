@@ -24,7 +24,11 @@
       "Bash(npm run dev:*)",
       "Bash(tasklist)",
       "Bash(netstat:*)",
-      "Bash(wmic:*)"
+      "Bash(wmic:*)",
+      "Bash(python3 -c \"import akshare; import fastapi; import uvicorn; import redis; print\\('all ok'\\)\")",
+      "Bash(python3 -c \"import requests; import httpx; print\\('ok'\\)\")",
+      "Bash(python3 -c \"import colorama; import pytz; print\\('ok'\\)\")",
+      "Bash(python3 -c \"import aiolimiter; print\\('ok'\\)\")"
     ],
     "deny": [],
     "ask": []

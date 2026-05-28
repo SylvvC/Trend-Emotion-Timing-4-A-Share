@@ -59,7 +59,7 @@ class BacktestThresholdAnalyzer:
             from config import DEFAULT_SYMBOLS
             self.symbols = DEFAULT_SYMBOLS
         except ImportError:
-            self.symbols = ["BTC/USDT", "ETH/USDT", "BNB/USDT", "XRP/USDT", "ADA/USDT"]
+            self.symbols = ["300750", "002594", "300274", "601012", "600438"]
     
     async def __aenter__(self):
         await self.data_processor.initialize()
@@ -76,7 +76,7 @@ class BacktestThresholdAnalyzer:
         try:
             # 获取更长的历史数据用于回测
             data = await self.data_processor.fetch_historical_data(
-                symbol, days=self.backtest_days + 7, timeframe='15m'  # 多取7天确保数据充足
+                symbol, days=self.backtest_days + 7, timeframe='daily'  # 多取7天确保数据充足
             )
             
             if data.empty or len(data) < 200:  # 提高最小数据要求
@@ -396,7 +396,7 @@ class BacktestThresholdAnalyzer:
             
             # 2. 短期反应能力评分 - 重点关注15m和30m的表现
             short_term_scores = []
-            for tf_name in ['15m', '30m']:  # 重点关注短期反应
+            for tf_name in ['daily', '60']:  # 重点关注短期反应
                 tf_data = timeframe_analysis.get(tf_name, {})
                 if tf_data.get('total_signal_count', 0) > 0:
                     success_rate = tf_data.get('combined_success_rate', 0)
@@ -527,7 +527,7 @@ class BacktestThresholdAnalyzer:
                 
                 # 计算短期表现评分
                 short_term_performance = 0
-                for tf_name in ['15m', '30m']:
+                for tf_name in ['daily', '60']:
                     tf_data = analysis['timeframe_analysis'].get(tf_name, {})
                     if tf_data.get('total_signal_count', 0) > 0:
                         success_rate = tf_data.get('combined_success_rate', 0)
@@ -569,10 +569,10 @@ class BacktestThresholdAnalyzer:
                 'last_updated': datetime.now().isoformat(),
                 # 添加关键短期指标用于验证
                 'short_term_metrics': {
-                    '15m_success_rate': best_candidate['analysis']['timeframe_analysis'].get('15m', {}).get('combined_success_rate', 0),
-                    '15m_avg_drawdown': best_candidate['analysis']['timeframe_analysis'].get('15m', {}).get('combined_avg_max_drawdown', 0),
-                    '30m_success_rate': best_candidate['analysis']['timeframe_analysis'].get('30m', {}).get('combined_success_rate', 0),
-                    '30m_avg_drawdown': best_candidate['analysis']['timeframe_analysis'].get('30m', {}).get('combined_avg_max_drawdown', 0)
+                    'daily_success_rate': best_candidate['analysis']['timeframe_analysis'].get('daily', {}).get('combined_success_rate', 0),
+                    'daily_avg_drawdown': best_candidate['analysis']['timeframe_analysis'].get('daily', {}).get('combined_avg_max_drawdown', 0),
+                    '60m_success_rate': best_candidate['analysis']['timeframe_analysis'].get('60', {}).get('combined_success_rate', 0),
+                    '60m_avg_drawdown': best_candidate['analysis']['timeframe_analysis'].get('60', {}).get('combined_avg_max_drawdown', 0)
                 }
             }
             

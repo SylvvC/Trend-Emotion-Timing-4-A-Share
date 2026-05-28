@@ -11,13 +11,11 @@ load_dotenv()
 class Config:
     """Unified configuration class for the TET Framework (A-shares)"""
 
-    # Discord Configuration
-    DISCORD_APPID = os.getenv('DISCORD_APPID', '')
-    DISCORD_PUBLIC_KEY = os.getenv('DISCORD_PUBLIC_KEY', '')
-    DISCORD_TOKEN = os.getenv('DISCORD_TOKEN', '')
-    DISCORD_WEBHOOK_URL = os.getenv('DISCORD_WEBHOOK_URL', '')
-    DISCORD_IO_WEBHOOK_URL = os.getenv('DISCORD_IO_WEBHOOK_URL', '')
-    DISCORD_LQ_WEBHOOK_URL = os.getenv('DISCORD_LQ_WEBHOOK_URL', '')
+    # Notification Configuration (Telegram / DingTalk)
+    TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
+    TELEGRAM_CHAT_ID = os.getenv('TELEGRAM_CHAT_ID', '')
+    DINGTALK_WEBHOOK = os.getenv('DINGTALK_WEBHOOK', '')
+    DINGTALK_SECRET = os.getenv('DINGTALK_SECRET', '')
 
     # Redis Configuration
     @property
@@ -62,39 +60,45 @@ class Config:
         db_num = os.getenv('SIGNAL_DB', '2')
         return f'redis://{password_part}{self.redis_host}:{self.redis_port}/{db_num}'
 
-    # A-Share Symbol Lists (6-digit SSE/SZSE codes)
+    # A-Share Symbol Lists — New Energy & Electrical Equipment Focus
     DEFAULT_SYMBOLS = [
-        # Blue-chip / large-cap
-        "600519",  # 贵州茅台 Kweichow Moutai
-        "000858",  # 五粮液 Wuliangye
-        "000568",  # 泸州老窖 Luzhou Laojiao
-        "600809",  # 山西汾酒 Shanxi Fenjiu
-        "002594",  # 比亚迪 BYD
-        "300750",  # 宁德时代 CATL
-        "601318",  # 中国平安 Ping An Insurance
-        "600036",  # 招商银行 China Merchants Bank
-        "601166",  # 兴业银行 Industrial Bank
-        "601398",  # 工商银行 ICBC
-        "601288",  # 农业银行 ABC
-        "601988",  # 中国银行 BOC
-        "600900",  # 长江电力 Yangtze Power
-        "601012",  # 隆基绿能 LONGi Green Energy
-        "600438",  # 通威股份 Tongwei
-        "000333",  # 美的集团 Midea Group
-        "002415",  # 海康威视 Hikvision
-        "600276",  # 恒瑞医药 Hengrui Pharma
-        "000725",  # 京东方A BOE Technology
-        "300059",  # 东方财富 East Money
-        "601919",  # 中远海控 COSCO Shipping
-        "600887",  # 伊利股份 Yili
-        "002352",  # 顺丰控股 SF Holdings
-        "601857",  # 中国石油 PetroChina
-        "600028",  # 中国石化 Sinopec
-        "601628",  # 中国人寿 China Life Insurance
-        "300124",  # 汇川技术 Inovance Technology
-        "600600",  # 青岛啤酒 Tsingtao Brewery
-        "601899",  # 紫金矿业 Zijin Mining
-        "000001",  # 平安银行 Ping An Bank
+        # ── 储能 / 动力电池 ──────────────────────────────────────────────────
+        "300750",  # 宁德时代 CATL          全球第一动力/储能电池
+        "002594",  # 比亚迪 BYD             整车+刀片电池
+        "300014",  # 亿纬锂能 EVE Energy    消费+动力+储能电池
+        "002812",  # 恩捷股份 Enjie         隔膜龙头
+        "002460",  # 赣锋锂业 Ganfeng       锂资源+电池
+        "002466",  # 天齐锂业 Tianqi        锂矿龙头
+        "002074",  # 国轩高科 Guoxuan       磷酸铁锂电池
+        "603659",  # 璞泰来 Putailai        负极材料+隔膜
+        # ── 光伏 / 逆变器 ────────────────────────────────────────────────────
+        "300274",  # 阳光电源 Sungrow       光伏逆变器全球第一
+        "601012",  # 隆基绿能 LONGi         单晶硅片/组件
+        "600438",  # 通威股份 Tongwei       硅料+电池片
+        "002129",  # TCL中环 Zhonghuan      硅片+薄膜
+        "605117",  # 德业股份 Deye          微逆/储能逆变器
+        "688390",  # 固德威 Goodwe          组串逆变器（科创板）
+        # ── 风电 ─────────────────────────────────────────────────────────────
+        "002202",  # 金风科技 Goldwind      风电整机龙头
+        "601615",  # 明阳智能 MingYang      海上风电整机
+        # ── 清洁能源运营 ──────────────────────────────────────────────────────
+        "600900",  # 长江电力 Yangtze Power 水电装机最大
+        "600905",  # 三峡能源 CTG           风光储一体化
+        "600025",  # 华能水电 Huaneng Hydro 云南水电
+        # ── 输配电 / 电力设备 ────────────────────────────────────────────────
+        "600089",  # 特变电工 TBEA          变压器+硅料
+        "600875",  # 东方电气 Dongfang      发电设备+氢能
+        "601727",  # 上海电气 SEHK          电力装备
+        "601877",  # 正泰电器 CHINT         低压电器龙头
+        # ── 智能电网 ─────────────────────────────────────────────────────────
+        "600406",  # 国电南瑞 NARI          电网自动化龙头
+        "601669",  # 中国电建 POWERCHINA    电力工程+新能源
+        "000400",  # 许继电气 XJ Electric   继电保护+电网
+        # ── 工控 / 电力电子 ──────────────────────────────────────────────────
+        "300124",  # 汇川技术 Inovance      工业驱动+新能源部件
+        "300037",  # 新宙邦 Capchem         电解液
+        "300919",  # 中伟股份 CNGR          三元前驱体
+        "300990",  # 盛弘股份 Shengong      储能PCS / 充电桩
     ]
 
     # Market Index Symbols (used as benchmarks in TET analysis)
@@ -113,7 +117,7 @@ class Config:
     # Monitoring Parameters
     # Timeframe options: 'daily', '60' (60-min), '30', '15', '5', '1'
     TIMEFRAME = os.getenv('TIMEFRAME', 'daily')
-    LOOKBACK_DAYS = int(os.getenv('LOOKBACK_DAYS', '365'))
+    LOOKBACK_DAYS = int(os.getenv('LOOKBACK_DAYS', '900'))  # daily needs 512+ candles ≈ 900 calendar days
     SCAN_INTERVAL = int(os.getenv('SCAN_INTERVAL', '300'))  # seconds between scans
 
     # Signal Thresholds (Timing-Indicator range is [-2.0, 2.0], threshold ±1.0 per paper)
@@ -142,13 +146,10 @@ class Config:
 config = Config()
 
 # Module-level convenience aliases
-appid = config.DISCORD_APPID
-publickey = config.DISCORD_PUBLIC_KEY
-token = config.DISCORD_TOKEN
-url = f"https://discord.com/api/oauth2/authorize?client_id={config.DISCORD_APPID}&permissions=8&scope=bot"
-webhook_url = config.DISCORD_WEBHOOK_URL
-io_webhook_url = config.DISCORD_IO_WEBHOOK_URL
-lq_webhook_url = config.DISCORD_LQ_WEBHOOK_URL
+telegram_bot_token = config.TELEGRAM_BOT_TOKEN
+telegram_chat_id = config.TELEGRAM_CHAT_ID
+dingtalk_webhook = config.DINGTALK_WEBHOOK
+dingtalk_secret = config.DINGTALK_SECRET
 
 ticker_db = config.ticker_db
 liq_db = config.liq_db

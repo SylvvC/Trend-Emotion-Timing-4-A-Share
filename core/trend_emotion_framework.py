@@ -389,18 +389,18 @@ async def test_framework():
     logger.info("Testing complete Trend-Emotion-Timing Framework...")
     
     async with TrendEmotionTimingFramework() as framework:
-        # Test single symbol analysis (Moutai 600519)
-        result = await framework.analyze_symbol("600519", days=90)
+        # Test single symbol analysis (CATL 300750)
+        result = await framework.analyze_symbol("300750", days=900)
 
         if 'error' not in result:
-            logger.info("600519 (Moutai) Analysis Summary:")
+            logger.info("300750 (CATL) Analysis Summary:")
             if 'summary' in result:
                 for key, value in result['summary'].items():
                     logger.info("  %s: %s", key, value)
 
         # Test portfolio analysis
-        test_symbols = ["600519", "000858"]
-        portfolio_result = await framework.analyze_portfolio(test_symbols, days=60)
+        test_symbols = ["300750", "300274"]
+        portfolio_result = await framework.analyze_portfolio(test_symbols, days=900)
         
         logger.info(f"Portfolio Analysis:")
         if 'portfolio_summary' in portfolio_result:

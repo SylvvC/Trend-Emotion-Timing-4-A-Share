@@ -63,7 +63,7 @@ export class TETApiService {
    */
   static async getLeaderboard(
     signalType: SignalType,
-    timeframe: Timeframe = '15m',
+    timeframe: Timeframe = 'daily',
     limit: number = 50
   ): Promise<LeaderboardItem[]> {
     const response = await apiClient.get<APIResponse<LeaderboardItem[]>>(
@@ -92,16 +92,10 @@ export class TETApiService {
   }
 
   /**
-   * 获取爆仓排行榜
+   * 获取爆仓排行榜（A股不适用，始终返回空数组）
    */
-  static async getLiquidationRanking(limit: number = 50): Promise<import('../types').LiquidationRankingItem[]> {
-    const response = await apiClient.get<APIResponse<import('../types').LiquidationRankingItem[]>>(
-      '/api/liquidation-ranking',
-      {
-        params: { limit }
-      }
-    );
-    return response.data.data || [];
+  static async getLiquidationRanking(_limit: number = 50): Promise<import('../types').LiquidationRankingItem[]> {
+    return [];
   }
 
   /**
@@ -123,7 +117,7 @@ export class TETApiService {
   /**
    * 获取市场概览数据
    */
-  static async getMarketOverview(timeframes: Timeframe[] = ['15m', '1h', '4h', '1d']): Promise<MarketOverview> {
+  static async getMarketOverview(timeframes: Timeframe[] = ['daily', '60', '30', '15']): Promise<MarketOverview> {
     const response = await apiClient.get<APIResponse<MarketOverview>>(
       '/api/market-overview',
       {

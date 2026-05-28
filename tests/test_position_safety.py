@@ -14,7 +14,7 @@ from datetime import datetime
 # 添加src路径
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
-from futures_trader import FuturesTrader
+from core.order_executor import FuturesTrader
 
 async def test_position_data_safety():
     """测试持仓数据的安全性"""
@@ -69,32 +69,32 @@ async def test_position_data_safety():
 
     # 模拟危险的持仓数据
     dangerous_positions = {
-        "BTC/USDT": {
-            "symbol": "BTC/USDT",
+        "300750": {
+            "symbol": "300750",
             "side": "long",
             "size": float('nan'),  # NaN值
-            "entry_price": 50000.0,
-            "leverage": 20,
+            "entry_price": 180.0,
+            "leverage": 1,
             "open_time": datetime.now().isoformat(),
             "signal_info": {},
             "order_id": "12345",
-            "stop_loss_price": 48500.0,
-            "take_profit_price": 52000.0
+            "stop_loss_price": 175.0,
+            "take_profit_price": 195.0
         },
-        "ETH/USDT": {
-            "symbol": "ETH/USDT",
+        "300274": {
+            "symbol": "300274",
             "side": "long",
             "size": 0.1,
             "entry_price": float('inf'),  # 无穷大值
-            "leverage": 20,
+            "leverage": 1,
             "open_time": datetime.now().isoformat(),
             "signal_info": {},
             "order_id": "12346",
-            "stop_loss_price": 2900.0,
-            "take_profit_price": 3200.0
+            "stop_loss_price": 52.0,
+            "take_profit_price": 62.0
         },
-        "INVALID/PAIR": {
-            "symbol": "INVALID/PAIR",
+        "INVALID_CODE": {
+            "symbol": "INVALID_CODE",
             "side": "long",
             "size": "not_a_number",  # 字符串
             "entry_price": -100,  # 负价格

@@ -1,11 +1,14 @@
-# Trend-Emotion-Timing (TET) 趋势-情绪-时机交易系统
+# Trend-Emotion-Timing (TET) A股量化交易系统
 
 [![Paper](https://img.shields.io/badge/Paper-Reiss%202025-blue)](assets/2025_00F_Trend-Emotion-Timing-Dr.-Oliver-Reiss-CFTe-MFTA.pdf)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-brightgreen)]()
 [![React](https://img.shields.io/badge/React-19.1-61DAFB)]()
+[![AKShare](https://img.shields.io/badge/数据-AKShare-orange)]()
 [![License](https://img.shields.io/badge/License-MIT-yellow)]()
 
-> 本项目是对 Dr. Oliver Reiss（CFTe, MFTA）于 2025 年发表的学术论文《Trend-Emotion-Timing》的完整复现与实现。该研究提交于 NAAIM Founders Award 2025，提出了一套创新的量化交易框架，用于解决趋势跟踪策略中的核心矛盾：短期均值回归与中期动量效应。
+> 本项目是对 Dr. Oliver Reiss（CFTe, MFTA）于 2025 年发表的学术论文《Trend-Emotion-Timing》的完整复现与实现，并针对**中国A股市场·新能源与电气设备板块**进行了深度适配。聚焦宁德时代、比亚迪、阳光电源、隆基绿能等新能源核心标的，覆盖动力电池、光伏、风电、储能、输配电全产业链。
+
+[**中文**] | [English](README_EN.md)
 
 ## 📖 论文核心思想
 
@@ -49,22 +52,57 @@
 ### 1. 完整的论文复现
 - ✅ 实现所有 40 个趋势指标（RoC, SMA, Crossover, Linear Regression）
 - ✅ 实现所有 12 个情绪指标（RSI, Candle Range）
-- ✅ Benchmarking（相对强度分析）
+- ✅ Benchmarking（相对强度分析，以沪深300为基准）
 - ✅ Anchoring 机制
 - ✅ Portfolio Optimization（基于 Markowitz-Sharpe 理论）
 
-### 2. 从股票市场到加密货币市场的适配
+### 2. 针对中国A股市场的深度适配
 - 📈 原论文使用 S&P 500 成分股（2015-2024）
-- 🪙 本项目适配加密货币市场（Binance）
-- ⚡ 实时数据流处理
-- 🔄 多时间框架分析（1m, 5m, 15m, 1h, 4h, 1d）
+- 🇨🇳 本项目适配**中国A股市场**（沪深两市）
+- 📊 数据来源：AKShare（免费，无需 API 密钥）
+- 🕐 支持日线/分钟级别多时间框架（1m, 5m, 15m, 30m, 60m, 日线）
+- 📅 A股交易时段自动识别（北京时间 9:30-11:30，13:00-15:00）
 
 ### 3. 生产级实时系统
-- 🌐 实时 WebSocket 数据流
-- 📊 实时信号计算与推送
-- 💾 Redis 数据缓存
-- 🎯 Discord/Telegram 通知
-- 📱 现代化 Web 前端
+- 📊 实时信号计算与推送（每 5 分钟扫描全部标的）
+- 💾 Redis 数据缓存（端口 6388）
+- 📱 Telegram / 钉钉 通知（.env 配置，无硬编码凭证）
+- 🖥️ 现代化 React 前端
+
+## ⚡ 覆盖标的：新能源与电气设备板块（30支）
+
+| 代码 | 名称 | 细分方向 |
+|------|------|---------|
+| 300750 | 宁德时代 CATL | 动力/储能电池 |
+| 002594 | 比亚迪 BYD | 动力电池/新能源车 |
+| 300014 | 亿纬锂能 EVE Energy | 动力/储能电池 |
+| 002812 | 恩捷股份 Enjie | 锂电隔膜 |
+| 002460 | 赣锋锂业 Ganfeng | 锂资源 |
+| 002466 | 天齐锂业 Tianqi | 锂资源 |
+| 002074 | 国轩高科 Guoxuan | 动力电池 |
+| 603659 | 璞泰来 Putailai | 负极材料 |
+| 300274 | 阳光电源 Sungrow | 光伏逆变器 |
+| 601012 | 隆基绿能 LONGi | 硅片/组件 |
+| 600438 | 通威股份 Tongwei | 多晶硅/电池片 |
+| 002129 | TCL中环 TCL Zhonghuan | 硅片 |
+| 605117 | 德业股份 Deye | 储能逆变器 |
+| 688390 | 固德威 Goodwe | 光储逆变器 |
+| 002202 | 金风科技 Goldwind | 风电整机 |
+| 601615 | 明阳智能 MingYang | 风电整机 |
+| 600900 | 长江电力 Yangtze Power | 水电/清洁能源 |
+| 600905 | 三峡能源 CTG | 风光发电运营 |
+| 600025 | 华能水电 Huaneng Hydro | 水电 |
+| 600089 | 特变电工 TBEA | 输变电设备 |
+| 600875 | 东方电气 Dongfang | 发电设备 |
+| 601727 | 上海电气 Shanghai Electric | 发电/输变电 |
+| 601877 | 正泰电器 CHINT | 低压电器 |
+| 600406 | 国电南瑞 NARI | 智能电网 |
+| 601669 | 中国电建 POWERCHINA | 电力建设 |
+| 000400 | 许继电气 XJ Electric | 智能电网 |
+| 300124 | 汇川技术 Inovance | 工业控制/变频器 |
+| 300037 | 新宙邦 Capchem | 电解液 |
+| 300919 | 中伟股份 CNGR | 前驱体材料 |
+| 300990 | 盛弘股份 Shengong | 电力电子/储能 |
 
 ## 🏗️ 系统架构
 
@@ -83,16 +121,16 @@
 │  │  (FastAPI)       │  │  (Real-time)     │                │
 │  └──────────────────┘  └──────────────────┘                │
 │  ┌──────────────────┐  ┌──────────────────┐                │
-│  │  Data Updaters   │  │  TET Analyzer    │                │
-│  │  (WebSocket)     │  │  (Core Logic)    │                │
+│  │  Data Updater    │  │  TET Analyzer    │                │
+│  │  (AKShare)       │  │  (Core Logic)    │                │
 │  └──────────────────┘  └──────────────────┘                │
 └───────────────────────────────┬─────────────────────────────┘
                                 │
 ┌───────────────────────────────┴─────────────────────────────┐
 │                        Data Layer                            │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐  │
-│  │    Redis     │  │   Binance    │  │  Historical Data │  │
-│  │   (Cache)    │  │   WebSocket  │  │     (CCXT)       │  │
+│  │    Redis     │  │   AKShare    │  │  Historical Data │  │
+│  │   (Cache)    │  │  A股数据源   │  │  (日线/分钟线)   │  │
 │  └──────────────┘  └──────────────┘  └──────────────────┘  │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -109,7 +147,7 @@ TrendScore = (1/40) * Σ(TrendIndicator_i)  # i = 1 to 40
 # - Rate of Change (10 个时间框架: 24, 32, 48, 64, 96, 128, 192, 256, 384, 512 天)
 # - Simple Moving Average (10 个时间框架: 同上)
 # - Crossover Systems (5 组: 20/50, 50/100, 100/200, 20/100, 20/200)
-# - Linear Regression (10 个时间框架: 3-18 个月)
+# - Linear Regression (10 个时间框架: 约 1-24 个月的交易日)
 ```
 
 ### 2. Emotion-Index 计算
@@ -145,7 +183,7 @@ TimingIndicator = AnchoredTrendScore - EmotionIndex
 ### 5. Benchmarking（相对强度）
 
 ```python
-# 对比基准（如 BTC）
+# 对比基准指数（默认：沪深300 sh000300）
 RatioChart = StockPrice / BenchmarkPrice
 TrendScore_Benchmark = TrendScore(RatioChart)
 
@@ -171,7 +209,7 @@ JointTrendScore = sign(T1, T2) × min(|T1|, |T2|)
 #### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/yourusername/trend_emotion_timing.git
+git clone https://github.com/SylvvC/trend_emotion_timing.git
 cd trend_emotion_timing
 ```
 
@@ -183,7 +221,7 @@ pip install -r requirements.txt
 
 # 配置环境变量
 cp .env.example .env
-# 编辑 .env 文件，填入你的 Binance API 密钥等配置
+# 编辑 .env 文件（AKShare 无需 API 密钥，主要配置 Redis 和通知）
 ```
 
 #### 3. 前端设置
@@ -205,63 +243,76 @@ redis-server --port 6388
 redis-server --port 6388
 ```
 
-#### 5. 启动服务
-
-**后端服务（使用提供的批处理脚本）：**
+#### 5. 启动服务（一键启动）
 
 ```bash
-# Windows
-scripts\start_multi_timeframe.bat
+# 赋予执行权限（首次运行一次）
+chmod +x start.sh
 
-# Linux/Mac
-python services/real_time_data_updater.py &
-python services/oi_data_updater.py &
-python services/liquidation_websocket.py &
-python services/fast_scanner.py &
-python services/frontend_api.py
+# 启动所有后端服务 + 前端
+bash start.sh
+
+# 仅后端（不启动 React 前端）
+bash start.sh --no-frontend
 ```
 
-**前端开发服务器：**
+`start.sh` 会自动：
+1. 检查 Python 依赖（自动安装缺失包）
+2. 验证 Redis 是否运行（未运行则提示启动命令）
+3. 启动 `real_time_data_updater`（数据更新，日线/900天）
+4. 启动 `fast_scanner`（信号扫描，每5分钟）
+5. 启动 `frontend_api`（FastAPI，端口 8000）
+6. 可选：启动 React 前端（端口 5173）
+7. Ctrl+C 一键停止所有服务
+
+服务启动后访问：
+- **后端 API 文档**：http://localhost:8000/docs
+- **买入信号**：http://localhost:8000/api/leaderboard/buy
+- **卖出信号**：http://localhost:8000/api/leaderboard/sell
+- **前端界面**：http://localhost:5173
+
+**日志查看：**
 
 ```bash
-cd frontend
-npm run dev
+tail -f logs/data_updater.log   # 数据更新状态
+tail -f logs/fast_scanner.log   # 信号扫描结果
+tail -f logs/frontend_api.log   # API 服务日志
 ```
-
-访问 `http://localhost:5173` 查看前端界面。
 
 ### 配置说明
 
 编辑 `.env` 文件：
 
 ```bash
-# Binance API 配置
-BN_API_KEY=your_api_key_here
-BN_API_SECRET=your_api_secret_here
-
 # Redis 配置
 REDIS_HOST=localhost
 REDIS_PORT=6388
 REDIS_PASSWORD=
 
-# 监控参数
-TIMEFRAME=15m           # 主时间框架
-LOOKBACK_DAYS=30        # 历史数据天数
-SCAN_INTERVAL=30        # 扫描间隔（秒）
+# A股分析参数
+DEFAULT_BENCHMARK=sh000300   # 沪深300指数
+TIMEFRAME=daily              # 主时间框架（daily / 60 / 30 / 15 / 5 / 1）
+LOOKBACK_DAYS=900            # ⚠️ 必须 ≥ 900：trend_score 需要 512+ 根日K线
+SCAN_INTERVAL=300            # 扫描间隔（秒）
 
 # 信号阈值
 STRONG_BUY_THRESHOLD=1.0
 STRONG_SELL_THRESHOLD=-1.0
-ENTRY_MIN_TIMING=1.0    # 最小 Timing-Indicator 阈值
+ENTRY_MIN_TIMING=1.0         # 最小 Timing-Indicator 阈值
 
-# 通知设置
+# 通知设置（填写后生效，留空则不发送）
 ENABLE_NOTIFICATIONS=true
-DISCORD_WEBHOOK_URL=your_webhook_url_here
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+TELEGRAM_CHAT_ID=your_telegram_chat_id_here
+DINGTALK_WEBHOOK=
+DINGTALK_SECRET=
 ```
+
+> **注意**：AKShare 使用公开接口，无需任何 API 密钥即可获取 A 股历史及实时数据。`LOOKBACK_DAYS=900` 约能拉取 593 根交易日日线，满足 trend_score 的 512 根最低要求。
 
 ## 📖 使用指南
 
-### 1. 单个交易对分析
+### 1. 单支股票分析
 
 ```python
 from core.trend_emotion_framework import TrendEmotionTimingFramework
@@ -270,11 +321,11 @@ from core.trend_emotion_framework import TrendEmotionTimingFramework
 framework = TrendEmotionTimingFramework()
 await framework.initialize()
 
-# 分析单个交易对
+# 分析单支A股（以宁德时代为例）
 result = await framework.analyze_symbol(
-    symbol="BTC/USDT",
-    days=365,
-    benchmark="ETH/USDT"
+    symbol="300750",          # 宁德时代 CATL
+    days=900,                 # 需要 900 天才能保证 trend_score 有效
+    benchmark="sh000300"      # 沪深300为基准
 )
 
 print(f"Trend Score: {result['trend_score']:.2f}")
@@ -286,12 +337,14 @@ print(f"Timing Indicator: {result['timing_indicator']:.2f}")
 ### 2. 投资组合优化
 
 ```python
-# 分析多个交易对
-symbols = ["BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT"]
+# 分析新能源板块核心标的
+symbols = ["300750", "002594", "300274", "601012", "600438", "002202", "600900"]
+# 宁德时代 比亚迪  阳光电源  隆基绿能  通威股份  金风科技  长江电力
+
 portfolio_results = await framework.analyze_portfolio(
     symbols=symbols,
-    days=180,
-    benchmark="BTC/USDT"
+    days=900,
+    benchmark="sh000300"      # 沪深300为基准
 )
 
 # 构建最优投资组合（基于论文第7章）
@@ -315,15 +368,28 @@ visualizer.plot_tet_chart(
 )
 ```
 
-### 4. 实时信号监控
+### 4. 命令行分析
+
+```bash
+# 分析单支股票（日线，900天 — 满足 trend_score 最低数据要求）
+python core/tet_analyzer.py --symbol 300750 --days 900 --visualize
+
+# 使用分钟线数据（近期行情）
+python core/tet_analyzer.py --symbol 300274 --timeframe 60 --days 30
+
+# 自定义基准指数（上证综指）
+python core/tet_analyzer.py --symbol 300750 --benchmark sh000001 --days 900
+```
+
+### 5. 实时信号监控
 
 启动实时扫描器后，系统会：
 
-1. 每 30 秒计算所有交易对的 TET 指标
+1. 每 5 分钟（可配置）计算所有新能源板块股票的 TET 指标
 2. 识别满足条件的交易信号：
-   - `Timing > 1.0` → 买入信号
-   - `Timing < -1.0` → 卖出信号
-3. 通过 Discord/Telegram 发送通知
+   - `Timing > 1.0` → 强烈买入信号（上升趋势 + 超卖回调）
+   - `Timing < -1.0` → 强烈卖出信号（下跌趋势 + 超买反弹）
+3. 通过 Telegram / 钉钉 发送通知（.env 配置）
 4. 在前端 Dashboard 实时更新
 
 ## 📂 项目结构
@@ -334,19 +400,17 @@ trend_emotion_timing/
 │   └── 2025_00F_Trend-Emotion-Timing-Dr.-Oliver-Reiss-CFTe-MFTA.pdf
 ├── core/                        # 核心分析框架
 │   ├── trend_emotion_framework.py   # 主框架类
-│   ├── tet_analyzer.py              # 分析器
+│   ├── tet_analyzer.py              # 分析器（命令行入口）
 │   ├── anchoring_mechanism.py       # 锚定机制
-│   ├── data_processor.py            # 数据处理
+│   ├── data_processor.py            # A股数据处理（AKShare）
+│   ├── technical_indicators.py      # TET 指标计算
 │   ├── visualization.py             # 可视化
-│   ├── config.py                    # 配置管理
-│   └── futures_trader.py            # 期货交易（可选）
+│   ├── config.py                    # 配置管理（默认30支A股）
+│   └── order_executor.py             # 交易执行（A股版为存根）
 ├── services/                    # 实时数据服务
 │   ├── frontend_api.py              # REST API (FastAPI)
 │   ├── fast_scanner.py              # 快速信号扫描器
 │   ├── real_time_data_updater.py    # 实时价格更新
-│   ├── oi_data_updater.py           # 持仓量数据更新
-│   ├── liquidation_websocket.py     # 清算数据监听
-│   ├── orderbook_websocket.py       # 订单簿数据
 │   └── signal_dashboard.py          # 信号仪表板
 ├── analysis/                    # 回测与分析工具
 │   ├── tet_backtest.py              # TET 策略回测
@@ -385,9 +449,9 @@ trend_emotion_timing/
 | Python | 主要编程语言 | 3.8+ |
 | NumPy | 数值计算 | 1.21+ |
 | Pandas | 数据处理 | 1.3+ |
-| CCXT | 交易所 API | 3.0+ |
-| aiohttp | 异步 HTTP | 3.8+ |
-| Redis | 数据缓存 | 4.2+ |
+| AKShare | A股市场数据（免费） | 1.0+ |
+| Redis | 信号数据缓存 | 4.2+ |
+| FastAPI | REST API 服务 | 0.100+ |
 | Matplotlib | 数据可视化 | 3.5+ |
 | scikit-learn | 机器学习工具 | 1.0+ |
 | scipy | 科学计算 | 1.7+ |
@@ -408,9 +472,12 @@ trend_emotion_timing/
 
 ### 数据源
 
-- **Binance WebSocket**: 实时价格、订单簿、清算数据
-- **Binance REST API**: 历史数据、持仓量
-- **CCXT**: 标准化的交易所 API 访问
+- **AKShare**：免费 Python 库，无需 API 密钥
+  - `stock_zh_a_hist()`：A股日线/周线/月线 OHLCV
+  - `stock_zh_a_hist_min_em()`：A股分钟线（1/5/15/30/60 分钟）
+  - `stock_zh_index_daily()`：沪深指数日线数据
+- **默认基准**：沪深300指数（`sh000300`）
+- **支持指数**：上证综指 `sh000001`、沪深300 `sh000300`、中证500 `sh000905`、创业板 `sz399006`
 
 ## 📈 性能与统计验证
 
@@ -433,33 +500,36 @@ trend_emotion_timing/
 
 #### 4. Timing-Indicator 的有效性
 - Timing > 1.0: 胜率 **57-63%**，平均收益 **0.4-0.9%**（1周）
-- Timing < -1.0: 对应卖空机会
+- Timing < -1.0: 对应减仓/卖出机会
 
-### 本项目的加密货币市场验证
+### A股市场回测
 
 ```bash
-# 运行回测
-python analysis/tet_backtest_enhanced.py --symbols BTC/USDT,ETH/USDT --days 365
+# 运行A股回测（新能源核心标的，日线，900天）
+python analysis/tet_backtest_enhanced.py --symbols 300750,002594,300274,601012 --days 900
 
 # 查看统计报告
 python analysis/timing_effectiveness_analyzer.py
+
+# 沪深300成分股全扫描
+python services/fast_scanner.py
 ```
 
 ## 🎯 应用场景
 
-### 1. 量化交易
-- 自动识别买卖时机
+### 1. 量化选股
+- 自动识别A股买卖时机
+- 相对强度排名（vs 沪深300）
 - 多时间框架确认
-- 风险管理与仓位控制
 
 ### 2. 主观交易辅助
 - 可视化市场情绪与趋势
-- 发现超买/超卖中的趋势股
+- 发现超买/超卖中的强势股
 - 投资组合再平衡提醒
 
 ### 3. 研究与教学
 - 学习量化金融理论
-- 验证技术分析有效性
+- 验证技术分析在A股市场的有效性
 - 论文复现与扩展研究
 
 ## 🔧 高级功能
@@ -467,14 +537,15 @@ python analysis/timing_effectiveness_analyzer.py
 ### 1. 多时间框架分析
 
 ```python
-# 配置多个时间框架
-timeframes = ['5m', '15m', '1h', '4h', '1d']
+# 配置多个时间框架（日线为主，分钟线辅助确认）
+timeframes = ['5', '15', '60', 'daily']
 
 for tf in timeframes:
+    days = 900 if tf == 'daily' else 30
     result = await framework.analyze_symbol(
-        symbol="BTC/USDT",
+        symbol="300750",      # 宁德时代 CATL
         timeframe=tf,
-        days=30
+        days=days
     )
     print(f"{tf}: Timing = {result['timing_indicator']:.2f}")
 ```
@@ -484,28 +555,27 @@ for tf in timeframes:
 ```python
 # 覆盖默认的等权重投票
 custom_weights = {
-    'roc': 0.3,      # Rate of Change 权重
-    'sma': 0.3,      # SMA 权重
+    'roc': 0.3,        # Rate of Change 权重
+    'sma': 0.3,        # SMA 权重
     'crossover': 0.2,  # Crossover 权重
-    'linreg': 0.2    # Linear Regression 权重
+    'linreg': 0.2      # Linear Regression 权重
 }
 
 framework.set_indicator_weights(custom_weights)
 ```
 
-### 3. 实时 Portfolio Rebalancing
+### 3. 定期组合再平衡
 
 ```python
-# 每小时检查投资组合
+# 定期检查投资组合
 while True:
     portfolio_scores = await framework.analyze_portfolio(symbols)
 
-    # 识别需要调整的仓位
     for symbol, score in portfolio_scores.items():
         if score['timing_indicator'] < -1.5:
-            print(f"减仓 {symbol}")
+            print(f"减仓信号: {symbol}")
         elif score['timing_indicator'] > 1.5:
-            print(f"加仓 {symbol}")
+            print(f"加仓信号: {symbol}")
 
     await asyncio.sleep(3600)  # 1小时
 ```
@@ -536,8 +606,7 @@ while True:
 ## 🙏 致谢
 
 - **Dr. Oliver Reiss** - 原始论文作者，感谢其开创性的研究工作
-- **Binance** - 提供稳定的数据 API
-- **CCXT** - 优秀的交易所统一接口
+- **AKShare** - 提供免费、易用的A股市场数据接口
 - 所有开源社区的贡献者
 
 ## 📚 参考文献
@@ -547,19 +616,13 @@ while True:
 3. Sharpe, W. F. (1964). *Capital Asset Prices: A Theory of Market Equilibrium under Conditions of Risk*.
 4. Wilder, J. W. (1978). *New Concepts in Technical Trading Systems*.
 
-## 📞 联系方式
-
-- **GitHub Issues**: [提交问题](https://github.com/yourusername/trend_emotion_timing/issues)
-- **论文讨论**: 参见原论文 PDF 中的联系方式
-- **Email**: your.email@example.com
-
 ---
 
 <p align="center">
   <strong>⚠️ 免责声明</strong><br>
-  本项目仅用于教育和研究目的。加密货币交易存在高风险，可能导致资金损失。<br>
+  本项目仅用于教育和研究目的。A股市场投资存在风险，可能导致资金损失。<br>
   使用本软件进行实盘交易的风险由使用者自行承担。<br>
-  请在充分理解算法原理和市场风险后谨慎使用。
+  请在充分理解算法原理和市场风险后谨慎使用。本工具不构成任何投资建议。
 </p>
 
 <p align="center">

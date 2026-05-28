@@ -78,7 +78,7 @@ export interface MarketOverview {
 }
 
 export type SignalType = 'buy' | 'sell' | 'all';
-export type Timeframe = '15m' | '1h' | '4h' | '1d';
+export type Timeframe = 'daily' | '60' | '30' | '15' | '5' | '1';
 
 // 刷新设置类型
 export interface RefreshSettings {
@@ -99,7 +99,7 @@ export interface AppStore {
   updateCountdown: (countdown: number) => void;
 }
 
-// 币种详情页相关类型定义
+// 股票详情页相关类型定义
 export interface SymbolOverview {
   symbol: string;
   timeframe: string;

@@ -53,9 +53,8 @@ def load_default_symbols() -> List[str]:
 
     # Fallback defaults (only used if config import fails)
     return [
-        "BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT",
-        "ADA/USDT", "DOGE/USDT", "DOT/USDT", "AVAX/USDT",
-        "LINK/USDT"
+        "300750", "002594", "300014", "300274", "601012",
+        "600438", "002202", "600900", "600089", "300124",
     ]
 
 
@@ -159,9 +158,9 @@ def plot_curves(df: pd.DataFrame, symbol: str, timeframe: str, out_path: Optiona
 
 async def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--symbol", help="Single symbol (e.g., BTC/USDT) or ALL/DEFAULT", required=False)
+    parser.add_argument("--symbol", help="单个股票代码 (如 300750) 或 ALL/DEFAULT", required=False)
     parser.add_argument("--symbols", help="Comma-separated symbols; overrides --symbol", required=False)
-    parser.add_argument("--timeframe", default="15m")
+    parser.add_argument("--timeframe", default="daily")
     parser.add_argument("--backend", choices=["redis", "csv"], default="redis")
     # Prefer config.signal_db if available; fallback to env or localhost
     default_signal_db = (

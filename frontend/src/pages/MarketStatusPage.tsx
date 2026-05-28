@@ -1,8 +1,6 @@
 import React from 'react';
 import { MarketOverviewSection } from '../components/MarketOverview/MarketOverviewSection';
 import { VolatilityRanking } from '../components/VolatilityRanking/VolatilityRanking';
-import { LiquidationRanking } from '../components/LiquidationRanking/LiquidationRanking';
-import { OpenInterestRanking } from '../components/OpenInterestRanking/OpenInterestRanking';
 import { Card, CardBody } from '@nextui-org/react';
 import Icon from '../components/UI/Icon';
 import { useMarketOverview } from '../hooks/useApi';
@@ -105,7 +103,7 @@ function MarketStatusPage() {
               <Icon library="material" name="insights" className="text-xl text-purple-600" />
             </h1>
             <p className="text-gray-600 text-sm">
-              全面的市场制度分析、波动率排行、爆仓数据和持仓量统计
+              全面的A股市场制度分析与波动率排行，基于沪深300基准的相对强度监控
             </p>
             {analysis && (
               <div className="mt-4 mx-auto max-w-5xl flex justify-center">
@@ -129,12 +127,6 @@ function MarketStatusPage() {
       {/* 波动率排行榜 */}
       <VolatilityRanking limit={50} />
 
-      {/* 爆仓榜单 */}
-      <LiquidationRanking limit={50} />
-
-      {/* 持仓量排行榜 */}
-      <OpenInterestRanking limit={50} />
-
       {/* 页面底部信息 */}
       <div className="text-center text-sm text-gray-500 mt-8 py-4 border-t border-gray-200">
         <div className="flex items-center justify-center gap-1">
@@ -145,7 +137,7 @@ function MarketStatusPage() {
           <span>市场状况数据实时监控</span>
         </div>
         <div className="mt-1">
-          包含制度分析、波动率、爆仓和持仓量数据
+          包含A股市场制度分析与波动率数据
         </div>
       </div>
     </div>

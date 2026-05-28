@@ -12,11 +12,10 @@ interface MarketRegimeChartProps {
 type ChartType = 'emotion' | 'health' | 'distribution';
 
 const TIMEFRAMES = [
-  { key: '5m', label: '5分钟' },
-  { key: '15m', label: '15分钟' },
-  { key: '1h', label: '1小时' },
-  { key: '4h', label: '4小时' },
-  { key: '1d', label: '1天' }
+  { key: 'daily', label: '日线' },
+  { key: '60', label: '60分钟' },
+  { key: '30', label: '30分钟' },
+  { key: '15', label: '15分钟' },
 ];
 
 const REGIME_COLORS = {
@@ -36,7 +35,7 @@ export function MarketRegimeChart({ className }: MarketRegimeChartProps) {
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Line' | 'Area'> | null>(null);
 
-  const [selectedTimeframe, setSelectedTimeframe] = useState('15m');
+  const [selectedTimeframe, setSelectedTimeframe] = useState('daily');
   const [chartType, setChartType] = useState<ChartType>('emotion');
 
   const { data: marketOverview, isLoading } = useMarketOverview(TIMEFRAMES.map(tf => tf.key) as any[]);
